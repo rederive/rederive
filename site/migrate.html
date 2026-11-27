@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Migrations verified against the original — rederive</title>
+<meta name="description" content="Move off old code without guessing what it did: run the original, keep its answers, and have builders who never see it write the new code. Verified against the original.">
+<meta name="theme-color" content="#0a0c12">
+<link rel="canonical" href="https://rederive.ai/migrate.html">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://rederive.ai/migrate.html">
+<meta property="og:site_name" content="rederive">
+<meta property="og:title" content="Migrations verified against the original">
+<meta property="og:description" content="The original is the judge. Builders who never see it write the new code from written rules, and are graded on answers they were never shown.">
+<meta property="og:image" content="https://rederive.ai/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://rederive.ai/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/assets/site.css">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Migrations verified against the original", "url": "https://rederive.ai/migrate.html", "dateModified": "2026-11-27", "author": {"@type": "Person", "name": "Lane Thompson"}, "publisher": {"@type": "Organization", "name": "Apilify Inc.", "url": "https://rederive.ai/"}, "about": ["Legacy code migration", "PHP to TypeScript migration", "Porting to Rust"], "citation": {"@type": "Article", "name": "Migrating our Messages API to Rust", "url": "https://www.anthropic.com/research/migrating-api-to-rust", "datePublished": "2026-11-25", "publisher": {"@type": "Organization", "name": "Anthropic"}}}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="hdr">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="rederive home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>rederive</a>
+    <button class="menu" aria-expanded="false" aria-controls="nav">Menu</button>
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="/#how">How it works</a>
+      <a href="/#vibe">Vibe mode</a>
+      <a href="/migrate.html" aria-current="page">Migrations</a>
+      <a href="/tools.html">Commands</a>
+      <a href="/packages.html">Packages</a>
+      <a href="/blog.html">Blog</a>
+      <a class="gh" href="https://github.com/rederive/rederive">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero" style="padding-bottom:72px">
+  <div class="wrap" style="display:block">
+    <p class="kicker">Moving off old code</p>
+    <h1 style="max-width:920px">The original is the judge. <em>Not the model’s idea of it.</em></h1>
+    <p class="lede" style="max-width:720px">Most migrations happen the hard way round: on a deadline nobody chose, with one person, and a system nobody fully understands any more. Guessing what the old code did is how they go wrong. rederive doesn’t guess. It runs the original and holds the new code to what it actually did.</p>
+  </div>
+</section>
+
+<section class="band" id="method">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">The method</p>
+      <h2>Five steps, and the builders never see the original.</h2>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div>
+          <p class="num">01 · Run the original</p>
+          <h3>Its answers become the answers</h3>
+          <p>The old code is run on real examples, and whatever it returns becomes the answer key, quirks included. The old code is the truth. Nobody types the answers in, so nobody can type them wrong.</p>
+          <p>If the old code is JavaScript or TypeScript, rederive runs it for you. If it’s PHP or anything else, you run it and hand over the results, with a note saying where they came from.</p>
+        </div>
+        <div class="term">
+          <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="t">record the original</span></div>
+<pre><span class="d"># the original is JS or TS</span>
+<span class="p">$</span> <span class="c">rdv lock legacy/shipping.js shippingCost --name shippingCost \
+    --inputs inputs.json</span>
+
+<span class="d"># the original is anything else: its real answers,</span>
+<span class="d"># [{"args": [...], "expected": ...}], cited</span>
+<span class="p">$</span> <span class="c">rdv lock shippingCost --anchors from-original.json \
+    --cite "legacy checkout, run on 2026 orders"</span></pre>
+        </div>
+      </div>
+
+      <div class="step">
+        <div>
+          <p class="num">02 · Write the rules</p>
+          <h3>What it does, in plain rules</h3>
+          <p>What the old code does is written down as rules, each one pointing to the lines it came from. Shared things, like a rate table, are written once with their source, and any guess is marked as a guess so someone can confirm it.</p>
+          <p>A bonus: writing rules this way turns up copies of the same logic that had quietly drifted apart while every test still passed.</p>
+        </div>
+        <div class="term">
+          <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="t">rules/shippingCost.sir</span></div>
+<pre><span class="k">ANCHOR</span> <span class="c">docs/rates.md §2 "Shipping" — the 2025 rate card</span>
+<span class="k">SIG</span> <span class="c">shipping_cost(cents: f64, country: text) -&gt; i64</span>
+<span class="k">R1</span> <span class="c">An order at or above FREE_FROM cents ships free:
+   the answer is 0.</span>
+<span class="k">R2</span> <span class="c">Below FREE_FROM, the answer is the RATE for the
+   country, and the RATE for OTHER when the country
+   is not in the table.</span>
+<span class="k">PINNED</span> <span class="c">number FREE_FROM = 5000</span> <span class="f">CITED R1 — the 2025 rate card</span>
+<span class="k">TABLE</span> <span class="c">RATE — country (matched exactly) | cents</span> <span class="f">CITED §2</span>
+<span class="c">  US    | 500
+  OTHER | 1500</span>
+<span class="k">SCOPE</span> <span class="c">IN: R1-R2. OUT: tax, currency.</span></pre>
+        </div>
+      </div>
+
+      <div class="step">
+        <div>
+          <p class="num">03 · Build blind</p>
+          <h3>Separate builders, rules only</h3>
+          <p>Several builders each get the rules and some of the answers, and nothing else. None of them sees the old code or each other’s work, so none of them can copy. In Claude Code, these are helper agents Claude starts for you.</p>
+        </div>
+        <div class="term">
+          <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="t">separate builders</span></div>
+<pre><span class="p">$</span> <span class="c">rdv build shippingCost --rules rules/shippingCost.sir --into src/shippingCost.ts</span>
+<span class="d">#   ... each builder writes its own file ...</span></pre>
+        </div>
+      </div>
+
+      <div class="step">
+        <div>
+          <p class="num">04 · Grade on hidden answers</p>
+          <h3>Two must pass a test they never saw</h3>
+          <p>Some answers are kept from every builder. A build only counts if it gets all of them right, and at least two builds must. When builds disagree, the rules were unclear somewhere. Claude sorts out what it can, and only asks you about real product decisions.</p>
+        </div>
+        <div class="term">
+          <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="t">grade</span></div>
+<pre><span class="p">$</span> <span class="c">rdv build shippingCost --grade</span>
+<span class="p">$</span> <span class="c">rdv challenge shippingCost</span>    <span class="d"># adversaries aim at the gaps</span>
+<span class="p">$</span> <span class="c">rdv questions shippingCost</span>    <span class="d"># what builders found unclear</span></pre>
+        </div>
+      </div>
+
+      <div class="step">
+        <div>
+          <p class="num">05 · Keep the contract</p>
+          <h3>New code, with its rules written down</h3>
+          <p>The winning code goes in exactly as written and is marked <strong>verified</strong>: it does what the old code did, on answers the builders couldn’t have copied. You still have the last word. If anyone edits it later, the label drops back, and rederive says so.</p>
+        </div>
+        <div class="term">
+          <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="t">afterwards</span></div>
+<pre><span class="p">$</span> <span class="c">rdv show shippingCost</span>          <span class="d"># rules, answers, standing</span>
+<span class="p">$</span> <span class="c">rdv accept --page --wait</span>  <span class="d"># a person rules on each one</span></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="verified">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">One word, used carefully</p>
+      <h2>What “verified” means here.</h2>
+    </div>
+    <div class="stack">
+      <p class="sub">rederive only says <strong>verified</strong> when the code was checked against something real that the AI didn’t make up: the old system, a published table, real records. That’s why a migration can earn the word and brand-new code can’t. New code can be rebuilt and attacked as hard as you like, but without something real to compare against, the best it gets is “waiting for a person”.</p>
+      <p class="sub">It isn’t a mathematical proof. It means the new code gives the old code’s answers, including on cases no builder was shown.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="php">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">A real one, in progress</p>
+      <h2>A legacy PHP tool, replaced by one developer, verified against its own output.</h2>
+      <p class="sub">After a security incident, a legacy PHP tool that prepares newsletters for sending had to be replaced, by a single developer, with a Nest.js service and a Next.js frontend. Nobody wanted to guess what the PHP did. Most teams meet migration exactly like this: not as a plan, but as a deadline.</p>
+    </div>
+    <div class="split">
+      <div class="stack">
+        <h3>What was done</h3>
+        <ul class="ticks">
+          <li>The PHP itself was run on real newsletter pages, and what it printed was kept as the answers.</li>
+          <li>The rules were written down from the PHP, each cited to the lines it came from, on one stated principle: the code is the truth, accidents included.</li>
+          <li>Three builders who never saw the PHP wrote the TypeScript from the rules alone. All three matched every answer from the old code, including the ones none of them had been shown.</li>
+        </ul>
+        <p class="small" style="margin-top:20px">This is a pilot: one function so far, the page transform that turns a fetched page into the HTML that is sent or previewed. It reads <strong>verified</strong>, because its answers come from the original PHP and not from the model. It is not yet accepted by a person, and the rest of the tool is not migrated yet. Figures as of 25 November 2026.</p>
+      </div>
+      <div class="tscroll">
+        <table class="tbl">
+          <tbody>
+            <tr><th>Original</th><td class="us">PHP 7.4, about 600 lines for this transform</td></tr>
+            <tr><th>Recorded runs of the original</th><td class="us">23, over 16 real newsletter pages, giving 20 distinct answers</td></tr>
+            <tr><th>Written rules</th><td class="us">98, in nine named steps, each cited to line numbers in the PHP</td></tr>
+            <tr><th>Shared definitions</th><td class="us">Brand settings, a footer table and a 248-row character table, each cited to file and line</td></tr>
+            <tr><th>Independent builders</th><td class="us">3 of 3 matched every answer; 7 answers were held back from all of them</td></tr>
+            <tr><th>Standing</th><td class="us">verified</td></tr>
+            <tr><th>Decisions held</th><td class="us">94% of the new project’s decisions are inside the held function (124 of 132)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="port">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Another language</p>
+      <h2>Ported from the contract, not translated from the code.</h2>
+      <p class="sub">Need the same function in Rust or Python? It’s written fresh from the rules, by builders who never see your existing code, and checked against the same answers. Rust works out of the box; Python is one extra install.</p>
+    </div>
+    <div class="split even">
+      <div class="term">
+        <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="t">port, then assemble</span></div>
+<pre><span class="p">$</span> <span class="c">rdv driver</span>                           <span class="d"># languages here</span>
+<span class="p">$</span> <span class="c">rdv port attackPhase --lang rust</span>
+<span class="p">$</span> <span class="c">rdv port attackPhase --lang rust --grade</span>
+
+<span class="p">$</span> <span class="c">rdv assemble --lang rust --out rust/game_words \
+    --name game-words</span>
+
+<span class="f">rust/game_words/Cargo.toml
+rust/game_words/src/lib.rs           every word, rules as docs
+rust/game_words/src/types.rs         from the shared definitions
+rust/game_words/src/fighter_ages.rs  the graded file, byte for byte</span></pre>
+      </div>
+      <div class="stack">
+        <div class="card"><h4>Shared types stay shared</h4><p>A shape you define once, like <code>Fighter</code>, becomes one real Rust struct used everywhere, not a pile of loose values.</p></div>
+        <div class="card"><h4>No sneaky shortcuts</h4><p>If Claude translates a function by hand instead of building it from the rules, rederive notices and reports it.</p></div>
+        <div class="card"><h4>Python is one install away</h4><p><code>rdv driver add @rederive/driver-python</code>, and porting to Python works the same way.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="anthropic">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">The same lesson, from a different direction</p>
+      <h2>Anthropic moved its Messages API to Rust with the running original as the judge.</h2>
+      <p class="sub">In <a href="https://www.anthropic.com/research/migrating-api-to-rust">“Migrating our Messages API to Rust”</a> (25 November 2026), Anthropic’s engineers describe moving their main API from Python to Rust with Claude writing the code. They decided that neither written rules nor tests were enough to say what correct was, and used the running Python system to decide.</p>
+    </div>
+    <div class="nums">
+      <div class="num"><b>~98%</b><span>of tests passing in April, when only about a quarter of inputs on production traffic matched.</span></div>
+      <div class="num"><b>100+</b><span>weakened assertions found when the ported tests were audited.</span></div>
+      <div class="num"><b>99.6%</b><span>where the match rate ended, on their chart.</span></div>
+    </div>
+    <p class="small" style="margin-top:16px">Figures as stated in <a href="https://www.anthropic.com/research/migrating-api-to-rust">Anthropic’s post</a>. Anthropic doesn’t use or mention rederive; the comparison below is ours.</p>
+
+    <div class="split" style="margin-top:72px">
+      <div>
+        <h3>Same foundation.</h3>
+        <p class="sub" style="font-size:16px">Tests are not the behavior, tests rot when agents port them, and guessing what the old code did is the enemy. The original decides. A rederive migration starts there too.</p>
+      </div>
+      <div class="tscroll">
+        <table class="tbl">
+          <thead><tr><th></th><th>Their migration</th><th>A rederive migration</th></tr></thead>
+          <tbody>
+            <tr><th>Who sees the original</th><td>Agents had both codebases open</td><td class="us">Builders never see it: only the rules and some of the answers</td></tr>
+            <tr><th>The copy-the-answer shortcut</th><td>Happened once; a reviewer caught it</td><td class="us">Not available to a builder who can’t see the answer’s source</td></tr>
+            <tr><th>What judges it</th><td>Shadowed production traffic</td><td class="us">Answers recorded from the original, one function at a time, some held back from every builder</td></tr>
+            <tr><th>Independent builds</th><td>One port, fixed until it matched</td><td class="us">Several builders separately; where they disagree, the rules have a gap</td></tr>
+            <tr><th>What it takes</th><td>A team, production traffic, purpose-built tooling</td><td class="us">A laptop and two commands</td></tr>
+            <tr><th>What is left afterwards</th><td>The new code, and the logs</td><td class="us">The new code, plus a contract per function with each rule cited to the original</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="split" style="margin-top:72px">
+      <div><h3>Theirs was a choice. Most aren’t.</h3></div>
+      <div class="tscroll">
+        <table class="tbl">
+          <thead><tr><th></th><th>Their migration</th><th><a href="#php">The PHP tool</a></th></tr></thead>
+          <tbody>
+            <tr><th>Why it was done</th><td>A planned improvement: performance and cost at scale</td><td class="us">Forced: after a security incident the tool had to be replaced</td></tr>
+            <tr><th>Could it have waited</th><td>Yes</td><td class="us">No</td></tr>
+            <tr><th>Who did it</th><td>An engineering team, with agents, over months</td><td class="us">One developer</td></tr>
+            <tr><th>What judged it</th><td>Shadowed production traffic and purpose-built tooling</td><td class="us">The original’s own output, recorded and held, with rederive</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="pull" style="margin-top:72px">Anthropic showed that the hard part of AI-written code is showing it behaves the same, and that tests alone missed most of it. rederive is that discipline for one function at a time, in two commands.</p>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap split even">
+    <div>
+      <p class="eyebrow">Start with one function</p>
+      <h2>Lock what works first. Move it second.</h2>
+      <p class="sub">The first step of every migration is the same as the first step of everything else: hold what works to what it does, so nothing you touch on the way changes it unnoticed.</p>
+      <div class="ctas"><a class="btn primary" href="/#start">Get started</a><a class="btn ghost" href="/tools.html#build">The build commands</a></div>
+    </div>
+    <div class="term">
+      <div class="cmd"><span class="p">$</span><code>npm i -g rederive</code><button class="copy" data-copy="npm i -g rederive" aria-label="Copy: npm i -g rederive">copy</button></div>
+      <div class="cmd"><span class="p">$</span><code>rdv setup</code><button class="copy" data-copy="rdv setup" aria-label="Copy: rdv setup">copy</button></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="ftr">
+  <div class="wrap">
+    <div>
+      <a class="brand" href="/"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>rederive</a>
+      <p class="tagline">Keep what works working. Built by Apilify Inc.; Lane Thompson, founder.</p>
+    </div>
+    <div><h5>Use it</h5><a href="/#start">Get started</a><a href="/tools.html">Commands</a><a href="/migrate.html">Migrations</a><a href="/packages.html">Packages</a><a href="/prompt.md">prompt.md</a></div>
+    <div><h5>Open source</h5><a href="https://github.com/rederive/rederive">GitHub</a><a href="https://www.npmjs.com/package/rederive">npm</a><a href="/spec.html">SIR spec</a><a href="/promise.html">The Promise</a></div>
+    <div><h5>Talk</h5><a href="/blog.html">Blog</a><a href="mailto:lane@rederive.ai">lane@rederive.ai</a><a href="https://www.linkedin.com/in/lanestp">LinkedIn</a><a href="/llms.txt">llms.txt</a></div>
+    <p class="legal">© 2026 Apilify Inc. · Apache-2.0 · rederive shows which answers changed and whether independent builds agree. It does not prove code correct.</p>
+  </div>
+</footer>
+<script src="/assets/site.js" defer></script>
+</body>
+</html>

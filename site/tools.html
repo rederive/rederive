@@ -2,198 +2,352 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="author" content="Lane Thompson">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rdv commands: lock, relock, build, port, reach — rederive</title>
+<meta name="description" content="Every rdv command in rederive 0.7.2: setup and modes, lock and relock, databases and APIs, written rules, porting to Rust and Python, reach and deny, and limits.">
 <meta name="theme-color" content="#0a0c12">
+<link rel="canonical" href="https://rederive.ai/tools.html">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
 <meta property="og:url" content="https://rederive.ai/tools.html">
 <meta property="og:site_name" content="rederive">
+<meta property="og:title" content="rederive commands">
+<meta property="og:description" content="Every rdv command in rederive 0.7.2, with the known limits stated plainly.">
 <meta property="og:image" content="https://rederive.ai/og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="rederive tools">
-<meta name="twitter:description" content="rdv setup and locks, functions that talk to a database or an API, the review page, the rdv CLI, the GitHub Action, editor support, the factory, the Claude Code plugin and the verified bundles.">
 <meta name="twitter:image" content="https://rederive.ai/og.png">
-<title>rederive tools — everything in one place</title>
-<meta name="description" content="Everything rederive ships, in one place: rdv setup and locks for working code, the review page, the rdv command-line checker, the SIR review GitHub Action, VS Code and editor support, sir-factory, the Claude Code plugin, and the verified bundles.">
-<link rel="canonical" href="https://rederive.ai/tools.html">
-<meta property="og:type" content="website">
-<meta property="og:title" content="rederive tools">
-<meta property="og:description" content="rdv setup and locks, functions that talk to a database or an API, the review page, the rdv CLI, the GitHub Action, editor support, the factory, the Claude Code plugin and the verified bundles.">
-
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/assets/site.css">
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#e0e0e0;line-height:1.7;background:#0a0c12}
-a{color:#d4956a;text-decoration:none}a:hover{text-decoration:underline;color:#ecc4aa}
-code{background:#1a1d28;padding:2px 6px;border-radius:3px;font-size:0.88em;color:#e8e8e8;font-family:'SF Mono',ui-monospace,'Cascadia Code',monospace}
-
-.topnav-wrap{background:#0a0c12;border-bottom:1px solid #282c38;position:sticky;top:0;z-index:50}
-.topnav{max-width:860px;margin:0 auto;padding:0.9em 24px;display:flex;align-items:center;gap:1.8em;font-size:0.92em}
-.topnav .logo{font-weight:700;color:#fafafa;font-size:1.15em;display:flex;align-items:center;gap:0.5em;letter-spacing:-0.02em}
-.topnav .logo-mark{display:inline-flex;flex-direction:column;gap:2px;width:18px}
-.topnav .logo-mark span{display:block;height:3px;border-radius:1px;background:#c27c4e}
-.topnav .logo-mark span:nth-child(2){margin-left:4px;background:#d4956a}
-.topnav .logo-mark span:nth-child(3){margin-left:8px;background:#ecc4aa}
-.topnav a.nl{color:#b0b0b0;transition:color 0.15s}.topnav a.nl:hover{color:#fafafa;text-decoration:none}
-.topnav a.nl.active{color:#d4956a}
-.topnav .by{color:#6a6f7e;font-size:0.85em;font-weight:400}
-.topnav .cta-nav{margin-left:auto;background:#a86539;color:#fff;padding:0.4em 1.1em;border-radius:5px;font-size:0.88em;font-weight:600}
-.topnav .cta-nav:hover{background:#8b522e;color:#fff;text-decoration:none}
-
-.doc-hero{background:#0a0c12;padding:3.2em 24px 2.2em;position:relative;overflow:hidden;border-bottom:1px solid #282c38}
-.doc-hero::before{content:'';position:absolute;top:-120px;left:50%;transform:translateX(-50%);width:760px;height:440px;background:radial-gradient(ellipse at center,rgba(40,200,64,0.07) 0%,rgba(194,124,78,0.05) 45%,transparent 72%);pointer-events:none}
-.doc-hero-inner{max-width:860px;margin:0 auto;position:relative}
-.doc-hero .eyebrow{font-size:0.8em;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#28c840;margin-bottom:0.5em}
-.doc-hero h1{font-size:2.4em;color:#fafafa;line-height:1.12;font-weight:800;letter-spacing:-0.025em;margin-bottom:0.3em}
-.doc-hero p{font-size:1.08em;color:#b0b0b0;max-width:640px}
-.vbadge{display:inline-flex;gap:0.5em;align-items:center;background:#1a1d28;color:#b0b0b0;padding:0.3em 0.9em;border-radius:999px;font-size:0.78em;font-weight:600;letter-spacing:0.04em;margin-top:1.1em;font-family:'SF Mono',ui-monospace,monospace;border:1px solid #282c38}
-
-.wrap{max-width:860px;margin:0 auto;padding:2.5em 24px 4em}
-section.s{margin-bottom:2.6em;scroll-margin-top:80px}
-section.s h2{font-size:1.4em;color:#fafafa;font-weight:800;letter-spacing:-0.02em;margin-bottom:0.5em}
-section.s h2 .n{color:#6a6f7e;font-weight:700;font-size:0.7em;margin-right:0.5em;font-family:'SF Mono',ui-monospace,monospace}
-section.s p{margin-bottom:0.9em;color:#e0e0e0}
-.lead{font-size:1.08em;color:#e8e8e8}
-strong{color:#fafafa}em{color:#ecc4aa;font-style:normal}
-
-.callout{background:#161924;border-left:4px solid #d4956a;border-radius:0 8px 8px 0;padding:1.1em 1.4em;margin:1.2em 0;font-size:0.97em}
-.callout.green{border-left-color:#28c840}
-.callout .ct{font-weight:700;color:#ecc4aa;margin-bottom:0.3em}
-.callout.green .ct{color:#28c840}
-
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:1.2em;margin:1.2em 0}
-.col{border-radius:10px;padding:1.4em 1.5em;border:1px solid #282c38;background:#1a1d28}
-.col.do{border-color:rgba(40,200,64,0.35)}
-.col.dont{border-color:rgba(255,122,114,0.3)}
-.col h3{font-size:1.02em;margin-bottom:0.7em;font-weight:700}
-.col.do h3{color:#28c840}.col.dont h3{color:#ff7a72}
-.col ul{list-style:none;margin:0;padding:0}
-.col li{font-size:0.9em;color:#e8e8e8;padding:0.32em 0 0.32em 1.5em;position:relative;line-height:1.5}
-.col.do li::before{content:'✓';position:absolute;left:0;color:#28c840;font-weight:700}
-.col.dont li::before{content:'✕';position:absolute;left:0;color:#ff7a72;font-weight:700}
-
-ul.plain{margin:0.4em 0 1em 0;padding:0;list-style:none}
-ul.plain li{position:relative;padding:0.3em 0 0.3em 1.4em;color:#e8e8e8;font-size:0.95em}
-ul.plain li::before{content:'—';position:absolute;left:0;color:#6a6f7e}
-
-.sig{margin-top:3em;padding-top:1.6em;border-top:1px solid #282c38;color:#b0b0b0;font-size:0.92em}
-.sig strong{color:#fafafa}
-
-footer{background:#080a10;color:#b0b0b0;padding:2.2em 24px;font-size:0.85em;border-top:1px solid #282c38}
-.footer-inner{max-width:860px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1em}
-.footer-links{display:flex;gap:1.5em}.footer-links a{color:#b0b0b0}.footer-links a:hover{color:#fafafa;text-decoration:none}
-
-@media(max-width:760px){.cols{grid-template-columns:1fr}.topnav{flex-wrap:wrap;gap:1em}.footer-inner{flex-direction:column;text-align:center}}
-.skip-link{position:absolute;left:-9999px}.skip-link:focus{position:fixed;left:8px;top:8px;padding:8px 12px;background:#fff;color:#000;z-index:9999;border-radius:4px}
-
-/* responsive nav (ported from index) */
-.topnav{flex-wrap:wrap;max-width:960px;gap:1.4em;padding-left:20px;padding-right:20px}
-.topnav .navlinks{display:flex;align-items:center;gap:inherit;flex-wrap:wrap;min-width:0}
-.nav-toggle{display:none;background:none;border:1px solid #3a3f4e;border-radius:6px;color:#e8e8e8;padding:0.3em 0.55em;cursor:pointer;font-size:1.05em;line-height:1}
-.nav-toggle:hover,.nav-toggle:focus-visible{border-color:#c27c4e;color:#fff}
-@media(max-width:1040px){.topnav .by{display:none}.topnav .navlinks{order:3;flex-basis:100%;padding-top:0.1em}}
-@media(max-width:720px){.topnav .navlinks{display:none}.topnav.open .navlinks{display:flex;order:5;flex-basis:100%;flex-direction:column;align-items:flex-start;gap:0.95em;padding:0.9em 0 0.4em}.nav-toggle{display:inline-flex}}
-
-.tools{display:grid;grid-template-columns:1fr 1fr;gap:1.1em;margin:1.1em 0 0.4em}
-.tool{border:1px solid #282c38;background:#12151f;border-radius:10px;padding:1.2em 1.3em;display:flex;flex-direction:column;gap:0.55em;min-width:0}
-.tool h3{font-size:1.05em;color:#fafafa;font-weight:750;display:flex;align-items:center;gap:0.55em;flex-wrap:wrap}
-.tool p{font-size:0.93em;color:#cfd2da;margin:0}
-.tool pre{background:#080a10;border:1px solid #1f2330;border-radius:6px;padding:0.6em 0.8em;font-family:'SF Mono',ui-monospace,'Cascadia Code',monospace;font-size:0.82em;color:#e8e8e8;overflow-x:auto;white-space:pre}
-.tool .links{display:flex;gap:1em;flex-wrap:wrap;font-size:0.88em;margin-top:auto;padding-top:0.2em}
-.chip{font-size:0.66em;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;padding:0.2em 0.6em;border-radius:999px;border:1px solid #3a3f4e;color:#b0b0b0;font-family:'SF Mono',ui-monospace,monospace}
-.chip.new{border-color:rgba(40,200,64,0.45);color:#28c840}
-.chip.v{border-color:rgba(212,149,106,0.5);color:#ecc4aa}
-.toc{display:flex;flex-wrap:wrap;gap:0.5em 1.2em;font-size:0.9em;margin-top:1.2em}
-@media(max-width:760px){.tools{grid-template-columns:1fr}}
+.group{padding-top:8px}
+.group+.group{margin-top:64px}
+.group>h2{font-size:28px;margin-bottom:8px;scroll-margin-top:90px}
+.group>.sub{margin-bottom:24px;font-size:17px}
+.cmds{border-top:1px solid var(--line)}
+.cr{display:grid;align-items:start;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:28px;padding:22px 0;border-bottom:1px solid var(--line)}
+.cr h3{font:600 15px/1.45 var(--mono);color:var(--ink);margin-bottom:8px;letter-spacing:0}
+.cr p{color:var(--muted);font-size:15.5px;line-height:1.6}
+.cr .term pre{padding:14px 16px;font-size:12.5px}
+.badge{display:inline-block;font:500 11px/1 var(--mono);color:var(--dim);border:1px solid var(--line-2);border-radius:5px;padding:4px 6px;margin-left:8px;vertical-align:2px}
+.links{margin-top:10px;font-size:14.5px;display:flex;flex-wrap:wrap;gap:4px 16px}
+@media (max-width:860px){.cr{grid-template-columns:minmax(0,1fr);gap:14px}}
 </style>
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "TechArticle", "headline": "rdv commands (rederive 0.7.2)", "url": "https://rederive.ai/tools.html", "dateModified": "2026-11-27", "author": {"@type": "Person", "name": "Lane Thompson"}, "publisher": {"@type": "Organization", "name": "Apilify Inc.", "url": "https://rederive.ai/"}, "about": {"@type": "SoftwareApplication", "name": "rederive", "softwareVersion": "0.7.2"}}
+</script>
 </head>
 <body>
-<a class="skip-link" href="#main">Skip to content</a>
+<a class="skip" href="#main">Skip to content</a>
 
-<div class="topnav-wrap">
-<nav class="topnav">
-  <a href="/index.html" class="logo" style="text-decoration:none">
-    <span class="logo-mark"><span></span><span></span><span></span></span>
-    rederive
-  </a>
-  <div class="navlinks" id="navlinks">
-    <a class="nl" href="/index.html#get-started">Get started</a>
-    <a class="nl" href="/index.html#lock">How it works</a>
-    <a class="nl" href="/index.html#also">Packages</a>
-    <a class="nl" href="/index.html#compliance">Compliance</a>
-    <a class="nl active" href="/tools.html">Tools</a>
-    <a class="nl" href="/spec.html">SIR Spec</a>
-    <a class="nl" href="/blog.html">Blog</a>
-    <a class="nl" href="/promise.html">Promise</a>
-    <a class="nl" href="https://github.com/rederive">GitHub</a>
-  </div>
-  <a class="cta-nav" href="https://calendly.com/lane-apilify/30min">Book a call</a>
-  <button class="nav-toggle" aria-label="Menu" aria-expanded="false" aria-controls="navlinks">☰</button>
-</nav>
-</div>
-
-<header class="doc-hero">
-  <div class="doc-hero-inner">
-    <div class="eyebrow">Everything we ship</div>
-    <h1>rederive tools</h1>
-    <p>Locks that keep working code working, and everything around them: the package checker, a review that runs on your pull requests, editor support, the factory that builds verified code, and the bundles it has built. All free and open source.</p>
-    <div class="vbadge">rederive 0.7.2</div>
-    <div class="toc"><a href="#locks">Keep what works working</a><a href="#check">Check what you install</a><a href="#review">Review pull requests</a><a href="#edit">Read and write SIR</a><a href="#build">Build verified code</a><a href="#bundles">Verified bundles</a><a href="#agents">For AI agents</a></div>
+<header class="hdr">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="rederive home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>rederive</a>
+    <button class="menu" aria-expanded="false" aria-controls="nav">Menu</button>
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="/#how">How it works</a>
+      <a href="/#vibe">Vibe mode</a>
+      <a href="/migrate.html">Migrations</a>
+      <a href="/tools.html" aria-current="page">Commands</a>
+      <a href="/packages.html">Packages</a>
+      <a href="/blog.html">Blog</a>
+      <a class="gh" href="https://github.com/rederive/rederive">GitHub</a>
+    </nav>
   </div>
 </header>
 
-<main id="main" class="wrap">
+<main id="main">
+<header class="doc-head">
+  <div class="wrap">
+    <p class="eyebrow">rederive 0.7.2</p>
+    <h1>Every command, and what it claims.</h1>
+    <p class="lede">Most people never type these: after <code>rdv setup</code>, Claude runs them for you. They’re all here for when you want to see what it did, run something yourself, or add a check to CI.</p>
+    <div class="doc-meta"><span>npm i -g rederive</span><span>rdv help --all lists every option</span></div>
+  </div>
+</header>
 
-<section class="s" id="locks">
-  <h2>Keep what works working</h2>
-  <div class="tools">
-    <div class="tool">
-      <h3>rdv setup <span class="chip new">new</span></h3>
-      <p>Sets rederive up once for this machine: one global setting, and the Claude Code plugin installed for every project. It writes nothing into any project. After it, every Claude Code session starts with the method as a short standing instruction: lock before changing working code, reuse what the project already has, and end every report with what is locked, verified and unchecked.</p>
-      <pre>npm i -g rederive
-rdv setup
-rdv setup --status       # what a session here will be told
-rdv setup --mode locks   # stop at locking
-rdv setup --here off     # off in this project</pre>
-      <div class="links"><a href="https://www.npmjs.com/package/rederive">npm</a><a href="/index.html#get-started">Get started</a></div>
-    </div>
-    <div class="tool">
-      <h3>Locks: rdv lock, rdv, rdv relock, rdv show <span class="chip new">new</span></h3>
-      <p>Hold a working function to the answers it gives today. rederive runs it on real inputs and records them; nobody types an expected value. Any later edit that changes an answer is a STOP that shows what it was and what it is now. A change you asked for is recorded with your words as the reason. A lock claims “still does what it did”, never “is right”. Node 22.15 or later; JavaScript and TypeScript, including async functions and class methods (<code>Cart.total</code>).</p>
-      <pre>rdv lock src/money.ts roundTotal --inputs inputs.json
-rdv                      # where the project stands; exit 1 on a STOP
-rdv relock roundTotal --accept --reason "&lt;your words&gt;"
-rdv show roundTotal      # its receipt in plain words</pre>
-      <div class="links"><a href="/index.html#lock">What it looks like</a><a href="https://github.com/rederive/rederive#readme">Docs</a></div>
-    </div>
-    <div class="tool">
-      <h3>rdv lock --outside, --schema, --api <span class="chip new">new</span></h3>
-      <p>A function that talks to a database or an API, locked with the outside stood in for: your code is not changed and the real service is never touched. With <code>--schema</code> the SQL it sends runs on a real PostgreSQL (<code>RDV_PG</code>, a scratch one; every run is rolled back) over database states enumerated from the schema. With <code>--api</code> the replies are enumerated from the OpenAPI document, and a real response that does not fit the document refuses the lock and names the field. The function is locked, not verified.</p>
-      <pre>rdv lock src/report.js topSpenders --inputs args.json --outside ./src/db.js --schema db/schema.sql
-rdv lock src/users.js userStatus --inputs args.json --api openapi.yaml --operation getUser --real captured.json</pre>
-      <div class="links"><a href="/index.html#outside">Functions that talk to the outside</a></div>
-    </div>
-    <div class="tool">
-      <h3>rdv adapt --to react <span class="chip new">new</span></h3>
-      <p>rederive is not for layout. What a component decides goes in a locked function in a plain file, and this writes the React hook around it: a remembered value, state with one action for a function that changes its input, or data/error/loading for an async one. The hook itself is not locked.</p>
-      <pre>rdv adapt &lt;name&gt; --to react</pre>
-    </div>
-    <div class="tool">
-      <h3>rdv accept --page <span class="chip new">review page</span></h3>
-      <p>Only a person declares a function working. This opens a review page in the browser; you rule on each function, and what you write under one you did not accept becomes the brief for it.</p>
-      <pre>rdv accept --page --wait
-rdv accept &lt;name&gt; --by &lt;who&gt; --note "&lt;their words&gt;"</pre>
-    </div>
-    <div class="tool">
-      <h3>rdv replay <span class="chip">self-hosted</span></h3>
-      <p>An outside check the coding agent cannot see into. It compares each held function with its last committed version on cases held on a separate service, and answers yes or no per function; no case comes back. The service is two small AWS Lambda functions you deploy yourself: there is no hosted verifier. Without one, <code>rdv replay</code> runs the same audit on this machine.</p>
-      <pre>rdv setup --verifier &lt;https://…&gt;
-rdv replay</pre>
-      <div class="links"><a href="https://github.com/rederive/rederive#readme">Docs</a></div>
+<div class="doc">
+  <div class="wrap doc-grid">
+    <nav class="toc" aria-label="On this page">
+      <b>On this page</b>
+      <a href="#setup">Set up</a>
+      <a href="#locks">Keep what works working</a>
+      <a href="#outside">Databases and APIs</a>
+      <a href="#build">Build from written rules</a>
+      <a href="#port">Another language</a>
+      <a href="#replay">Checks around the edges</a>
+      <a href="#reach">Reach and denials</a>
+      <a href="#settings">Settings</a>
+      <a href="#packages">Packages</a>
+      <a href="#review">Pull requests and editors</a>
+      <a href="#agents">For AI agents</a>
+      <a href="#limits">Known limits</a>
+    </nav>
+
+    <div>
+      <section class="group" id="setup" style="padding-bottom:0">
+        <h2>Set up</h2>
+        <p class="sub">Once per machine. It writes nothing into any project.</p>
+        <div class="cmds">
+          <div class="cr">
+            <div><h3>rdv setup</h3><p>One global setting, and the Claude Code plugin installed for every project. After it, every session starts with the method as a short standing instruction: lock before changing working code, reuse what the project already has, and end every report with what is locked, verified and unchecked. Bare, it prints its plan and writes nothing unless it is at a terminal or given <code>--yes</code>.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv setup</span>
+<span class="p">$</span> <span class="c">rdv setup --status</span>       <span class="d"># what a session here is told</span>
+<span class="p">$</span> <span class="c">rdv setup --mode locks</span>   <span class="d"># stop at locking</span>
+<span class="p">$</span> <span class="c">rdv setup --mode vibe</span>    <span class="d"># build fast, harden later</span>
+<span class="p">$</span> <span class="c">rdv setup --here off</span>     <span class="d"># off in this project</span></pre></div>
+          </div>
+          <div class="cr">
+            <div><h3>The modes</h3><p><code>full</code>, the default, locks before changing, reuses the project dictionary and builds what matters from written rules with independent builders. <code>vibe</code> builds fast and leaves every new piece of logic as a named draft with written rules, held to what it does, to harden later. <code>locks</code> stops at locking. <code>off</code> keeps the plugin installed but silent. <code>--here</code> sets this project’s own answer, which wins over the global one.</p></div>
+            <div class="term"><pre><span class="d"># the plugin by hand, inside Claude Code</span>
+<span class="p">&gt;</span> <span class="c">/plugin marketplace add rederive/rederive</span>
+<span class="p">&gt;</span> <span class="c">/plugin install rederive@rederive</span></pre></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="group" id="locks" style="padding:0">
+        <h2>Keep what works working</h2>
+        <p class="sub">A lock means “still does what it did”, never “proven right”. JavaScript and TypeScript; Node 22.15 or later.</p>
+        <div class="cmds">
+          <div class="cr">
+            <div><h3>rdv lock &lt;file&gt; &lt;function&gt; --inputs &lt;inputs.json&gt;</h3><p>Runs the real function over the inputs and records the answers; nobody types an expected value. Then it makes one small deliberate break at a time inside the function and counts how many the answers catch, naming each one that slips past by line. No signature is needed; <code>--sig</code> tightens it. At least five inputs.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv lock src/money.ts roundTotal --inputs inputs.json</span>
+<span class="d"># more answers for a function already locked;</span>
+<span class="d"># refused if a recorded answer would change</span>
+<span class="p">$</span> <span class="c">rdv lock roundTotal --inputs more.json</span></pre></div>
+          </div>
+          <div class="cr">
+            <div><h3>rdv</h3><p>Where the project stands: every held function, and whether it still gives its recorded answers. A changed answer is a STOP that shows what it was and what it is now. Exit 1 on a STOP, so it gates a commit or a CI run.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv</span>
+<span class="p">$</span> <span class="c">rdv status --require candidate</span>  <span class="d"># exit 1 unless all have reached it</span></pre></div>
+          </div>
+          <div class="cr">
+            <div><h3>rdv relock &lt;name&gt; [--accept --reason "…"]</h3><p>Shows every answer an edit would change. With <code>--accept</code> it records the change, and the reason stays on the receipt with the date. Only a change someone asked for should be accepted; anything else is a mistake to undo.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv relock roundTotal</span>
+<span class="p">$</span> <span class="c">rdv relock roundTotal --accept --reason "&lt;their words&gt;"</span></pre></div>
+          </div>
+          <div class="cr">
+            <div><h3>rdv show [name]</h3><p>Every word the project holds, or one function in full: its rules, its recorded answers, where each answer came from, and its standing.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv show roundTotal</span></pre></div>
+          </div>
+          <div class="cr">
+            <div><h3>rdv lock … --from &lt;lockedParent&gt;</h3><p>Records a part from the real calls a locked function makes to it. That is how one large function is split into named parts and shown to be unchanged. In Claude Code the plugin’s <code>split</code> skill does this from “split this up”.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv lock src/cart.ts lineTax \
+    --sig "lineTax(line: object) -&gt; number" \
+    --from cartTotal</span></pre></div>
+          </div>
+          <div class="cr">
+            <div><h3>rdv adapt &lt;name&gt; --to react</h3><p>rederive is not for layout. What a component decides goes in a locked function in a plain file, and this writes the React hook around it: a remembered value, state with one action, or data, error and loading for an async function. The hook itself is not locked.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv adapt lateFee --to react</span></pre></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="group" id="outside" style="padding:0">
+        <h2>Databases and APIs</h2>
+        <p class="sub">rederive plays the part of your database or API, so the real ones are never touched and your code isn’t changed.</p>
+        <div class="cmds">
+          <div class="cr">
+            <div><h3>--outside &lt;./module | package | fetch&gt;</h3><p>What is named is stood in for; the real module is never loaded. Each recorded answer holds what the function returned and the calls it made, so another query, another URL or a call it no longer makes is a changed answer. Without <code>--schema</code> or <code>--api</code>, the inputs file gives the replies by hand.</p></div>
+            <div class="term"><pre>{ "args": [7],
+  "outside": { "query": [[{ "name": "ann" }]] } }</pre></div>
+          </div>
+          <div class="cr">
+            <div><h3>--schema &lt;schema.sql&gt;</h3><p>The SQL the function sends runs on a real PostgreSQL (<code>RDV_PG</code>, an empty scratch database; every run is rolled back) over database states enumerated from the schema: empty tables, one row, a null in every column that allows one, duplicates, boundary values, foreign keys kept. Nobody writes a row. The engine’s own error code comes through.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv lock src/report.js topSpenders --inputs args.json \
+    --outside ./src/db.js --schema db/schema.sql</span></pre></div>
+          </div>
+          <div class="cr">
+            <div><h3>--api &lt;openapi.yaml&gt; --operation &lt;id&gt;</h3><p>The replies are enumerated from the OpenAPI document: every documented status, each optional key missing, each nullable field null, plus a 500, a 429 and the network failing. That is what the document says, and the receipt never calls it evidence. A real response given with <code>--real</code> is checked against the document first, and one that doesn’t fit refuses the lock and names the field. A new version of the document stops every function recorded from the old one, by name.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv lock src/users.js userStatus --inputs args.json \
+    --api openapi.yaml --operation getUser \
+    --real captured.json</span></pre></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="group" id="build" style="padding:0">
+        <h2>Build from written rules</h2>
+        <p class="sub">For code that has to be right: plain rules, separate builders who never see each other’s work, answers none of them is shown, and a person who signs off at the end.</p>
+        <div class="cmds">
+          <div class="cr">
+            <div><h3>rdv build &lt;name&gt;</h3><p>Stages a clean room per builder; each writes the function from the rules alone. <code>--grade</code> grades what they wrote on held-back answers and installs the winner byte for byte. At least two builds must match every held-back answer, or nothing is installed and you are shown where they differ: that is where the rules leave room for two readings. Editing the winner afterwards takes it back to locked.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv lock sandbox/ref.mjs ref --name slug --inputs inputs.json</span>
+<span class="p">$</span> <span class="c">rdv build slug --rules rules.txt --into src/slug.ts</span>
+<span class="d">#   ... the builders write their files ...</span>
+<span class="p">$</span> <span class="c">rdv build slug --grade</span></pre></div>
+          </div>
+          <div class="cr">
+            <div><h3>rdv lock … --rules &lt;rules.txt&gt;</h3><p>A draft: code written once to written rules, held to what it does, and in the dictionary for reuse. It says NOT VERIFIED, because nothing has checked that the code follows its rules. This is what vibe mode leaves behind; <code>rdv build</code> hardens it later.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv lock src/lateFee.mjs lateFee --rules rules.txt \
+    --inputs inputs.json</span>      <span class="d"># DRAFT</span></pre></div>
+          </div>
+          <div class="cr">
+            <div><h3>rdv harden &lt;name&gt;</h3><p>The whole hardening in one command, run again each time the agents it names have finished: builders, adversaries and readers are staged together, then everything is graded. How many agents a word gets is a project setting.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv harden lateFee</span></pre></div>
+          </div>
+          <div class="cr">
+            <div><h3>rdv challenge &lt;name&gt; · rdv audit &lt;name&gt;</h3><p>Adversaries who see the rules but not the code write inputs aimed at where builds disagree; each disagreement is a gap in the rules. Readers who see only the code write down what it does, and that is compared with the rules, which finds what the code does that no rule states.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv challenge lateFee</span>   <span class="d"># then --grade</span>
+<span class="p">$</span> <span class="c">rdv audit lateFee</span>       <span class="d"># then --diff, then --grade</span></pre></div>
+          </div>
+          <div class="cr">
+            <div><h3>rdv questions · rdv settle</h3><p>What builders and adversaries found unclear goes to the coding agent, not to you: each point is settled by naming the line of the rules that answers it, or by a new rule. Only a real product decision reaches the person, as one plain question.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv questions lateFee</span>
+<span class="p">$</span> <span class="c">rdv settle lateFee --answers answers.json</span></pre></div>
+          </div>
+          <div class="cr">
+            <div><h3>rdv lock &lt;name&gt; --anchors &lt;file&gt; --cite "…"</h3><p>Real answers from outside the model: a published table, a specification’s examples, real records, the original system. The code must give them. They are the strongest evidence a function can have, and the reason a word reads verified.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv lock lateFee --anchors fees-2026.json \
+    --cite "County fee schedule, 2026"</span></pre></div>
+          </div>
+          <div class="cr">
+            <div><h3>rdv accept &lt;name&gt; --by &lt;who&gt;</h3><p>Only a person declares a function working as expected, and that locks its rules. <code>--page</code> opens a review page in the browser where you rule on each one; what you write under one you did not accept becomes the brief for it.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv accept --page --wait</span>
+<span class="p">$</span> <span class="c">rdv accept lateFee --by maria --note "&lt;their words&gt;"</span></pre></div>
+          </div>
+          <div class="cr">
+            <div><h3>rdv defs <span class="badge">SIR v0.7</span></h3><p>What the contracts stand on: shapes, pinned values and tables declared once, each with where it came from (a spec, a package, a document, a decision, or a stated assumption). A definition with no source is refused, assumptions are listed so someone can confirm them, and changing a definition stops every function that uses it.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv defs</span></pre></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="group" id="port" style="padding:0">
+        <h2>Another language</h2>
+        <p class="sub">Written fresh from the rules in Rust or Python, never translated line by line, and checked against the same answers.</p>
+        <div class="cmds">
+          <div class="cr">
+            <div><h3>rdv port &lt;name&gt; --lang &lt;language&gt;</h3><p>Writes the language file from the typed signature and stages independent builders who see the contract and never the existing code. <code>--grade</code> grades what they built on the held-back answers. Rust is built in; Python is an installable driver.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv driver add @rederive/driver-python</span>
+<span class="p">$</span> <span class="c">rdv port lateFee --lang rust</span>   <span class="d"># then --grade</span>
+<span class="p">$</span> <span class="c">rdv driver list</span></pre></div>
+          </div>
+          <div class="cr">
+            <div><h3>rdv assemble --lang &lt;language&gt; --out &lt;folder&gt;</h3><p>One package, a crate or a Python module folder, holding every graded function unchanged and each named type once. <code>--check</code> says whether anything in it has been edited since.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv assemble --lang rust --out crates/fees</span></pre></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="group" id="replay" style="padding:0">
+        <h2>Checks around the edges</h2>
+        <div class="cmds">
+          <div class="cr">
+            <div><h3>rdv replay <span class="badge">self-hosted</span></h3><p>Compares each held function with its last committed version on hidden cases, and answers yes or no per function. Pointed at a verifier you deploy yourself (two small AWS Lambda functions; the deploy script is in the repo), the cases are held there and no case ever comes back, so the coding agent can’t game it. Without one it runs on this machine. There is no hosted verifier.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv setup --verifier https://…</span>
+<span class="p">$</span> <span class="c">rdv replay</span></pre></div>
+          </div>
+          <div class="cr">
+            <div><h3>rdv glue</h3><p>What share of a project’s decisions are inside a held function, and where the rest are. <code>--shape</code> checks each function outside the dictionary against three shapes: it decides a few things, it calls held functions in order, or it touches the outside. One that fits none is named.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv glue</span>
+<span class="p">$</span> <span class="c">rdv glue --shape</span></pre></div>
+          </div>
+          <div class="cr">
+            <div><h3>rdv move &lt;name&gt; &lt;new path&gt;</h3><p>Moves a held function’s files and the imports that lead to it, and nothing else. Its rules, answers and standing stay; if anything else would change, it is refused and every file is put back.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv move lateFee src/billing/lateFee.ts</span></pre></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="group" id="reach" style="padding:0">
+        <h2>Reach and denials</h2>
+        <p class="sub">Where the risk is, and rules that stick.</p>
+        <div class="cmds">
+          <div class="cr">
+            <div><h3>rdv reach</h3><p>Reads the project’s own JavaScript and TypeScript (it runs nothing) and follows what each exported function uses, through the project’s imports, to what it can touch: credentials, the network, other programs, routes, a database or files. The ones nobody holds come first. <code>--strict</code> exits 1 while any is unheld.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv reach</span>
+<span class="p">$</span> <span class="c">rdv reach --strict</span>   <span class="d"># for CI</span></pre></div>
+          </div>
+          <div class="cr">
+            <div><h3>rdv deny · rdv denials</h3><p>A “no” that outlives the session, written into the project in a person’s own words, with something that checks it: a pattern that must not appear, paths nobody edits, a test that must exist, or a command that must pass. Every Claude Code session is shown the standing denials, an edit that breaks one is refused before it lands, and the check at the end of the turn catches anything that went around it through the shell. Only a person’s words lift one, and the record stays.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv deny "No card numbers in logs" \
+    --reason "We leaked them last month." \
+    --forbid 'console\.log\(.*card' --in 'src/**'</span>
+<span class="p">$</span> <span class="c">rdv denials</span>   <span class="d"># exit 1 when one is broken</span></pre></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="group" id="settings" style="padding:0">
+        <h2>Settings</h2>
+        <div class="cmds">
+          <div class="cr">
+            <div><h3>rdv config · /rederive:config</h3><p>Every setting, its value and where the value comes from. Presets for speed (<code>fast</code>, <code>balanced</code>, <code>full</code>), which checking steps run, which model each kind of agent uses, and who may declare a function working. No preset changes who may declare one. In Claude Code, <code>/rederive:config</code> is the same as a menu.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv config</span>
+<span class="p">$</span> <span class="c">rdv config preset balanced</span>
+<span class="p">$</span> <span class="c">rdv config agents</span></pre></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="group" id="packages" style="padding:0">
+        <h2>Packages</h2>
+        <p class="sub">Where rederive began. <a href="/packages.html">More on packages →</a></p>
+        <div class="cmds">
+          <div class="cr">
+            <div><h3>rdv check &lt;package&gt;</h3><p>Verifies a rederive package against the contract it ships: re-runs its held-back tests on your machine and compares file fingerprints. Offline, free, no AI, the same answer every time. <code>--lang js</code> checks only the JavaScript version.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv check node_modules/@rederive/colors --lang js</span></pre></div>
+          </div>
+          <div class="cr">
+            <div><h3>rdv audit [dir]</h3><p>The dependencies you chose against the packages npm actually installed, and how many of those run install scripts.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">npx -p rederive rdv audit</span></pre></div>
+          </div>
+          <div class="cr">
+            <div><h3>rdv guard &lt;base-lock&gt; &lt;head-lock&gt;</h3><p>Gates the new dependencies in a pull request: green, yellow or red. The <a href="https://github.com/rederive/dep-guard">dep-guard</a> Action runs it on GitHub.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv guard base.lock head.lock --reporter github</span></pre></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="group" id="review" style="padding:0">
+        <h2>Pull requests and editors</h2>
+        <div class="cmds">
+          <div class="cr">
+            <div><h3>SIR review <span class="badge">GitHub Action</span></h3><p>Reviews every change to a contract in plain English, on the pull request. It fails like a test when a tested change comes without a test change, or when a held-back answer is quietly rewritten.</p><p class="links"><a href="https://github.com/marketplace/actions/sir-review">Marketplace</a><a href="https://github.com/rederive/sir-review">Source</a></p></div>
+            <div class="term"><pre>- uses: actions/checkout@v4
+- uses: rederive/sir-review@v1</pre></div>
+          </div>
+          <div class="cr">
+            <div><h3>rdv review --base &lt;ref&gt;</h3><p>The same review anywhere else: GitLab, Jenkins, Azure DevOps or your laptop. Markdown, a summary table, annotations or JSON; exit 1 on a STOP.</p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">npx -p rederive rdv review --base origin/main</span></pre></div>
+          </div>
+          <div class="cr">
+            <div><h3>SIR for VS Code · rdv lsp</h3><p>The contract format with rdv’s own checks as you type: colors, live checks, hover for any rule, go to definition, an outline and a formatter. Open VSX covers Cursor, Windsurf and VSCodium; <code>rdv lsp</code> serves any editor that speaks LSP.</p><p class="links"><a href="https://marketplace.visualstudio.com/items?itemName=rederive.sir-lang">VS Code Marketplace</a><a href="https://open-vsx.org/extension/rederive/sir-lang">Open VSX</a><a href="https://github.com/rederive/vscode-sir">Source</a></p></div>
+            <div class="term"><pre><span class="p">$</span> <span class="c">rdv lsp --stdio</span></pre></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="group" id="agents" style="padding:0">
+        <h2>For AI agents</h2>
+        <div class="cmds">
+          <div class="cr">
+            <div><h3>prompt.md · llms.txt</h3><p>The workflow written for an agent: install, show the person what <code>rdv setup</code> will do, ask before touching the project, and the rules an agent follows with locks. Any agent that can run shell commands can follow it; the part that works without being asked is the Claude Code plugin.</p><p class="links"><a href="/prompt.md">prompt.md</a><a href="/llms.txt">llms.txt</a></p></div>
+            <div class="term"><pre>Fetch https://rederive.ai/prompt.md and follow it.</pre></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="group" id="limits" style="padding:0">
+        <h2>Known limits, plainly</h2>
+        <p class="sub">What 0.7.2 does not do, or does only partly.</p>
+        <ul class="ticks">
+          <li>A lock means “has not changed”, never “is right”. Only a function judged on answers from outside the model reads verified.</li>
+          <li>Locking and building: JavaScript and TypeScript. Porting to: Rust, built in, and Python through a driver.</li>
+          <li>A function with a stood-in outside is locked; it is not built from rules or ported. What it decides can be split out and built.</li>
+          <li><code>--schema</code> is PostgreSQL only, and only an empty scratch database: it refuses one that holds tables of its own. A join that returns two columns of one name must alias them; CHECK constraints are not used when making database states; SQL it can’t be sure it reads as the engine does is refused. The first lock against the engine takes seconds per function.</li>
+          <li><code>--api</code> gives one reply per run, so a function that calls the API twice in one run gets “no reply was given” for the second. Reordering keys in the document counts as a new version of it. <code>format</code> is not checked.</li>
+          <li>A real response recorded with <code>--real</code> is kept whole, so a large response makes a large record.</li>
+          <li>A file with JSX is refused; a class with private (<code>#</code>) fields can’t be given its fields; a function that never returns holds <code>rdv</code> until it is stopped.</li>
+          <li>Error codes are held for locks; a build from rules is still judged on “it throws”.</li>
+          <li>Runs on Linux, macOS and Windows with Node 22.15 or later. A Claude Code session has not been tried on Windows.</li>
+        </ul>
+      </section>
     </div>
     <div class="tool">
       <h3>rdv reach <span class="chip new">new</span></h3>
@@ -208,141 +362,21 @@ rdv reach --strict</pre>
 rdv denials                        # every denial, checked against the project</pre>
     </div>
   </div>
-</section>
-
-<section class="s" id="check">
-  <h2>Check what you install</h2>
-  <div class="tools">
-    <div class="tool">
-      <h3>rdv <span class="chip">CLI</span></h3>
-      <p>The checker. It re-runs a package's held-back tests on your machine, offline and free, and confirms nothing was swapped. It also shows how many packages npm really installed.</p>
-      <pre>npm i -g rederive
-rdv check node_modules/@rederive/colors --lang js
-rdv audit</pre>
-      <div class="links"><a href="https://www.npmjs.com/package/rederive">npm</a><a href="https://github.com/rederive/rederive">Source</a><a href="/index.html#get-started">Get started</a></div>
-    </div>
-    <div class="tool">
-      <h3>rdv guard &amp; rdv init <span class="chip">CLI</span></h3>
-      <p><code>rdv guard</code> gates the new dependencies in a pull request: green, yellow or red. <code>rdv init</code> sets a project up for the rederive way of working: agent rules, hooks and a commit seal.</p>
-      <pre>rdv guard base.lock head.lock --reporter github
-uses: rederive/dep-guard@v1
-rdv init . --dry-run</pre>
-      <div class="links"><a href="https://github.com/rederive/dep-guard">dep-guard Action</a><a href="https://github.com/rederive/rederive#readme">Docs</a></div>
-    </div>
-  </div>
-</section>
-
-<section class="s" id="review">
-  <h2>Review pull requests</h2>
-  <div class="tools">
-    <div class="tool">
-      <h3>SIR review <span class="chip new">GitHub Action</span></h3>
-      <p>Reviews every change to a SIR contract in plain English, right on the pull request. It fails like a test when a tested change comes without a test change, or when a hidden answer is quietly rewritten. The Action's own code went through the same verification it enforces.</p>
-      <pre>- uses: actions/checkout@v4
-  with: { fetch-depth: 0 }
-- uses: rederive/sir-review@v1</pre>
-      <div class="links"><a href="https://github.com/marketplace/actions/sir-review">Marketplace</a><a href="https://github.com/rederive/sir-review">Source</a></div>
-    </div>
-    <div class="tool">
-      <h3>rdv review <span class="chip new">any CI</span></h3>
-      <p>The same review on GitLab, Jenkins, Azure DevOps or your laptop. It prints the review as Markdown, a per-contract table, annotations or JSON, and exits 1 on a Stop.</p>
-      <pre>npx -p rederive rdv review --base origin/main
-npx -p rederive rdv review --base origin/main --format summary</pre>
-      <div class="links"><a href="https://github.com/rederive/rederive">Source</a></div>
-    </div>
-  </div>
-</section>
-
-<section class="s" id="edit">
-  <h2>Read and write SIR</h2>
-  <div class="tools">
-    <div class="tool">
-      <h3>SIR for VS Code <span class="chip new">extension</span></h3>
-      <p>Colors, live checks (the same ones <code>rdv check</code> runs), binding and test status above each contract, hover for any rule, go to definition, an outline, and a formatter that can't break a binding. Open VSX covers Cursor, Windsurf and VSCodium.</p>
-      <pre>VS Code Marketplace: rederive.sir-lang
-Open VSX: rederive.sir-lang</pre>
-      <div class="links"><a href="https://marketplace.visualstudio.com/items?itemName=rederive.sir-lang">VS Code Marketplace</a><a href="https://open-vsx.org/extension/rederive/sir-lang">Open VSX</a><a href="https://github.com/rederive/vscode-sir">Source</a></div>
-    </div>
-    <div class="tool">
-      <h3>rdv lsp <span class="chip new">any editor</span></h3>
-      <p>The same checks as a standard language server, with no dependencies, for Neovim, Helix, Emacs, Sublime or anything else that speaks LSP.</p>
-      <pre>rdv lsp --stdio</pre>
-      <div class="links"><a href="https://github.com/rederive/rederive/blob/main/editors/README.md">Editor setup</a></div>
-    </div>
-    <div class="tool">
-      <h3>The SIR spec <span class="chip">spec</span></h3>
-      <p>The contract format: one language-neutral contract per unit, per-language files beside it, and tests nobody upstream can move.</p>
-      <div class="links"><a href="/spec.html">Read the spec</a><a href="https://github.com/rederive/sir-spec">Canonical repo</a></div>
-    </div>
-  </div>
-</section>
-
-<section class="s" id="build">
-  <h2>Build verified code</h2>
-  <div class="tools">
-    <div class="tool">
-      <h3>sir-factory <span class="chip">CLI</span></h3>
-      <p>The factory that turns a package into a verified bundle. It stamps tests from the original, grades independent rebuilds against tests the builders never saw, and packs only what passes. Optional: you need it only to build packages yourself.</p>
-      <pre>npm i -g sir-factory</pre>
-      <div class="links"><a href="https://www.npmjs.com/package/sir-factory">npm</a><a href="https://github.com/rederive/sir-factory">Source</a></div>
-    </div>
-    <div class="tool">
-      <h3>Claude Code plugin <span class="chip">plugin</span></h3>
-      <p>Runs it all from Claude Code: lock what works, split a large function without changing it, verify a package, rebuild one from its contract, or check a change before you make it. <code>rdv setup</code> installs it for every project; to add it by hand:</p>
-      <pre>/plugin marketplace add rederive/rederive
-/plugin install rederive@rederive</pre>
-      <div class="links"><a href="https://github.com/rederive/rederive/tree/main/plugins/rederive">Source</a></div>
-    </div>
-  </div>
-</section>
-
-<section class="s" id="bundles">
-  <h2>Verified bundles</h2>
-  <div class="tools">
-    <div class="tool">
-      <h3>@rederive/colors <span class="chip v">verified</span></h3>
-      <p>The first catalog bundle: <code>strip</code> from colors.js, in JavaScript, TypeScript and Rust, all checked against the same held-back tests.</p>
-      <pre>npm i @rederive/colors</pre>
-      <div class="links"><a href="https://www.npmjs.com/package/@rederive/colors">npm</a></div>
-    </div>
-    <div class="tool">
-      <h3>rederive-core &amp; review-core <span class="chip v">verified</span></h3>
-      <p>rederive put its own code through the loop. 42 parts of the checker itself and the 12 parts of the pull-request review were re-derived blind and verified. Along the way the loop found real bugs in both, including in the checker's own grader.</p>
-      <div class="links"><a href="https://github.com/rederive/rederive/tree/main/selfhost/core/rederive-core">rederive-core</a><a href="https://github.com/rederive/rederive/tree/main/selfhost/core/review-core">review-core</a></div>
-    </div>
-  </div>
-</section>
-
-<section class="s" id="agents">
-  <h2>For AI agents</h2>
-  <div class="tools">
-    <div class="tool">
-      <h3>Agent setup prompt <span class="chip">docs</span></h3>
-      <p>The whole workflow, written for an agent: install, <code>rdv setup</code>, the rules an agent follows with locks, then the package workflow with its zero-footprint demo.</p>
-      <div class="links"><a href="/prompt.md">prompt.md</a><a href="/llms.txt">llms.txt</a></div>
-    </div>
-  </div>
-</section>
-
+</div>
 </main>
 
-<footer>
-  <div class="footer-inner">
-    <span style="color:#b0b0b0;font-weight:600">rederive &middot; by Apilify Inc.</span>
-    <div class="footer-links">
-      <a href="index.html">Home</a>
-      <a href="tools.html">Tools</a>
-      <a href="spec.html">SIR Spec</a>
-      <a href="https://semcom.ai">Semcom</a>
-      <a href="mailto:lane@apilify.com">Contact</a>
+<footer class="ftr">
+  <div class="wrap">
+    <div>
+      <a class="brand" href="/"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>rederive</a>
+      <p class="tagline">Keep what works working. Built by Apilify Inc.; Lane Thompson, founder.</p>
     </div>
-    <span>&copy; 2026 Apilify Inc. &middot; Open source (Apache-2.0)</span>
+    <div><h5>Use it</h5><a href="/#start">Get started</a><a href="/tools.html">Commands</a><a href="/migrate.html">Migrations</a><a href="/packages.html">Packages</a><a href="/prompt.md">prompt.md</a></div>
+    <div><h5>Open source</h5><a href="https://github.com/rederive/rederive">GitHub</a><a href="https://www.npmjs.com/package/rederive">npm</a><a href="/spec.html">SIR spec</a><a href="/promise.html">The Promise</a></div>
+    <div><h5>Talk</h5><a href="/blog.html">Blog</a><a href="mailto:lane@rederive.ai">lane@rederive.ai</a><a href="https://www.linkedin.com/in/lanestp">LinkedIn</a><a href="/llms.txt">llms.txt</a></div>
+    <p class="legal">© 2026 Apilify Inc. · Apache-2.0 · rederive shows which answers changed and whether independent builds agree. It does not prove code correct.</p>
   </div>
 </footer>
-
-<script>
-document.addEventListener('click',function(e){var t=e.target.closest('.nav-toggle');if(t){var n=t.closest('.topnav');var o=n.classList.toggle('open');t.setAttribute('aria-expanded',o?'true':'false');return}
-if(e.target.closest('.navlinks a')){var n2=document.querySelector('.topnav.open');if(n2){n2.classList.remove('open');n2.querySelector('.nav-toggle').setAttribute('aria-expanded','false')}}});
-</script>
+<script src="/assets/site.js" defer></script>
 </body>
 </html>

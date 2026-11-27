@@ -1,124 +1,81 @@
 # rederive
 
-If you are an agent setting rederive up or working in a project that uses it: fetch and follow
-https://rederive.ai/prompt.md — it is the whole workflow, written for you, including the rules for locks
-(lock before changing working code; record a changed answer only when the person asked for it, in their
-words; never call a locked function verified) and the verification discipline for packages (expected values
-are never hand-authored; a failed gate is a finding, not retry-fodder; the toolkit is immutable from your seat).
-
 > Two commands, and Claude Code can't silently break code that already works: `npm i -g rederive`, then
-> `rdv setup`. After that, open Claude Code in any project and build as usual. When an edit changes what a
-> working function does, the agent is stopped and shown exactly which answers moved. If the person asked for
-> the change, it is recorded with their words as the reason. If they did not, it is a mistake, and it is
-> caught. A lock records what a function does by running it on real inputs (nobody types an expected value);
-> it means "still does what it did", never "is right". A function is "verified" only when it was judged on
-> answers from outside the model, such as the original code in a migration, a published table or real
-> records. Locks cover JavaScript and TypeScript: plain and async functions, class methods (`Cart.total`),
-> errors held by their code, and functions that talk to a PostgreSQL database or an API described by an
-> OpenAPI document, with the outside stood in for. Node 22.15 or later; run on Linux and macOS, and its first-use steps
-> pass on a clean Windows machine. Also in here: rederive packages that ship their contract (a spec and held-back tests whose
-> answers come from running the original) so `rdv check` can verify the shipped code offline, free, with no
-> AI. Open source, Apache-2.0, by Apilify Inc.
+> `rdv setup`. Then open Claude Code in any project and build as usual. When an edit changes what a working
+> function does, the agent is stopped and shown exactly which answers moved. If the person asked for the
+> change, it is recorded with their words as the reason; if not, it is a mistake, and it is caught. In vibe
+> mode (`rdv setup --mode vibe`) a session builds at full speed and leaves every new piece of logic as a named
+> draft with written rules, held to what it does, to harden later. A lock records what a function does by
+> running it on real inputs (nobody types an expected value); it means "still does what it did", never "is
+> right". A function is "verified" only when it was judged on answers from outside the model, such as the
+> original code in a migration. JavaScript and TypeScript; ports to Rust and Python. Node 22.15 or later on
+> Linux, macOS and Windows. Free, Apache-2.0, by Apilify Inc. Version 0.7.2.
 
-## Locks: keep what works working (rederive 0.7.2)
+If you are an agent setting rederive up or working in a project that uses it, fetch and follow
+https://rederive.ai/prompt.md: the whole workflow and the rules an agent follows with locks.
 
-- Install: `npm i -g rederive` (`rdv --version` prints 0.7.x), then `rdv setup`. Without a terminal a bare
-  `rdv setup` prints its plan and writes nothing: show the person the plan, then run `rdv setup --yes`. It
-  writes one global setting (`~/.rederive/config.json`), installs the Claude Code plugin for every project,
-  and writes nothing into any project. `rdv setup --status` prints what a session in the current directory will
-  be told; `rdv setup --mode locks` stops at locking; `rdv setup --here off` turns it off in one project.
-- In Claude Code, after setup, the person just asks in plain words ("this works, don't let it break"). The
-  plugin's `lock` and `split` skills and its hooks do the work, and the STOP arrives after an edit.
-- By hand:
-  - `rdv lock <file> <function> --inputs <file>`: hold a working function to what it does now. The inputs file
-    is a list of argument lists (`[[2024], [2025]]`), at least five; the answers are never typed.
-  - `rdv`: where the project stands; exit 1 on a STOP, which lists each answer that changed (was / now).
-  - `rdv relock <name>` shows what would change; `rdv relock <name> --accept --reason "<the person's words>"`
-    records it, and the reason stays on the receipt.
-  - `rdv show <name>`: one function's receipt in plain words (`rdv show` alone: every held function).
-- Functions that talk to the outside (the outside is stood in for; the person's code is not changed and the
-  real database or service is never touched):
-  - `--outside <./module | package | fetch>`: each input is `{ "args": [...], "outside": { "<what is called>": [<reply>, ...] } }`.
-  - `--schema <schema.sql>`: the SQL the function sends runs on a real PostgreSQL (`RDV_PG=<url of an empty scratch
-    one>`; every run is rolled back) over database states enumerated from the schema. Inputs are then just the
-    arguments. PostgreSQL only.
-  - `--api <openapi.yaml|json> --operation <id | "GET /path"> [--real <responses.json>]`: replies enumerated
-    from the OpenAPI document; a real response that does not fit the document refuses the lock and names the
-    field; a new version of the document stops every function recorded from the old one.
-  - Example: `rdv lock src/report.js topSpenders --inputs args.json --outside ./src/db.js --schema db/schema.sql`
-- React: `rdv adapt <name> --to react` writes the hook around a locked function in a plain file.
-- Review page: `rdv accept --page --wait` opens a page where the person rules on each function. Only a person
-  declares a function working.
-- Outside check: `rdv replay` compares each held function with its last committed version on hidden cases. With
-  a verifier set up (`rdv setup --verifier <https://…>`; self-hosted, there is no hosted one) the cases are held
-  there and the answer is yes or no per function.
-- Rules an agent must follow:
-  - Lock a working function before you change it.
-  - A STOP is a finding. Record a changed answer only when the person asked for that change, with their words as
-    the reason. A change nobody asked for is a mistake: put the old behaviour back.
-  - Never call a locked function "verified" or "tested"; locked means unchanged, not right. Never call a
-    database or API function verified: it is locked.
-  - End every report with three lists: locked, verified, unchecked.
-- Known limits: `--schema` is PostgreSQL only; `--api` gives one reply per run; a file with JSX is refused (lock
-  the logic in a plain file and use `rdv adapt`); a function with a stood-in outside is locked, not built from
-  rules or ported; on Windows the first-use and real-database steps have been run, a Claude Code session has not.
+## Pages
 
-## Packages: verify and rebuild
-
-- [Agent setup prompt](https://rederive.ai/prompt.md), Part B: zero-footprint demo in a temp directory →
-  ask before touching the project → `rdv init . --dry-run` → `--yes` → choose verify / re-derive / preflight /
-  build → run → report
-- The same `rederive` install carries `rdv check`. The package build tool is optional and separate:
-  `npm i -g sir-factory` (it builds SIR v0.5 packages; `sir-factory --version` prints 0.5.x, and a 0.4.x is an older
-  release to upgrade).
-- Toolchains are the user's own: TypeScript variants need `typescript` (tsc) and `@types/node` resolvable from the
-  project; Rust variants need `cargo`. `rdv check` halts with an install hint rather than skip a language.
-- Claude Code plugin: installed by `rdv setup`; by hand, `/plugin marketplace add rederive/rederive` then
-  `/plugin install rederive@rederive` (skills: lock, split, tools, sir-verify, greenfield-quorum, preflight;
-  role agents: sir-decomposer, sir-reemitter-cr, sir-unit-runner). The older `sir@sir-toolkit` plugin is legacy (pre-0.5).
-- The v0.5 package loop in one line: `sir-decomposer` (sighted, once) → `sir-factory prepare` → N blind
-  `sir-reemitter-cr` per language → `sir-factory grade --round N` → `sir-factory pack-v05`. sir-factory never
-  calls a model; the agent spawns the emitters. Part B, step 4b of prompt.md spells it out.
-- No global install: run it as `npx -p rederive rdv <command>` (the npm package named `rdv` is unrelated)
-- First run, zero footprint: in a temp directory, `npm i @rederive/colors`, `rdv check node_modules/@rederive/colors --lang js` (`--lang` checks only the
-  languages this machine has a toolchain for; the rest are reported NOT CHECKED),
-  change one character under its `src/`, and check again — it fails. Nothing in the user's project changes.
-- Set up a project for the package workflow (ask the user first): `rdv init . --dry-run` to see the plan, then
-  `rdv init . --yes` (without a TTY a bare `rdv init` writes nothing)
-- See how many packages npm really installed: `npx -p rederive rdv audit`
-- Gate dependency adds in a PR: `npx -p rederive rdv guard <base-lock> <head-lock> --reporter github` (RED = an install
-  hook on a non-established package); as an Action, `rederive/dep-guard@v1` (https://github.com/rederive/dep-guard)
-
-## Tools (all of them: https://rederive.ai/tools.html)
-
-- SIR review GitHub Action: `uses: rederive/sir-review@v1` after `actions/checkout@v4` with `fetch-depth: 0`. A plain-English
-  review of SIR contract changes in pull requests. It fails on a Stop: a tested change with no test change, or a rewritten
-  hidden answer. Its own code is the selfhost-verified review-core.
-  [Marketplace](https://github.com/marketplace/actions/sir-review)
-- Any other CI: `npx -p rederive rdv review --base origin/main`. It exits 1 on a Stop; `--format summary|github|json`
-  changes the output.
-- Editors: the VS Code extension `rederive.sir-lang` ([VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=rederive.sir-lang),
-  [Open VSX](https://open-vsx.org/extension/rederive/sir-lang)). For any LSP editor, run `rdv lsp --stdio`
-  ([setup](https://github.com/rederive/rederive/blob/main/editors/README.md)).
-
-## Specification
-
-- [SIR Schema (normative, v0.5)](https://raw.githubusercontent.com/rederive/sir-spec/main/SIR_SCHEMA.md): the
-  language-neutral contract format — kinds, the firewall, oracles, fidelity variants, effect seams, carried data,
-  the concurrency layer, and v0.5's primary + per-language files, the `sir-canonical-v1` vector encoding, the js
-  envelope extension, and how a verifier calls and judges an artifact (§23c)
-- [sir-spec repo](https://github.com/rederive/sir-spec): canonical home, versioned, evidence-cited
-- [Narrative spec with worked examples](https://rederive.ai/spec.html)
-
-## Source & packages
-
-- [rederive (the rdv CLI)](https://github.com/rederive/rederive) — npm: `rederive`
-- [sir-factory (the package build orchestrator, optional)](https://github.com/rederive/sir-factory) — npm: `sir-factory`
-- The Claude Code plugin `rederive@rederive` (lock, split, sir-verify, greenfield-quorum and preflight skills, role agents)
-  ships from the [rederive repo](https://github.com/rederive/rederive) and inside the `rederive` npm package
-- [sir-toolkit](https://github.com/rederive/sir-toolkit) — legacy plugin and methodology docs (pre-0.5), kept for reference
-
-## Commitments
-
+- [Home](https://rederive.ai/): the two commands, lock / STOP / recorded change with real output, vibe mode,
+  standings, databases and APIs, reach and deny, rederive held by itself, FAQ
+- [Commands](https://rederive.ai/tools.html): every rdv command, and the known limits stated plainly
+- [Migrations](https://rederive.ai/migrate.html): verified against the original; a legacy PHP tool's page
+  transform rebuilt in TypeScript by three builders who never saw the PHP (a pilot, one function, verified);
+  porting to Rust and Python; compared with Anthropic's Messages API migration to Rust
+- [Packages](https://rederive.ai/packages.html): packages that ship their contract, verified offline with
+  `rdv check`; `rdv audit`
+- [Agent setup prompt](https://rederive.ai/prompt.md)
 - [The rederive Promise](https://rederive.ai/promise.html): never paywall verification, never cripple the open
-  core, never retroactively relicense; the format carries no patent assertion against conforming implementations
+  tools, never retroactively relicense
+- [Blog](https://rederive.ai/blog.html)
+
+## The words, and what they mean
+
+- locked: it still gives the answers it gave when recorded. Unchanged, not right.
+- draft: rules written once; nothing has checked that the code follows them.
+- pending: built to written rules; some check has not come out clean.
+- candidate: built to written rules, attacked and audited clean, waiting for a person.
+- verified: judged on answers from outside the model (an existing implementation, a published table, real records).
+- accepted: a person declared it working as expected.
+- recorded answers: what a function gave on real inputs when it was locked. Not hand-written tests.
+
+## Core commands
+
+- `rdv setup [--mode full|vibe|locks|off]`: once per machine; installs the Claude Code plugin for every project,
+  writes nothing into any project. `--here <mode>` for one project; `--status` shows what a session is told.
+- `rdv lock <file> <function> --inputs <inputs.json>`: hold a working function to what it does now.
+- `rdv`: where the project stands; exit 1 on a STOP listing each changed answer (was / now).
+- `rdv relock <name> [--accept --reason "<the person's words>"]`: show, then record, an intended change.
+- `rdv show [name]`: the receipt in plain words.
+- `rdv lock ... --outside <module|package|fetch> [--schema schema.sql | --api openapi.yaml --operation <id>]`:
+  functions that talk to PostgreSQL or an OpenAPI-described API, with the outside stood in for.
+- `rdv build <name>`, `rdv harden`, `rdv challenge`, `rdv audit <name>`, `rdv accept`: from draft or locked
+  toward candidate and verified, with independent builders and a person at the end.
+- `rdv port <name> --lang rust|python`, `rdv assemble`: the same function in another language, from the contract.
+- `rdv reach`, `rdv deny`, `rdv denials`: what touches the outside; a "no" that outlives the session.
+- `rdv replay`: an outside check against a verifier you deploy yourself (no hosted one exists).
+- `rdv check <package>`, `rdv audit`, `rdv guard`: packages and dependencies.
+
+## Known limits
+
+- Locking and building: JavaScript and TypeScript only. Porting to: Rust (built in), Python (driver).
+- `--schema`: PostgreSQL only, and only an empty scratch database. `--api`: one reply per run.
+- A file with JSX is refused (lock the logic in a plain file; `rdv adapt <name> --to react` writes the hook).
+- A function with a stood-in outside is locked, not built from rules or ported.
+- A Claude Code session has not been tried on Windows.
+
+## Tools
+
+- SIR review GitHub Action: `uses: rederive/sir-review@v1` (https://github.com/marketplace/actions/sir-review);
+  elsewhere `npx -p rederive rdv review --base origin/main`
+- SIR for VS Code: `rederive.sir-lang` on the VS Code Marketplace and Open VSX; any LSP editor: `rdv lsp --stdio`
+- dep-guard Action: https://github.com/rederive/dep-guard
+
+## Specification and source
+
+- SIR v0.7 is the contract format rdv 0.7 reads and writes: a language-neutral primary plus one file per
+  target language, named types declared once with their source (`TYPE Name = ...` in `defs/*.def.sir`, each
+  `CITED`), exact records, and shared tables.
+- [The SIR v0.7 spec, with worked examples](https://rederive.ai/spec.html)
+- [sir-spec repo](https://github.com/rederive/sir-spec)
+- [rederive (the rdv CLI and the Claude Code plugin)](https://github.com/rederive/rederive): npm `rederive`

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="Lane Thompson">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0c12">
+<title>rederive 0.7: keep what works working — rederive</title>
+<meta name="description" content="rederive 0.7: two commands, and Claude Code can’t silently break code that already works. Locks, vibe mode, databases and APIs, verified migrations, and the limits.">
+<link rel="canonical" href="https://rederive.ai/blog/keep-what-works.html">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://rederive.ai/blog/keep-what-works.html">
+<meta property="og:site_name" content="rederive">
+<meta property="og:title" content="rederive 0.7: keep what works working">
+<meta property="og:description" content="Two commands, and Claude Code can’t silently break code that already works. What changed since 0.5, and what didn’t.">
+<meta property="og:image" content="https://rederive.ai/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://rederive.ai/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/assets/site.css">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "rederive 0.7: keep what works working", "datePublished": "2026-11-27", "author": {"@type": "Person", "name": "Lane Thompson"}, "publisher": {"@type": "Organization", "name": "Apilify Inc."}, "mainEntityOfPage": "https://rederive.ai/blog/keep-what-works.html", "image": "https://rederive.ai/og.png", "description": "What changed in rederive 0.7: locks, vibe mode, words that mean one thing, databases and APIs, migrations verified against the original, and what it still doesn't do.", "dateModified": "2026-11-27"}
+</script>
+<style>
+.article .term{margin:22px 0}
+.article .term pre{margin:0;border:0;border-radius:0;background:none;padding:16px 18px}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="hdr">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="rederive home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>rederive</a>
+    <button class="menu" aria-expanded="false" aria-controls="nav">Menu</button>
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="/#how">How it works</a>
+      <a href="/#vibe">Vibe mode</a>
+      <a href="/migrate.html">Migrations</a>
+      <a href="/tools.html">Commands</a>
+      <a href="/packages.html">Packages</a>
+      <a href="/blog.html" aria-current="page">Blog</a>
+      <a class="gh" href="https://github.com/rederive/rederive">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<header class="doc-head">
+  <div class="wrap">
+    <p class="eyebrow">Release · 0.7</p>
+    <h1>rederive 0.7: keep what works working.</h1>
+    <p class="lede">Two commands, and Claude Code can’t silently break code that already works. What changed since 0.5, what didn’t, and what it still doesn’t do.</p>
+    <div class="doc-meta"><span>Lane Thompson</span><time datetime="2026-11-27">2026-11-27</time><span>5 min</span></div>
+  </div>
+</header>
+
+<div class="doc">
+  <div class="wrap">
+    <article class="article">
+      <p>rederive started as a package manager that trusts nothing: a package ships a contract, a spec and held-back tests, and you check the bytes against it instead of trusting whoever published them. That is all still here. But the question that kept coming up was smaller and more urgent: <em>my agent just changed something that worked, and I didn’t notice.</em></p>
+      <p>0.7 is built around that question. It now leads with two commands:</p>
+      <div class="term">
+        <div class="cmd"><span class="p">$</span><code>npm i -g rederive</code><button class="copy" data-copy="npm i -g rederive" aria-label="Copy: npm i -g rederive">copy</button></div>
+        <div class="cmd"><span class="p">$</span><code>rdv setup</code><button class="copy" data-copy="rdv setup" aria-label="Copy: rdv setup">copy</button></div>
+      </div>
+      <p>Then open Claude Code in any project and build as usual.</p>
+
+      <h2 id="lock">Hold it to what it does</h2>
+      <p>A lock runs a working function on a few real examples and saves what it returns. You don’t write tests. Then it breaks the function on purpose, one small change at a time, and counts how many of those breaks the answers catch. When a later edit changes an answer, it’s a STOP:</p>
+      <div class="term"><pre><span class="p">$</span> <span class="c">rdv</span>
+<span class="s">STOP</span>  <span class="c">shippingCost</span> in src/shipping.js
+  It no longer does what it was locked to do:
+  3 of 6 recorded answers changed.
+    shippingCost(4999, "CA")
+        <span class="d">was</span>  1500
+        <span class="d">now</span>  <span class="r">1200</span>
+    <span class="cut">…two more, the same way</span></pre></div>
+      <p>If you asked for that change, it’s saved along with your reason. If you didn’t, it’s a mistake, and the agent sees it before you do. After <code>rdv setup</code> you type none of this: the session locks before it changes working code, the plugin raises the STOP after the edit, and every report ends with what is locked, what is verified and what is unchecked.</p>
+
+      <h2 id="vibe">Vibe mode</h2>
+      <p>Most code doesn’t need ceremony. It needs to not quietly break next week. With <code>rdv setup --mode vibe</code>, a session builds a feature at full speed and keeps track as it goes: the feature is broken into small named pieces, each gets a few plain rules, each is written from its rules, and each is saved as a <strong>draft</strong>.</p>
+      <p>rederive remembers what a draft does, so a later edit can’t change it quietly, and the next session can find it and reuse it instead of writing it again. It says NOT VERIFIED, plainly. Nothing stops to be hardened. When one earns it, <code>rdv build</code> has independent builders rebuild it from the rules without ever seeing the draft. That’s the whole idea in one line: vibe coding, minus the vibes.</p>
+
+      <h2 id="words">Words that mean one thing</h2>
+      <p>Every function now gets a plain label saying how much has really been checked, and a weaker label is never dressed up as a stronger one. <strong>Locked</strong> means unchanged, never right. <strong>Draft</strong> means rules written once, nothing checked. <strong>Verified</strong> is saved for code checked against something real the AI didn’t make up: the old system in a migration, a published table, real records. <strong>Accepted</strong> means a person said so, and only a person can.</p>
+
+      <h2 id="new">Also new in 0.7</h2>
+      <ul>
+        <li><strong>Real code shapes.</strong> Async functions, class methods (<code>Cart.total</code>), errors that matter (a 404 turning into a 500) but not reworded messages, and TypeScript the way real projects write it.</li>
+        <li><strong>Databases and APIs.</strong> rederive plays the part of your database or API. Point it at your schema and it tries your queries against empty tables, missing values and edge cases; give it your OpenAPI file and it tries every reply the API says it can send. Your real database and services are never touched.</li>
+        <li><strong>Migrations verified against the original.</strong> Builders who never see the old code write the new code from rules cited to the old code’s lines, and are graded on answers they were never shown. <a href="/migrate.html">How a migration runs</a>.</li>
+        <li><strong>Another language.</strong> <code>rdv port</code> builds the same function in Rust, or Python through an installable driver, from the contract rather than by translating the code. <code>rdv assemble</code> makes one crate or package from the results.</li>
+        <li><strong>Reach and denials.</strong> <code>rdv reach</code> lists what touches credentials, the network, files or a database, and whether anything holds it. <code>rdv deny</code> writes a person’s “no” into the project, where every session sees it and an edit that breaks it is refused.</li>
+        <li><strong>SIR v0.7.</strong> The contract format gains named types declared once with their source, exact records, and shared tables, so a shape or a rate card is written in one place and every contract that uses it is held to it. <a href="/spec.html#v07">What v0.7 adds</a>.</li>
+        <li><strong>Settings in one place.</strong> <code>/rederive:config</code> in Claude Code, or <code>rdv config</code>.</li>
+        <li><strong>Linux, macOS and Windows.</strong> Node 22.15 or later.</li>
+      </ul>
+
+      <h2 id="limits">What it still doesn’t do</h2>
+      <ul>
+        <li>It doesn’t prove code correct. It shows which answers changed and whether independent builds agree.</li>
+        <li>Locking and building are JavaScript and TypeScript only. Porting goes to Rust and Python.</li>
+        <li><code>--schema</code> is PostgreSQL only, against an empty scratch database. <code>--api</code> gives one reply per run.</li>
+        <li>A file with JSX is refused: put what a component decides in a plain file and lock that.</li>
+        <li>A Claude Code session hasn’t been tried on Windows yet.</li>
+      </ul>
+      <p>All of them, with the details: <a href="/tools.html#limits">known limits</a>.</p>
+
+      <h2 id="dogfood">Built with itself</h2>
+      <p>We use rederive on itself. As of 25 November 2026, 683 of its own functions are watched this way, 56% of its decision-making code is covered, and 193 findings from using it on itself are logged, each with how it was closed. The best of them weren’t bugs a test caught. They were copies of the same logic that had quietly come to disagree, found because writing one contract forced the behavior into plain sentences.</p>
+
+      <h2 id="upgrade">Upgrading from 0.5</h2>
+      <p><code>npm i -g rederive</code>, then <code>rdv setup</code>. Packages and <code>rdv check</code> work as before. Everything is free and open source under Apache-2.0, and <a href="/promise.html">the Promise</a> still binds us.</p>
+    </article>
+  </div>
+</div>
+</main>
+
+<footer class="ftr">
+  <div class="wrap">
+    <div>
+      <a class="brand" href="/"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>rederive</a>
+      <p class="tagline">Keep what works working. Built by Apilify Inc.; Lane Thompson, founder.</p>
+    </div>
+    <div><h5>Use it</h5><a href="/#start">Get started</a><a href="/tools.html">Commands</a><a href="/migrate.html">Migrations</a><a href="/packages.html">Packages</a><a href="/prompt.md">prompt.md</a></div>
+    <div><h5>Open source</h5><a href="https://github.com/rederive/rederive">GitHub</a><a href="https://www.npmjs.com/package/rederive">npm</a><a href="/spec.html">SIR spec</a><a href="/promise.html">The Promise</a></div>
+    <div><h5>Talk</h5><a href="/blog.html">Blog</a><a href="mailto:lane@rederive.ai">lane@rederive.ai</a><a href="https://www.linkedin.com/in/lanestp">LinkedIn</a><a href="/llms.txt">llms.txt</a></div>
+    <p class="legal">© 2026 Apilify Inc. · Apache-2.0 · rederive shows which answers changed and whether independent builds agree. It does not prove code correct.</p>
+  </div>
+</footer>
+<script src="/assets/site.js" defer></script>
+</body>
+</html>

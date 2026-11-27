@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verify npm packages offline with rdv check — rederive</title>
+<meta name="description" content="A rederive package ships its contract, a spec and held-back tests. rdv check verifies it offline, free, with no AI; rdv audit shows what npm really installed.">
+<meta name="theme-color" content="#0a0c12">
+<link rel="canonical" href="https://rederive.ai/packages.html">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rederive.ai/packages.html">
+<meta property="og:site_name" content="rederive">
+<meta property="og:title" content="Packages you can verify">
+<meta property="og:description" content="Check what a package does, not who published it. Offline, free, no AI in the check.">
+<meta property="og:image" content="https://rederive.ai/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://rederive.ai/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/assets/site.css">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Packages you can verify", "url": "https://rederive.ai/packages.html", "dateModified": "2026-11-27", "author": {"@type": "Person", "name": "Lane Thompson"}, "publisher": {"@type": "Organization", "name": "Apilify Inc.", "url": "https://rederive.ai/"}, "about": ["npm supply-chain security", "colors.js sabotage (January 2022)"]}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="hdr">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="rederive home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>rederive</a>
+    <button class="menu" aria-expanded="false" aria-controls="nav">Menu</button>
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="/#how">How it works</a>
+      <a href="/#vibe">Vibe mode</a>
+      <a href="/migrate.html">Migrations</a>
+      <a href="/tools.html">Commands</a>
+      <a href="/packages.html" aria-current="page">Packages</a>
+      <a href="/blog.html">Blog</a>
+      <a class="gh" href="https://github.com/rederive/rederive">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero" style="padding-bottom:72px">
+  <div class="wrap" style="display:block">
+    <p class="kicker">Where rederive began</p>
+    <h1 style="max-width:900px">Check what a package does, <em>not who published it.</em></h1>
+    <p class="lede" style="max-width:720px">A rederive package ships its <strong>contract</strong>, a spec and a set of held-back tests, not bytes you have to trust. <code>rdv check</code> verifies the shipped code against it: on your machine, offline, free, with no AI in the check, and the same answer every time.</p>
+  </div>
+</section>
+
+<section class="band" id="colors">
+  <div class="wrap">
+    <div class="split">
+      <div>
+        <p class="eyebrow">A sabotaged package</p>
+        <h2>One character changed. Caught two ways.</h2>
+        <div class="stack">
+          <p class="sub" style="font-size:17px">In January 2022 the maintainer of <code>colors</code> broke it on purpose: a new release, published with his own valid credentials, sent apps into an endless loop of garbage output. Nothing was hacked. A package manager hands you whatever the publisher pushed.</p>
+          <p class="sub" style="font-size:17px"><code>@rederive/colors</code> is a zero-dependency rebuild of <code>strip()</code> from <code>colors@1.4.0</code>, the last release before the sabotage. Drop the one-character <code>g</code> flag from its pattern and the check fails at once: held-back tests miss, and the file’s fingerprint no longer matches.</p>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="term">
+          <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="t">as shipped</span></div>
+<pre><span class="p">$</span> <span class="c">rdv check node_modules/@rederive/colors --lang js</span>
+rdv check  @rederive/colors@0.2.0   <span class="d">source: colors@1.4.0</span>
+  <span class="g">✓ VERIFIED</span>  <span class="c">strip</span> <span class="d">strip(str: text) -&gt; text</span>
+     v0.5 lint <span class="g">strict OK</span>
+     <span class="g">✓</span> lang:js  held-out <span class="g">8/8</span>   hashes <span class="g">match</span></pre>
+        </div>
+        <div class="term">
+          <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="t">after dropping the g flag</span></div>
+<pre><span class="p">$</span> <span class="c">rdv check node_modules/@rederive/colors --lang js</span>
+rdv check  @rederive/colors@0.2.0   <span class="d">source: colors@1.4.0</span>
+  <span class="s">✗ FAILED</span>  <span class="c">strip</span> <span class="d">strip(str: text) -&gt; text</span>
+     v0.5 lint <span class="g">strict OK</span>
+     <span class="s">✗</span> lang:js  held-out <span class="r">6/8</span> <span class="cut">…which ones</span>
+       hashes <span class="r">MISMATCH (src:false oracle:true sir:true spec:true)</span>
+       first miss ("\u001b[31mhi\u001b[39m")
+         expected "hi" got "hi\u001b[39m"
+
+  <span class="s">VERIFICATION FAILED</span> — do not trust this src <span class="cut">…</span></pre>
+        </div>
+        <p class="small">Output from <code>rdv</code> 0.7.2, trimmed where marked. <code>--lang js</code> checks only the JavaScript version; drop it to check the TypeScript and Rust versions too.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">What a package ships</p>
+      <h2>A contract anyone can re-check.</h2>
+    </div>
+    <div class="cards">
+      <div class="card"><span class="tag">sir/</span><h4>A spec</h4><p>A short, language-neutral SIR contract for each part: what it must do, with worked examples. One spec drives JavaScript, TypeScript and Rust.</p></div>
+      <div class="card"><span class="tag">oracles/</span><h4>Held-back tests</h4><p>Answers recorded by running the original package, not written by whoever built the replacement, and hidden from the builders while they built. They ship afterwards, fingerprinted, so anyone can re-run them.</p></div>
+      <div class="card"><span class="tag">src/</span><h4>The code, and its fingerprint</h4><p>The behavior check catches what changed; the fingerprint catches that anything did, even a change that alters no answer.</p></div>
+    </div>
+    <p class="small" style="margin-top:18px">The tests even record the original’s real limits: <code>colors.strip</code> removes only color codes, so cursor and title escape sequences survive it. The spec says so instead of hiding it.</p>
+  </div>
+</section>
+
+<section class="band" id="audit">
+  <div class="wrap split even">
+    <div>
+      <p class="eyebrow">Your own number</p>
+      <h2>You chose a handful of dependencies. npm installed far more.</h2>
+      <p class="sub">Run this in any Node project: the dependencies you chose against the packages npm actually installed, and how many of those run install scripts.</p>
+    </div>
+    <div class="stack">
+      <div class="term">
+        <div class="cmd"><span class="p">$</span><code>npx -p rederive rdv audit</code><button class="copy" data-copy="npx -p rederive rdv audit" aria-label="Copy: npx -p rederive rdv audit">copy</button></div>
+      </div>
+      <p class="small">Scanners tell you which packages are known to be bad today. The rest stay what they always were: code nobody on your team read, with publish rights into your build.</p>
+    </div>
+  </div>
+</section>
+
+<section id="try">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">Try it</p>
+      <h2>Somewhere it can’t touch anything.</h2>
+      <p class="sub">A throwaway folder. Nothing in your project changes.</p>
+    </div>
+    <div class="stack">
+      <div class="term">
+        <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="t">a throwaway folder</span></div>
+<pre><span class="p">$</span> <span class="c">npm i -g rederive</span>
+<span class="p">$</span> <span class="c">cd "$(mktemp -d)" &amp;&amp; npm i @rederive/colors</span>
+<span class="p">$</span> <span class="c">rdv check node_modules/@rederive/colors --lang js</span>
+<span class="d"># then change one character in</span>
+<span class="d"># node_modules/@rederive/colors/src/strip.mjs, and check again</span>
+
+<span class="d"># in CI: the same answer every time, offline</span>
+<span class="p">$</span> <span class="c">rdv check vendor/my-package</span> <span class="d">&amp;&amp; deploy</span></pre>
+      </div>
+      <div class="cards two">
+        <div class="card"><h4>Published</h4><p><code>@rederive/colors</code>, <code>@rederive/rdv</code> and <code>@rederive/request</code> are on npm. <a href="https://www.npmjs.com/package/@rederive/colors">npm →</a></p></div>
+        <div class="card"><h4>In pull requests</h4><p><a href="https://github.com/rederive/dep-guard">dep-guard</a> gates risky new dependencies; <code>rdv guard</code> is the same check anywhere.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="ftr">
+  <div class="wrap">
+    <div>
+      <a class="brand" href="/"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>rederive</a>
+      <p class="tagline">Keep what works working. Built by Apilify Inc.; Lane Thompson, founder.</p>
+    </div>
+    <div><h5>Use it</h5><a href="/#start">Get started</a><a href="/tools.html">Commands</a><a href="/migrate.html">Migrations</a><a href="/packages.html">Packages</a><a href="/prompt.md">prompt.md</a></div>
+    <div><h5>Open source</h5><a href="https://github.com/rederive/rederive">GitHub</a><a href="https://www.npmjs.com/package/rederive">npm</a><a href="/spec.html">SIR spec</a><a href="/promise.html">The Promise</a></div>
+    <div><h5>Talk</h5><a href="/blog.html">Blog</a><a href="mailto:lane@rederive.ai">lane@rederive.ai</a><a href="https://www.linkedin.com/in/lanestp">LinkedIn</a><a href="/llms.txt">llms.txt</a></div>
+    <p class="legal">© 2026 Apilify Inc. · Apache-2.0 · rederive shows which answers changed and whether independent builds agree. It does not prove code correct.</p>
+  </div>
+</footer>
+<script src="/assets/site.js" defer></script>
+</body>
+</html>

@@ -2,902 +2,468 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="author" content="Lane Thompson">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rederive: Claude Code can’t silently break code that already works</title>
+<meta name="description" content="Two commands: npm i -g rederive, then rdv setup. Working functions are held to today’s answers; an edit that changes one stops Claude Code. Free, open source.">
+<meta name="author" content="Lane Thompson">
 <meta name="theme-color" content="#0a0c12">
+<link rel="canonical" href="https://rederive.ai/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rederive.ai/">
+<meta property="og:site_name" content="rederive">
+<meta property="og:title" content="Two commands, and Claude Code can’t silently break code that already works">
+<meta property="og:description" content="npm i -g rederive, then rdv setup. When an edit changes what a working function does, the agent is stopped and shown which answers moved. A change you asked for is recorded with your words as the reason.">
 <meta property="og:image" content="https://rederive.ai/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta name="twitter:image" content="https://rederive.ai/og.png">
-<title>rederive: Claude Code can’t silently break code that already works</title>
-<meta name="description" content="Two commands: npm i -g rederive, then rdv setup. A working function is locked to the answers it gives today, and an edit nobody asked for is stopped. Free, open source.">
-
-<link rel="canonical" href="https://rederive.ai/">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://rederive.ai/">
-<meta property="og:title" content="Two commands, and Claude Code can't silently break code that already works">
-<meta property="og:description" content="npm i -g rederive, then rdv setup. When an edit changes what a working function does, the agent is stopped and shown which answers moved. A change you asked for is recorded with your words as the reason. Free and open source.">
-<meta property="og:site_name" content="rederive">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Two commands, and Claude Code can't silently break code that already works">
-<meta name="twitter:description" content="npm i -g rederive, then rdv setup. When an edit changes what a working function does, the agent is stopped and shown which answers moved. A change you asked for is recorded with your words as the reason. Free and open source.">
-
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#e0e0e0;line-height:1.7;background:#0a0c12}
-a{color:#d4956a;text-decoration:none}
-a:hover{text-decoration:underline;color:#ecc4aa}
-code{background:#1a1d28;padding:2px 6px;border-radius:3px;font-size:0.9em;color:#e0e0e0;font-family:'SF Mono',ui-monospace,'Cascadia Code',monospace;overflow-wrap:anywhere}
-
-/* ---- Nav ---- */
-.topnav-wrap{background:#0a0c12;border-bottom:1px solid #282c38}
-.topnav{max-width:960px;margin:0 auto;padding:0.9em 20px;display:flex;align-items:center;flex-wrap:wrap;gap:1.4em;font-size:0.92em}
-.topnav a{white-space:nowrap}
-.topnav .navlinks{display:flex;align-items:center;gap:1.4em;flex-wrap:wrap;min-width:0}
-.nav-toggle{display:none;background:none;border:1px solid #3a3f4e;border-radius:6px;color:#e8e8e8;padding:0.3em 0.55em;cursor:pointer;font-size:1.05em;line-height:1}
-.nav-toggle:hover,.nav-toggle:focus-visible{border-color:#c27c4e;color:#fff}
-@media(max-width:1040px){
-  .topnav .navlinks{order:3;flex-basis:100%;gap:1.1em;padding-top:0.1em}
-  .topnav .cta-nav{margin-left:auto}
-}
-@media(max-width:720px){
-  .topnav .navlinks{display:none}
-  .topnav.open .navlinks{display:flex;order:5;flex-basis:100%;flex-direction:column;align-items:flex-start;gap:0.95em;padding:0.9em 0 0.4em}
-  .nav-toggle{display:inline-flex}
-}
-.topnav .logo{font-weight:700;color:#fafafa;font-size:1.15em;display:flex;align-items:center;gap:0.5em;letter-spacing:-0.02em}
-.topnav .logo-mark{display:inline-flex;flex-direction:column;gap:2px;width:18px}
-.topnav .logo-mark span{display:block;height:3px;border-radius:1px;background:#c27c4e}
-.topnav .logo-mark span:nth-child(2){margin-left:4px;background:#d4956a}
-.topnav .logo-mark span:nth-child(3){margin-left:8px;background:#ecc4aa}
-.topnav a{color:#b0b0b0;transition:color 0.15s}
-.topnav a:hover{color:#fafafa;text-decoration:none}
-.topnav .cta-nav{margin-left:auto;background:#a86539;color:#fff;padding:0.4em 1.1em;border-radius:5px;font-size:0.88em;font-weight:600;transition:background 0.15s}
-.topnav .cta-nav:hover{background:#8b522e;color:#fff;text-decoration:none}
-
-/* ---- Hero ---- */
-.hero-section{background:#0a0c12;color:#e0e0e0;padding:3.8em 24px 3.5em;position:relative;overflow:hidden}
-.hero-section::before{content:'';position:absolute;top:-120px;left:50%;transform:translateX(-50%);width:800px;max-width:100%;height:520px;background:radial-gradient(ellipse at center,rgba(194,124,78,0.11) 0%,rgba(212,149,106,0.04) 40%,transparent 70%);pointer-events:none}
-.hero-inner{max-width:912px;margin:0 auto;position:relative}
-.hero-inner h1{font-size:2.8em;color:#fafafa;line-height:1.12;margin-bottom:0.45em;font-weight:800;letter-spacing:-0.025em;overflow-wrap:break-word}
-.hero-inner h1 span{color:#d4956a}
-.hero-inner .tagline{font-size:1.18em;color:#e8e8e8;margin-bottom:0.7em;max-width:680px}
-.hero-inner .hook{font-size:1em;color:#b0b0b0;margin-bottom:1.8em;max-width:640px;line-height:1.65}
-.kbadge{display:inline-block;background:#331b12;color:#ecc4aa;padding:0.3em 0.9em;border-radius:4px;font-size:0.82em;font-weight:600;margin-bottom:1.4em;letter-spacing:0.02em}
-.hero-ctas{display:flex;gap:1em;flex-wrap:wrap;margin-bottom:1.1em}
-.hero-ctas a{padding:0.7em 1.5em;border-radius:6px;font-weight:600;font-size:0.95em;transition:all 0.15s}
-.btn-primary{background:#a86539;color:#fff;box-shadow:0 0 20px rgba(194,124,78,0.3)}
-.btn-primary:hover{background:#8b522e;text-decoration:none;box-shadow:0 0 28px rgba(194,124,78,0.45);color:#fff}
-.btn-secondary{border:1px solid #3a3f4e;color:#e8e8e8}
-.btn-secondary:hover{border-color:#505868;color:#fff;text-decoration:none}
-.install-line{font-size:0.85em;color:#808088;margin-bottom:1.1em;max-width:760px}
-.install-line code{white-space:nowrap}
-
-.stats-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.5em;padding-top:2em;border-top:1px solid #282c38}
-.stat{text-align:center;min-width:0}
-.stat .num{font-size:1.8em;font-weight:700;color:#fafafa;display:block;line-height:1.3}
-.stat:first-child .num{color:#d4956a}
-.stat .label{font-size:0.78em;color:#b0b0b0;text-transform:uppercase;letter-spacing:0.06em;display:block;line-height:1.4}
-.stats-note{font-size:0.78em;color:#6a6f7e;margin-top:0.9em}
-
-/* ---- Sections ---- */
-.section{max-width:960px;margin:0 auto;padding:3.5em 24px}
-.section h2{font-size:1.8em;color:#fafafa;margin-bottom:0.25em;font-weight:800;letter-spacing:-0.02em;line-height:1.25}
-.section .section-sub{color:#b0b0b0;margin-bottom:1.5em;font-size:1em;max-width:760px}
-.section-alt{background:#10131c;border-top:1px solid #282c38;border-bottom:1px solid #282c38}
-.note{font-size:0.9em;color:#b0b0b0;margin-top:0.6em;max-width:820px}
-
-.alert-box{background:#161924;border-radius:8px;padding:1.5em 1.8em;margin-bottom:2em;border-left:4px solid #d4956a}
-.alert-box .alert-title{font-weight:700;color:#ecc4aa;margin-bottom:0.4em;font-size:0.95em;text-transform:uppercase;letter-spacing:0.04em}
-.alert-box p{color:#e8e8e8;font-size:0.93em;line-height:1.6}
-
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:1.2em;margin:1.5em 0}
-.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
-.card{padding:1.4em 1.5em;background:#1a1d28;border-radius:8px;border:1px solid #282c38;transition:border-color 0.15s;min-width:0}
-.card:hover{border-color:#c27c4e}
-.card h4{margin:0 0 0.4em;color:#ecc4aa;font-size:1.05em;font-weight:700}
-.card p{margin:0;font-size:0.92em;color:#e8e8e8;line-height:1.6}
-.card code{background:#0e1019}
-
-/* ---- Terminal ---- */
-.terminal{margin:1.5em 0;padding:1.8em;background:#080a10;color:#e0e0e0;border-radius:10px;font-family:'SF Mono',ui-monospace,'Cascadia Code',monospace;font-size:0.86em;line-height:1.7;overflow-x:auto;border:1px solid #282c38;box-shadow:0 8px 32px rgba(194,124,78,0.06),0 4px 24px rgba(0,0,0,0.4)}
-.terminal-bar{display:flex;gap:6px;margin-bottom:1em;padding-bottom:0.8em;border-bottom:1px solid #282c38}
-.terminal-dot{width:10px;height:10px;border-radius:50%}
-.terminal-dot.red{background:#ff5f57}.terminal-dot.yellow{background:#febc2e}.terminal-dot.green{background:#28c840}
-.terminal .prompt{color:#d4956a}.terminal .output{color:#cfcfd6}.terminal .dim{color:#6a6f7e}
-.terminal .ok{color:#28c840;font-weight:600}.terminal .bad{color:#ff7a72;font-weight:600}.terminal .warn{color:#febc2e}
-.terminal .gap{display:block;height:0.85em}
-.cline{display:flex;align-items:baseline;gap:1em}
-.cline>span:first-child{min-width:0}
-.copybtn{margin-left:auto;flex:none;background:none;border:1px solid #282c38;border-radius:4px;color:#6a6f7e;cursor:pointer;font:inherit;font-size:0.8em;line-height:1;padding:3px 8px;opacity:0.45;transition:all 0.15s}
-.cline:hover .copybtn{opacity:1;color:#d4956a;border-color:#3a3f4e}
-.copybtn.copied{opacity:1;color:#28c840;border-color:#28c840}
-
-/* ---- Agent callout ---- */
-.agent-callout{display:flex;align-items:center;gap:0.8em;max-width:760px;margin-bottom:2.2em;padding:0.65em 1em;background:#10131c;border:1px solid #2e3442;border-radius:8px;font-size:0.88em}
-.agent-callout .ac-icon{color:#d4956a;font-weight:700}
-.agent-callout .ac-text{color:#b0b0b0;min-width:0;flex:1 1 auto}
-.agent-callout .ac-text strong{color:#e8e8e8}
-.agent-callout .copybtn{opacity:0.85;white-space:nowrap;margin-left:0}
-.agent-callout:hover .copybtn{opacity:1;color:#d4956a;border-color:#3a3f4e}
-.agent-callout .ac-link{font-family:'SF Mono',ui-monospace,monospace;font-size:0.85em;color:#6f7480;white-space:nowrap}
-.ask-box{display:flex;align-items:center;gap:1em;flex-wrap:wrap;background:#161924;border:1px solid #282c38;border-left:4px solid #d4956a;border-radius:0 8px 8px 0;padding:1em 1.3em;margin:1.2em 0}
-.ask-box .ask-text{color:#e8e8e8;font-size:0.95em;flex:1 1 320px;min-width:0}
-.ask-box .ask-text strong{color:#ecc4aa}
-.ask-box .copybtn{opacity:0.9;margin-left:0}
-.ask-box:hover .copybtn{color:#d4956a;border-color:#3a3f4e}
-
-/* ---- Steps / cards ---- */
-.invention-grid{display:grid;grid-template-columns:1fr;gap:1em;margin:1.5em 0}
-.invention-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
-.invention-card{padding:1.4em 1.6em;background:#1a1d28;border-radius:8px;border:1px solid #282c38;border-left:2px solid #353a48;transition:border-color 0.15s;min-width:0}
-.invention-card:hover{border-left-color:#d4956a}
-.invention-card .inv-num{font-size:0.75em;font-weight:700;color:#d4956a;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.3em}
-.invention-card h4{color:#fafafa;margin-bottom:0.3em;font-size:1.05em;font-weight:700}
-.invention-card p{font-size:0.92em;color:#e8e8e8;line-height:1.6}
-
-/* ---- Open source & pricing ---- */
-.tiers{display:grid;grid-template-columns:1fr 1fr;gap:1.2em;margin:1.5em 0}
-.tier{background:#1a1d28;border:1px solid #282c38;border-radius:10px;padding:1.5em 1.6em;min-width:0}
-.tier.open{border-color:rgba(40,200,64,0.35)}
-.tier .ttag{font-size:0.72em;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.5em}
-.tier.open .ttag{color:#28c840}
-.tier.cloud .ttag{color:#d4956a}
-.tier h4{color:#fafafa;font-size:1.15em;margin-bottom:0.2em}
-.tier .tsub{font-size:0.82em;color:#808088;margin-bottom:0.9em}
-.tier ul{list-style:none;margin:0;padding:0}
-.tier li{font-size:0.9em;color:#e8e8e8;padding:0.3em 0 0.3em 1.5em;position:relative;line-height:1.5}
-.tier.open li::before{content:'✓';position:absolute;left:0;color:#28c840;font-weight:700}
-.tier.cloud li::before{content:'+';position:absolute;left:0;color:#d4956a;font-weight:700}
-.promise-cta{background:#161924;border:1px solid #282c38;border-left:4px solid #28c840;border-radius:0 8px 8px 0;padding:1.3em 1.6em;margin-top:1.5em}
-.promise-cta h4{color:#ecc4aa;font-size:1.05em;margin-bottom:0.3em}
-.promise-cta p{font-size:0.92em;color:#e8e8e8;margin-bottom:0.7em;line-height:1.6}
-
-footer{background:#080a10;color:#b0b0b0;padding:2.5em 24px;font-size:0.85em;border-top:1px solid #282c38}
-.footer-inner{max-width:960px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1em}
-.footer-brand{display:flex;align-items:center;gap:0.5em;color:#b0b0b0;font-weight:600}
-.footer-links{display:flex;gap:1.5em;flex-wrap:wrap;justify-content:center}
-.footer-links a{color:#b0b0b0;transition:color 0.15s}.footer-links a:hover{color:#fafafa;text-decoration:none}
-
-@media(max-width:900px){
-  .grid.three,.invention-grid.three{grid-template-columns:1fr}
-}
-@media(max-width:768px){
-  .hero-section{padding:2.6em 16px 2.8em}
-  .section{padding:2.8em 16px}
-  .topnav{padding:0.9em 16px}
-  .hero-inner h1{font-size:2.05em}
-  .hero-inner .tagline{font-size:1.08em}
-  .grid,.tiers{grid-template-columns:1fr}
-  .stats-bar{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.4em 1em}
-  .terminal{padding:1.2em;font-size:0.8em}
-  .agent-callout{flex-wrap:wrap}
-  .agent-callout .ac-icon{display:none}
-  .footer-inner{flex-direction:column;text-align:center}
-}
-.skip-link{position:absolute;left:-9999px}.skip-link:focus{position:fixed;left:8px;top:8px;padding:8px 12px;background:#fff;color:#000;z-index:9999;border-radius:4px}
-/* ---- Round 2 additions ---- */
-.hero-inner h1{font-size:2.45em}
-.hero-inner h1 span{color:#d4956a}
-.agent-callout .copybtn{opacity:1;color:#ecc4aa;border-color:#5a4030;padding:5px 10px;font-size:0.85em}
-.tiles-title{font-size:0.78em;color:#b0b0b0;text-transform:uppercase;letter-spacing:0.08em;font-weight:700;margin-bottom:0.8em}
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1em;padding-top:1.6em;border-top:1px solid #282c38}
-.tile{display:block;background:#1a1d28;border:1px solid #282c38;border-radius:8px;padding:1em 1.1em;color:#e8e8e8;transition:border-color 0.15s,transform 0.15s;min-width:0}
-.tile:hover{border-color:#c27c4e;transform:translateY(-2px);text-decoration:none;color:#fff}
-.tile .t-q{display:block;font-weight:700;color:#fafafa;font-size:0.98em;line-height:1.35;margin-bottom:0.3em}
-.tile .t-a{display:block;font-size:0.84em;color:#b0b0b0;line-height:1.45}
-.tile .t-go{display:block;font-size:0.8em;color:#d4956a;margin-top:0.5em;font-weight:600}
-.story{max-width:780px;color:#e8e8e8;font-size:0.98em;margin-bottom:0.6em}
-.fit-box{background:#161924;border:1px solid #282c38;border-left:4px solid #28c840;border-radius:0 8px 8px 0;padding:1.3em 1.6em;margin:1.5em 0}
-.fit-box h4{color:#ecc4aa;font-size:1.05em;margin-bottom:0.5em}
-.fit-box ul{list-style:none;margin:0;padding:0}
-.fit-box li{font-size:0.92em;color:#e8e8e8;padding:0.28em 0 0.28em 1.4em;position:relative;line-height:1.55}
-.fit-box li::before{content:'·';position:absolute;left:0.35em;color:#d4956a;font-weight:700}
-.fit-box .catalog-line{font-size:0.88em;color:#b0b0b0;margin-top:0.8em}
-.plugin-box{background:#161924;border:1px solid #3a3f4e;border-radius:10px;padding:1.5em 1.7em;margin:1.8em 0 1em}
-.plugin-box h3{color:#fafafa;font-size:1.25em;margin-bottom:0.3em}
-.plugin-box .pb-sub{color:#b0b0b0;font-size:0.93em;margin-bottom:1em}
-.plugin-box .pcmds{font-family:'SF Mono',ui-monospace,monospace;font-size:0.85em;background:#080a10;border:1px solid #282c38;border-radius:6px;padding:0.8em 1em;margin-bottom:1.1em}
-.plugin-box .pcmds .cline .prompt{color:#d4956a}
-.plugin-box .pcmds .copybtn{opacity:0.8}
-.skills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1em}
-.skill{background:#1a1d28;border:1px solid #282c38;border-radius:8px;padding:1em 1.1em;min-width:0}
-.skill .sk-name{font-family:'SF Mono',ui-monospace,monospace;color:#ecc4aa;font-weight:700;font-size:0.92em;margin-bottom:0.3em}
-.skill p{font-size:0.88em;color:#e8e8e8;line-height:1.55}
-.plugin-box .pb-tip{margin-top:1em;font-size:0.93em;color:#e8e8e8}
-.plugin-box .pb-tip strong{color:#ecc4aa}
-.subhead{font-size:1.2em;color:#fafafa;margin:2em 0 0.2em;font-weight:700}
-.stats-bar.in-section{margin-top:1.6em;padding-top:1.6em}
-.stat .sub{display:block;font-size:0.74em;color:#808088;line-height:1.4;margin-top:0.25em}
-.faq{margin-top:1.5em;max-width:820px}
-.faq details{background:#1a1d28;border:1px solid #282c38;border-radius:8px;padding:0.9em 1.2em;margin-bottom:0.8em}
-.faq details[open]{border-color:#3a3f4e}
-.faq summary{cursor:pointer;font-weight:700;color:#fafafa;font-size:1em;list-style-position:inside}
-.faq summary:hover{color:#ecc4aa}
-.faq details p{margin-top:0.6em;font-size:0.93em;color:#e8e8e8;line-height:1.6}
-@media(max-width:900px){
-  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .skills{grid-template-columns:1fr}
-}
-@media(max-width:768px){
-  .hero-inner h1{font-size:1.8em}
-  .tiles{gap:0.7em}
-  .tile{padding:0.85em 0.9em}
-  .plugin-box{padding:1.2em 1.1em}
-  .fit-box{padding:1.1em 1.1em}
-}
-.dev-link{margin-top:14px;font-size:.92em;color:#9aa0ac}.dev-link a{color:#d4956a}
-.tiles.three-up{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:34px}
-@media(max-width:760px){.tiles.three-up{grid-template-columns:1fr}}
-.result-line{font-size:1.08em;color:#e8e8e8;max-width:760px;margin:0 0 18px;padding:14px 18px;border-left:3px solid #6cc28a;background:rgba(108,194,138,.06);border-radius:4px}
-#get-started .install-line{margin:0 0 16px}#get-started .agent-callout{margin:0 0 22px}
-</style>
+<meta name="twitter:image" content="https://rederive.ai/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/assets/site.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@graph":[
-{"@type":"Organization","@id":"https://rederive.ai/#org","name":"rederive","url":"https://rederive.ai/","logo":"https://rederive.ai/apple-touch-icon.png","description":"Open-source tools that keep Claude Code from silently breaking code that already works: working functions are locked to the answers they give today, migrations are verified against the original, and npm packages can be replaced with verified copies you own.","parentOrganization":{"@type":"Organization","name":"Apilify Inc."},"sameAs":["https://github.com/rederive","https://github.com/rederive/rederive","https://github.com/rederive/sir-factory","https://www.npmjs.com/package/rederive"]},
-{"@type":"WebSite","@id":"https://rederive.ai/#website","url":"https://rederive.ai/","name":"rederive","publisher":{"@id":"https://rederive.ai/#org"}},
-{"@type":"SoftwareApplication","name":"rederive","applicationCategory":"DeveloperApplication","operatingSystem":"Linux, macOS, Windows (Node.js 22.15 or later)","url":"https://rederive.ai/","downloadUrl":"https://www.npmjs.com/package/rederive","softwareVersion":"0.7.2","license":"https://www.apache.org/licenses/LICENSE-2.0","description":"Two commands (npm i -g rederive, then rdv setup), and Claude Code can't silently break code that already works. A working JavaScript or TypeScript function is locked to the answers it gives on real inputs; an edit that changes one is stopped and shown, and a change the person asked for is recorded with their words as the reason. A lock means unchanged, never right; a migration is verified against the original's answers. Functions that talk to a PostgreSQL database or an API described by an OpenAPI document are locked with the outside stood in for. Also verifies and rebuilds npm packages against held-back tests. Includes a Claude Code plugin.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@id":"https://rederive.ai/#org"}},
-{"@type":"FAQPage","@id":"https://rederive.ai/#faq","mainEntity":[{"@type": "Question", "name": "Does a lock mean my code is right?", "acceptedAnswer": {"@type": "Answer", "text": "No. A lock means the function still gives the answers it gave when they were recorded, bugs included, and the receipt says so in those words. A function is verified only when it was judged on answers from outside the model, such as the original code in a migration."}}, {"@type": "Question", "name": "Does it touch my real database or API?", "acceptedAnswer": {"@type": "Answer", "text": "No. The outside is stood in for, so your code is not changed and the real database or service is never touched. With --schema, the SQL runs on a scratch PostgreSQL you point it at, and every run is rolled back."}}, {"@type": "Question", "name": "Does it work on Windows?", "acceptedAnswer": {"@type": "Answer", "text": "The first-use steps and the real-database steps pass on a clean Windows machine (install, lock, a stopped change, TypeScript, async, the stood-in database and API, a real PostgreSQL). A Claude Code session has not been tried there. Linux and macOS are run more widely. Node 22.15 or later."}}, {"@type": "Question", "name": "Can it replace an abandoned or unmaintained npm package?", "acceptedAnswer": {"@type": "Answer", "text": "Often, yes — if it's small and self-contained, like a string, date, URL or parsing helper. The replacement lives in your repo, so you don't need anyone upstream to publish a fix. If rederive can't verify a package, it says so and leaves it in place."}}, {"@type": "Question", "name": "Aren't published tests leaked to the next model?", "acceptedAnswer": {"@type": "Answer", "text": "The tests are held back only while the AI builds the code. After that, their job is to let anyone re-check the result, so they ship with the package. A leaked test can't make wrong code pass, because the expected answers come from running the original package, not from the code being checked."}}, {"@type": "Question", "name": "How is this different from Socket or Snyk?", "acceptedAnswer": {"@type": "Answer", "text": "Scanners like Socket and Snyk flag risky packages. rederive removes a package by replacing it with verified code you own. They answer different questions, so use both."}}, {"@type": "Question", "name": "What does it cost?", "acceptedAnswer": {"@type": "Answer", "text": "The tools are free and open source. Building a replacement uses your own AI model usage, on your machine. Checking is free and offline, with no AI involved."}}, {"@type": "Question", "name": "What about licenses?", "acceptedAnswer": {"@type": "Answer", "text": "Every replacement keeps the original package's license notice and records where it came from."}}, {"@type": "Question", "name": "Does it work with Cursor or other agents?", "acceptedAnswer": {"@type": "Answer", "text": "The rdv command line and the setup prompt at rederive.ai/prompt.md work with any agent that can run shell commands. The part that works without being asked, the standing instruction and the stop after an edit, is the Claude Code plugin."}}]}
-]}
+{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://rederive.ai/#org", "name": "rederive", "url": "https://rederive.ai/", "logo": "https://rederive.ai/apple-touch-icon.png", "parentOrganization": {"@type": "Organization", "name": "Apilify Inc."}, "sameAs": ["https://github.com/rederive", "https://github.com/rederive/rederive", "https://www.npmjs.com/package/rederive", "https://marketplace.visualstudio.com/items?itemName=rederive.sir-lang", "https://github.com/marketplace/actions/sir-review"], "founder": {"@type": "Person", "name": "Lane Thompson"}}, {"@type": "WebSite", "@id": "https://rederive.ai/#website", "url": "https://rederive.ai/", "name": "rederive", "publisher": {"@id": "https://rederive.ai/#org"}}, {"@type": "SoftwareApplication", "name": "rederive", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Windows (Node.js 22.15 or later)", "url": "https://rederive.ai/", "downloadUrl": "https://www.npmjs.com/package/rederive", "softwareVersion": "0.7.2", "license": "https://www.apache.org/licenses/LICENSE-2.0", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@id": "https://rederive.ai/#org"}, "description": "Two commands (npm i -g rederive, then rdv setup), and Claude Code can't silently break code that already works. A working JavaScript or TypeScript function is held to the answers it gives on real inputs; an edit that changes one is stopped and shown, and a change the person asked for is recorded with their words as the reason. A lock means unchanged, never right. Migrations are verified against the original's answers.", "softwareRequirements": "Node.js 22.15 or later", "programmingLanguage": ["JavaScript", "TypeScript"], "featureList": ["Lock a working function to the answers it gives on real inputs", "Stop Claude Code when an edit changes a recorded answer", "Record an intended change with the person's reason", "Vibe mode: new logic left as named drafts with written rules, held to what they do", "Build from written rules with independent builders graded on held-back answers", "Migrations verified against the original's answers", "Port to Rust and Python from the contract", "Lock functions that query PostgreSQL or call an OpenAPI-described API", "rdv reach and rdv deny", "Verify rederive packages offline with rdv check"], "dateModified": "2026-11-27"}, {"@type": "FAQPage", "@id": "https://rederive.ai/#faq", "mainEntity": [{"@type": "Question", "name": "What is rederive?", "acceptedAnswer": {"@type": "Answer", "text": "rederive is a free, open-source command line (rdv) and Claude Code plugin that keeps AI coding agents from silently breaking code that already works. It runs a working JavaScript or TypeScript function on real inputs, records its answers, and stops the agent when an edit changes one. It also migrates code to a new stack or language, verified against the original’s answers."}}, {"@type": "Question", "name": "How is this different from snapshot or approval tests?", "acceptedAnswer": {"@type": "Answer", "text": "Same idea: save what the code does now and notice when it changes. The differences: you only give it example inputs, never expected results; it checks its own strength by breaking your function on purpose; the STOP reaches Claude during the session, not a test run later; a wanted change is saved with your reason; and it handles database and API code without touching the real thing."}}, {"@type": "Question", "name": "Do I have to slow down to use it?", "acceptedAnswer": {"@type": "Answer", "text": "No. In vibe mode Claude builds at full speed, and each new piece of logic is quietly saved as a named draft with a few plain rules. Nothing stops for checks. Harden the pieces that matter later, when you choose."}}, {"@type": "Question", "name": "Does a lock mean my code is right?", "acceptedAnswer": {"@type": "Answer", "text": "No, and it says so. A lock means the function still does what it did when it was saved, bugs included. It only says “verified” when the code was checked against something real, like the old system it replaces."}}, {"@type": "Question", "name": "What happens when I asked for the change?", "acceptedAnswer": {"@type": "Answer", "text": "It’s saved, not blocked. You see exactly what changed, and the new results are saved with your reason. A change nobody asked for stays stopped until it’s put back."}}, {"@type": "Question", "name": "Do I have to write tests?", "acceptedAnswer": {"@type": "Answer", "text": "No. You give it a few example inputs; it runs your code and saves what comes back. Then it breaks your function on purpose, a little at a time, to make sure those saved results would actually catch a mistake, and tells you if one slips by."}}, {"@type": "Question", "name": "Does it touch my real database or API?", "acceptedAnswer": {"@type": "Answer", "text": "No. rederive plays the part of your database or API, so the real ones are never touched and your code isn’t changed. For database code you can point it at an empty scratch PostgreSQL, and everything it does there is rolled back."}}, {"@type": "Question", "name": "Which languages and coding agents does it work with?", "acceptedAnswer": {"@type": "Answer", "text": "Locking and building: JavaScript and TypeScript. Porting to: Rust, built in, and Python through an installable driver. The part that works without being asked is the Claude Code plugin. The rdv command line and rederive.ai/prompt.md work with any agent that can run shell commands."}}, {"@type": "Question", "name": "Does it run on Windows?", "acceptedAnswer": {"@type": "Answer", "text": "It runs on Linux, macOS and Windows with Node 22.15 or later. A Claude Code session has not yet been tried on Windows."}}, {"@type": "Question", "name": "What does it cost, and where does my code go?", "acceptedAnswer": {"@type": "Answer", "text": "rederive is free and open source under Apache-2.0. Locks and checks run on your machine. Building from written rules uses your own Claude Code. The optional outside check runs on a service you deploy yourself; there is no hosted rederive service."}}]}]}
 </script>
 </head>
 <body>
-<a class="skip-link" href="#main">Skip to main content</a>
+<a class="skip" href="#main">Skip to content</a>
 
-<div class="topnav-wrap">
-<nav class="topnav">
-  <a href="/index.html" class="logo" style="text-decoration:none">
-    <span class="logo-mark"><span></span><span></span><span></span></span>
-    rederive
-  </a>
-  <div class="navlinks" id="navlinks">
-    <a class="nl" href="#get-started">Get started</a>
-    <a class="nl" href="#lock">How it works</a>
-    <a class="nl" href="#also">Packages</a>
-    <a class="nl" href="#compliance">Compliance</a>
-    <a class="nl" href="/tools.html">Tools</a>
-    <a class="nl" href="/spec.html">SIR Spec</a>
-    <a class="nl" href="/blog.html">Blog</a>
-    <a class="nl" href="/promise.html">Promise</a>
-    <a class="nl" href="https://github.com/rederive">GitHub</a>
+<header class="hdr">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="rederive home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>rederive</a>
+    <button class="menu" aria-expanded="false" aria-controls="nav">Menu</button>
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="/#how">How it works</a>
+      <a href="/#vibe">Vibe mode</a>
+      <a href="/migrate.html">Migrations</a>
+      <a href="/tools.html">Commands</a>
+      <a href="/packages.html">Packages</a>
+      <a href="/blog.html">Blog</a>
+      <a class="gh" href="https://github.com/rederive/rederive">GitHub</a>
+    </nav>
   </div>
-  <a class="cta-nav" href="https://calendly.com/lane-apilify/30min">Book a call</a>
-  <button class="nav-toggle" aria-label="Menu" aria-expanded="false" aria-controls="navlinks">☰</button>
-</nav>
-</div>
+</header>
 
 <main id="main">
 
 <!-- HERO -->
-<section class="hero-section">
-<div class="hero-inner">
-  <div class="kbadge">Free &amp; open source · for Claude Code</div>
-  <h1>Two commands, and Claude Code can’t silently break<br><span>code that already works.</span></h1>
-  <div class="terminal" style="max-width:560px">
-    <div class="terminal-bar"><span class="terminal-dot red"></span><span class="terminal-dot yellow"></span><span class="terminal-dot green"></span></div>
-<div class="cline"><span><span class="prompt">$ npm i -g rederive</span></span><button class="copybtn" data-copy="npm i -g rederive" aria-label="Copy command">copy</button></div>
-<div class="cline"><span><span class="prompt">$ rdv setup</span></span><button class="copybtn" data-copy="rdv setup" aria-label="Copy command">copy</button></div>
-  </div>
-  <p class="tagline">Then open Claude Code in any project and build as usual. When an edit changes what a working function does, the agent is stopped and shown exactly which answers moved. If you asked for the change, it is recorded with your words as the reason. If you did not, it is a mistake, and it is caught before you see it.</p>
-  <p class="install-line">Node 22.15 or later · Linux, macOS and Windows · JavaScript and TypeScript · Free, Apache-2.0</p>
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <p class="kicker">Vibe coding, minus the vibes.</p>
+      <h1>Two commands, and Claude Code can’t silently break <em>code that already works.</em></h1>
+      <p class="lede">rederive remembers what your working code does. If Claude changes it by accident, Claude is stopped and shown exactly what broke, before you ever see it. If you asked for the change, it’s saved, along with your reason.</p>
+      <div class="install term" role="group" aria-label="Install">
+        <div class="cmd"><span class="p">$</span><code>npm i -g rederive</code><button class="copy" data-copy="npm i -g rederive" aria-label="Copy: npm i -g rederive">copy</button></div>
+        <div class="cmd"><span class="p">$</span><code>rdv setup</code><button class="copy" data-copy="rdv setup" aria-label="Copy: rdv setup">copy</button></div>
+      </div>
+      <p class="small" style="margin:-4px 0 14px">Building fast? <code>rdv setup --mode vibe</code> · <a href="#vibe">what vibe mode does</a></p>
+      <div class="facts"><span>Free · Apache-2.0</span><span>JavaScript &amp; TypeScript</span><span>Linux · macOS · Windows</span><span>Node 22.15+</span></div>
+    </div>
+    <div class="term" aria-label="Example: rdv after an edit changed a working function">
+      <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="t">after an edit</span></div>
+<pre><span class="p">$</span> <span class="c">rdv</span>
+<span class="s">STOP</span>  <span class="c">shippingCost</span> in src/shipping.js
+  It no longer does what it was locked to do:
+  3 of 6 recorded answers changed.
+    shippingCost(4999, "CA")
+        <span class="d">was</span>  1500
+        <span class="d">now</span>  <span class="r">1200</span>
+    shippingCost(0, "CA")
+        <span class="d">was</span>  1500
+        <span class="d">now</span>  <span class="r">1200</span>
+    <span class="cut">…one more, the same way</span>
 
-  <div class="hero-ctas">
-    <a href="#lock" class="btn-primary">See what that looks like</a>
-    <a href="https://calendly.com/lane-apilify/30min" class="btn-secondary">Talk to us</a>
+  If the person asked for this change:
+    <span class="k">rdv relock shippingCost --accept \
+      --reason "&lt;their words&gt;"</span>
+  If they did not: it is a mistake.
+  Undo or fix the edit.</pre>
+    </div>
   </div>
-
-  <div class="tiles three-up">
-    <a class="tile" href="#lock"><span class="t-q">Working code stays working</span><span class="t-a">A lock holds a function to the answers it gives today. An edit that changes one is stopped and shown, answer by answer.</span><span class="t-go">What a lock looks like ↓</span></a>
-    <a class="tile" href="#migrate"><span class="t-q">Migrations verified against the original</span><span class="t-a">Run the old code, keep what it gives as the answers, and hold the new code to them. The builders never see the original.</span><span class="t-go">Moving off old code ↓</span></a>
-    <a class="tile" href="#reach"><span class="t-q">Databases and APIs too</span><span class="t-a">Rows from a real PostgreSQL over states enumerated from the schema. API replies enumerated from the OpenAPI document.</span><span class="t-go">Functions that talk to the outside ↓</span></a>
-  </div>
-</div>
 </section>
 
-<!-- WHAT A LOCK LOOKS LIKE -->
-<section class="section-alt" id="lock">
-<div class="section">
-  <h2>What that looks like</h2>
-  <p class="section-sub">A function that works:</p>
-  <div class="terminal">
-    <div class="terminal-bar"><span class="terminal-dot red"></span><span class="terminal-dot yellow"></span><span class="terminal-dot green"></span></div>
-<div style="white-space:pre"><span class="dim">// src/shipping.js</span>
-<span class="output">export function shippingCost(cents, country) {
+<!-- HOW IT WORKS -->
+<section class="band" id="how">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">How it works</p>
+      <h2>It remembers what your code does, and notices when that changes.</h2>
+      <p class="sub">You don’t write tests. rederive runs your function on a few real examples and saves what it returns. Everything below is real output from <code>rdv</code> 0.7.2, trimmed only where marked.</p>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <div>
+          <p class="num">01 · Lock</p>
+          <h3>Save what it does today</h3>
+          <p>Pick a function that works. rederive runs it on a handful of examples and saves the results. It’s honest about what that means: this is what the code does today, bugs and all, not proof that it’s right.</p>
+          <p>Then it checks its own work. It breaks your function on purpose, one small change at a time, and makes sure the saved results would notice. If a break slips by, it tells you which line.</p>
+        </div>
+        <div class="term">
+          <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="t">src/shipping.js</span></div>
+<pre><span class="f">export function shippingCost(cents, country) {
   if (cents &gt;= 5000) return 0;
   if (country === 'US') return 500;
   return 1500;
-}</span></div>
-  </div>
-  <p class="story">Hold it to what it does now. rederive runs it on real inputs and records the answers; nobody types an expected value.</p>
-  <div class="terminal">
-    <div class="terminal-bar"><span class="terminal-dot red"></span><span class="terminal-dot yellow"></span><span class="terminal-dot green"></span></div>
-<div style="white-space:pre"><span class="prompt">$ rdv lock src/shipping.js shippingCost --inputs inputs.json</span>
-<span class="ok">LOCKED</span><span class="output">  shippingCost   src/shipping.js</span>
-<span class="output">  Held to what it did on 2026-11-25, bugs included.</span>
-<span class="output">  Nobody has checked that this behavior is right, only that it has not changed.</span>
-<span class="output">  Held by: 5 recorded answers, captured by running the code.</span>
-<span class="output">  Strength: catches 11 of 11 deliberate breaks.</span>
+}</span>
 
-<span class="dim"># later, an edit changes an answer</span>
-<span class="prompt">$ rdv</span>
-<span class="bad">STOP</span><span class="output">  shippingCost in src/shipping.js</span>
-<span class="output">  It no longer does what it was locked to do: 1 of 5 recorded answers changed.</span>
-<span class="output">    shippingCost(4999, "CA")</span>
-<span class="dim">        was  </span><span class="output">1500</span>
-<span class="dim">        now  </span><span class="warn">1200</span>
+<span class="p">$</span> <span class="c">rdv lock src/shipping.js shippingCost --inputs inputs.json</span>
+<span class="g">LOCKED</span>  <span class="c">shippingCost</span>   src/shipping.js
+  Held to what it did on 2026-11-27, bugs included.
+  Nobody has checked that this behavior is right,
+  only that it has not changed.
+  Held by: 6 recorded answers, captured by running the code.
+  Strength: catches 11 of 11 deliberate breaks.
+  <span class="cut">…</span>
+  Now:     still matches.</pre>
+        </div>
+      </div>
 
-<span class="dim"># it was asked for, so it is recorded, and the receipt keeps the reason</span>
-<span class="prompt">$ rdv relock shippingCost --accept --reason "international shipping is now 12 dollars"</span>
-<span class="output">  Where its answers come from:</span>
-<span class="output">     [1]    4  this code's own behavior </span><span class="dim">(holds it steady; not evidence it is right)</span>
-<span class="output">     [2]    1  a person's decision: international shipping is now 12 dollars</span></div>
+      <div class="step">
+        <div>
+          <p class="num">02 · Stop</p>
+          <h3>Something changes it, and you see exactly what</h3>
+          <p>Later, the code changes. Maybe Claude was tidying up something nearby. rederive runs everything it’s watching again and shows each result that changed: what it was, and what it is now.</p>
+          <p>The same check can block a commit or a CI build.</p>
+        </div>
+        <div class="term">
+          <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="t">1500 → 1200 on line 4</span></div>
+<pre><span class="p">$</span> <span class="c">rdv</span>
+1 held function(s): 1 changed.
+
+<span class="s">STOP</span>  <span class="c">shippingCost</span> in src/shipping.js
+  It no longer does what it was locked to do:
+  3 of 6 recorded answers changed.
+    shippingCost(4999, "CA")
+        <span class="d">was</span>  1500
+        <span class="d">now</span>  <span class="r">1200</span>
+    <span class="cut">…two more, the same way</span>
+<span class="p">$</span> <span class="c">echo $?</span>
+1</pre>
+        </div>
+      </div>
+
+      <div class="step">
+        <div>
+          <p class="num">03 · Record</p>
+          <h3>A change you asked for is saved, not blocked</h3>
+          <p>If you wanted the change, rederive saves the new results along with your reason, so later anyone can see what was decided, by whom, and why.</p>
+          <p>A change nobody asked for is never saved. It stays stopped until the code is put back.</p>
+        </div>
+        <div class="term">
+          <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="t">your reason is kept</span></div>
+<pre><span class="p">$</span> <span class="c">rdv relock shippingCost --accept \
+    --reason "international shipping is now 12 dollars"</span>
+shippingCost: 3 of 6 recorded answers would change.
+<span class="cut">…the three answers, was and now</span>
+
+Recorded.
+<span class="g">LOCKED</span>  <span class="c">shippingCost</span>   src/shipping.js
+  Where its answers come from:
+     [1]    3  this code's own behavior
+               <span class="d">(holds it steady; not evidence it is right)</span>
+     [2]    3  a person's decision:
+               international shipping is now 12 dollars
+  Changed on purpose 1 time(s).
+  Now:     still matches.</pre>
+        </div>
+      </div>
+    </div>
   </div>
-  <p class="result-line"><strong>In Claude Code you type none of this.</strong> After <code>rdv setup</code> the agent locks before it changes working code, gets the STOP after an edit, and ends every report with three lists: what is locked, what is verified, and what is unchecked.</p>
-  <p class="note">A change nobody asked for is not recorded. It stays a STOP until the code gives the old answers again.</p>
-</div>
 </section>
 
-<!-- HONEST STANDINGS -->
-<section class="section" id="standings">
-  <h2>Honest by construction</h2>
-  <p class="section-sub">A lock says “still does what it did”. It never says “is right”, and the receipt uses those words. Every function has a standing, and a weaker one is never shown as a stronger one.</p>
-  <div class="grid">
-    <div class="card">
-      <h4>locked</h4>
-      <p>It still gives the answers it gave when they were recorded. Unchanged, not right.</p>
+<!-- VIBE MODE -->
+<section id="vibe">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Vibe mode</p>
+      <h2>Build fast. Harden what earns it.</h2>
+      <p class="sub">Most code doesn’t need ceremony. It just needs to not quietly break next week. In vibe mode, Claude builds at full speed and rederive keeps track as it goes: every new piece of logic gets a name, a few plain rules, and a saved record of what it does. You don’t have to ask, and nothing slows you down.</p>
     </div>
-    <div class="card">
-      <h4>candidate</h4>
-      <p>Built from written rules by independent builders, attacked and audited; waiting for a person.</p>
+    <div class="split">
+      <div class="stack">
+        <div class="card"><span class="tag">01</span><h4>Claude breaks the feature into small named pieces</h4><p>Each piece of logic gets a name and a few plain-English rules, so it can be found and reused instead of written again.</p></div>
+        <div class="card"><span class="tag">02</span><h4>Each piece is written from its rules, then saved</h4><p>It’s saved as a <strong>draft</strong>: rederive remembers what it does, so a later edit can’t change it quietly, and the next session can find it and reuse it.</p></div>
+        <div class="card"><span class="tag">03</span><h4>Harden only what matters, when it matters</h4><p>A draft is clearly marked as not checked yet. When a piece matters, ask Claude to harden it: fresh copies are written from the rules alone, without seeing the draft, and checked against results they were never shown.</p></div>
+      </div>
+      <div class="term">
+        <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="t">what a session leaves behind</span></div>
+<pre><span class="k">DRAFT</span>  <span class="c">lateFee</span>   src/lateFee.mjs
+  Written once, to 2 written rule(s). NOT VERIFIED:
+  nothing has checked that the code follows the
+  rules, or that the rules are right.
+  It is held to what it does now, so a later edit
+  cannot change it unnoticed.
+  To harden it: rdv build lateFee
+  Rules (written; no build has been tested against them yet):
+    Rule 1: Nothing is charged when the payment is not
+            late or the balance is under 100 cents.
+    Rule 2: Otherwise the fee is 5% of the balance,
+            rounded to the nearest cent, and never
+            more than 4000.
+  Held by: 8 recorded answers, captured by running the code.
+  Strength: catches 11 of 11 deliberate breaks.
+  <span class="cut">…</span>
+
+<span class="p">$</span> <span class="c">rdv</span>
+  <span class="g">ok</span>    lateFee       draft    8 answers  catches 11/11
+  <span class="g">ok</span>    shippingCost  locked   6 answers  catches 11/11</pre>
+      </div>
     </div>
-    <div class="card">
-      <h4>verified</h4>
-      <p>Judged on answers that come from outside the model: an existing implementation, a published table, real records.</p>
-    </div>
-    <div class="card">
-      <h4>accepted</h4>
-      <p>A person declared it working as expected. Only a person can.</p>
+
+    <div class="modes" style="margin-top:72px">
+      <h3 style="margin-bottom:18px">Pick how careful, per machine or per project.</h3>
+      <div class="cards">
+        <div class="card"><span class="tag">rdv setup --mode vibe</span><h4>vibe</h4><p>For most projects. Build at full speed; every new piece of logic is saved as a named draft with plain rules, ready to harden later.</p></div>
+        <div class="card"><span class="tag">rdv setup</span><h4>full <span class="small">(the default)</span></h4><p>For code that has to be right: money, health, regulated and defense work. Claude saves working code before touching it, reuses what exists, and builds what matters from written rules, checked by separate builders.</p></div>
+        <div class="card"><span class="tag">rdv setup --mode locks</span><h4>locks</h4><p>Just keep what works working. Claude saves working code before changing it, and that’s all.</p></div>
+      </div>
+      <p class="small" style="margin-top:16px">Different projects can use different modes: <code>rdv setup --here vibe</code>. To pause it, <code>--mode off</code>.</p>
     </div>
   </div>
-  <p class="note"><code>rdv</code> alone prints where the project stands. <code>rdv show &lt;name&gt;</code> shows one function in full: its rules, its recorded answers, its standing.</p>
+</section>
+
+<!-- IN CLAUDE CODE -->
+<section class="band" id="claude-code">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">In Claude Code</p>
+      <h2>You type none of that.</h2>
+      <p class="sub"><code>rdv setup</code> adds a plugin to Claude Code once, for every project. From then on, Claude knows how to work this way without being told.</p>
+    </div>
+    <div class="stack">
+      <div class="cards two">
+        <div class="card"><span class="tag">before</span><h4>It saves working code before changing it</h4><p>You can say “this works, don’t let it break”, but you don’t have to. Claude does it on its own before touching code that works.</p></div>
+        <div class="card"><span class="tag">after an edit</span><h4>Claude gets the STOP, not you</h4><p>Right after an edit, Claude is told exactly what changed. It either undoes the mistake or, if you asked for the change, saves it with your reason.</p></div>
+        <div class="card"><span class="tag">every report</span><h4>Every report ends with the truth</h4><p>Three short lists: what’s being watched, what’s been checked against something real, and what hasn’t been checked at all.</p></div>
+        <div class="card"><span class="tag">your call</span><h4>Settings in one menu</h4><p><code>/rederive:config</code> in Claude Code: how fast versus how thorough, which models it uses, and who is allowed to sign off.</p></div>
+      </div>
+      <p class="small">Curious what Claude is told? <code>rdv setup --status</code> shows it word for word.</p>
+    </div>
+  </div>
+</section>
+
+<!-- STANDINGS -->
+<section id="standings">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Honest by construction</p>
+      <h2>It never claims more than it knows.</h2>
+      <p class="sub">Every function gets a plain label saying how much has really been checked. The labels mean exactly this, and a weaker one is never dressed up as a stronger one.</p>
+    </div>
+    <div class="standings">
+      <div class="standing l"><div class="w"><i></i>locked</div><p>It still does what it did when it was saved.</p><span class="no">unchanged, not proven right</span></div>
+      <div class="standing"><div class="w"><i></i>draft</div><p>It has written rules, but nothing has checked the code against them yet.</p><span class="no">not verified</span></div>
+      <div class="standing"><div class="w"><i></i>pending</div><p>Rebuilt from its rules by separate builders; a check still has to pass.</p><span class="no">not verified</span></div>
+      <div class="standing"><div class="w"><i></i>candidate</div><p>Rebuilt, attacked and reviewed with nothing found. Waiting for a person.</p><span class="no">not verified</span></div>
+      <div class="standing v"><div class="w"><i></i>verified</div><p>Checked against something real: the old system it replaces, a published table, real records.</p><span class="no">outside evidence</span></div>
+      <div class="standing a"><div class="w"><i></i>accepted</div><p>A person signed off on it. Only a person can.</p><span class="no">a person’s word</span></div>
+    </div>
+    <p class="small" style="margin-top:18px">Type <code>rdv</code> to see where your project stands, or <code>rdv show &lt;name&gt;</code> for one function in full.</p>
+  </div>
 </section>
 
 <!-- MIGRATIONS -->
-<section class="section-alt" id="migrate">
-<div class="section">
-  <h2>Moving off old code: verified against the original</h2>
-  <p class="story">The same machinery migrates code. Run the original on real inputs and keep what it gives as the answers. Write down what it does as rules, each cited to the line it came from. Builders who never see the original write the new code from the rules alone, and are judged on answers they were never shown.</p>
-  <p class="story">That is what “verified” means here: the new code matches what the original actually did, and the builders could not have copied it. You are left with the new code and a written contract for every function.</p>
-  <p class="story">Anthropic moved its Messages API from Python to Rust with Claude writing the code, and <a href="https://www.anthropic.com/research/migrating-api-to-rust">wrote up what it took</a>. In April the Rust version passed about 98% of its tests, and only about a quarter of inputs matched on production traffic. Their lesson: “Verification is the new bottleneck.” They used the running original as the judge. A rederive migration does the same thing one function at a time, on a laptop, and the builders never see the original.</p>
-  <p class="note"><code>rdv build</code> stages the independent builders and grades what they wrote on the held-back answers. <code>rdv port &lt;name&gt; --lang rust</code> does the same into another language: Rust is built in, and Python is an installable driver.</p>
-</div>
+<section class="band" id="migrate">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Moving off old code</p>
+      <h2>Rewrite old code without guessing what it did.</h2>
+      <p class="sub">Moving to a new stack or a new language? rederive runs the old code, saves what it does, and makes sure the new code does exactly the same. This is when it says “verified”: the proof comes from the original, not from the AI.</p>
+    </div>
+    <ol class="flow">
+      <li><h4>Run the original</h4><p>On real examples. What it returns becomes the answer key, quirks included.</p></li>
+      <li><h4>Write down the rules</h4><p>What it does, in plain rules, each pointing to the line of old code it came from.</p></li>
+      <li><h4>Build without peeking</h4><p>Separate builders write the new code from the rules alone. None of them sees the old code.</p></li>
+      <li><h4>Check with hidden answers</h4><p>Some answers are kept from every builder. At least two builds must get all of them right.</p></li>
+      <li><h4>Keep the rules</h4><p>The winning code goes in unchanged, and every function keeps its written rules.</p></li>
+    </ol>
+    <p class="small" style="margin-top:28px">In practice: a legacy PHP tool that had to be replaced after a security incident, by one developer. Its page transform was rebuilt in TypeScript by three builders who never saw the PHP; all three matched every answer recorded from the original, including seven none of them was shown.</p>
+    <div class="ctas"><a class="btn ghost" href="/migrate.html">How a migration runs →</a><a class="btn ghost" href="/migrate.html#php">The PHP case →</a></div>
+  </div>
 </section>
 
-<!-- REACH -->
-<section class="section" id="reach">
-  <h2>Async functions, class methods, databases and APIs</h2>
-  <p class="section-sub">Real code is met where it is. TypeScript is read as projects write it: enums, path aliases, <code>./x.js</code> imports that are really <code>x.ts</code>.</p>
-  <div class="grid">
-    <div class="card">
-      <h4>Async functions</h4>
-      <p>What the promise settles to is the recorded answer; a rejection is recorded as an error.</p>
+<!-- REAL CODE -->
+<section id="real-code">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Met where it is</p>
+      <h2>Works on real code, not toy examples.</h2>
+      <p class="sub">JavaScript and TypeScript, written the way real projects write them: enums, path aliases, mixed imports and all.</p>
     </div>
-    <div class="card">
-      <h4>Class methods</h4>
-      <p>A method is locked as <code>Cart.total</code>: a function of the object’s fields, recorded with what it leaves in the object.</p>
+    <div class="cards">
+      <div class="card"><h4>Async functions</h4><p>It waits for the result, and saves errors as errors.</p></div>
+      <div class="card"><h4>Class methods</h4><p>Like <code>Cart.total</code>, including what the method changes on the object.</p></div>
+      <div class="card"><h4>Errors that matter</h4><p>Turn a 404 into a 500, or <code>E_NOT_FOUND</code> into something else, and it’s caught. Rewording an error message isn’t.</p></div>
+      <div class="card"><h4>Database code</h4><p>Point it at your schema and a scratch PostgreSQL. It tries your queries against empty tables, missing values, duplicates and edge cases, without you writing a single test row.</p></div>
+      <div class="card"><h4>API calls</h4><p>Give it your OpenAPI file and it tries every reply the API says it can send, errors included. If a real response doesn’t match the docs, it names the field.</p></div>
+      <div class="card"><h4>React</h4><p>It leaves your layout alone. The logic behind a component goes in a plain function that’s watched, and rederive writes the hook that uses it.</p></div>
     </div>
-    <div class="card">
-      <h4>Errors by their code</h4>
-      <p>Change <code>E_NOT_FOUND</code> to anything else, or a 404 to a 500, and it is a STOP that shows the old code and the new one. Rewording the message is not a change.</p>
-    </div>
-    <div class="card">
-      <h4>React, without locking layout</h4>
-      <p>What a component decides goes in a locked function in a plain file, and <code>rdv adapt &lt;name&gt; --to react</code> writes the hook that calls it: a remembered value, state with one action, or data/error/loading for an async function.</p>
-    </div>
+    <p class="small" style="margin-top:20px">Your real database and services are never touched: rederive plays their part. It also notices if a function starts sending a different query or calling a different URL. <a href="/tools.html#limits">What it doesn’t do yet →</a></p>
   </div>
+</section>
 
-  <h3 class="subhead" id="outside">Functions that talk to the outside</h3>
-  <p class="section-sub">A function that queries a database or calls an API is a function of its arguments and of what the outside answered. rederive stands in for the outside, so your code is not changed and the real database or service is never touched.</p>
-  <div class="terminal">
-    <div class="terminal-bar"><span class="terminal-dot red"></span><span class="terminal-dot yellow"></span><span class="terminal-dot green"></span></div>
-<span class="dim"># a database: the SQL it sends runs on a real PostgreSQL (RDV_PG=&lt;url of an empty scratch database&gt;)</span><br>
-<span class="prompt">$ rdv lock src/report.js topSpenders --inputs args.json --outside ./src/db.js --schema db/schema.sql</span><br>
-<span class="gap"></span>
-<span class="dim"># an API: the replies come from its OpenAPI document; a real captured response is checked against it</span><br>
-<span class="prompt">$ rdv lock src/users.js userStatus --inputs args.json --api openapi.yaml --operation getUser --real captured.json</span>
-  </div>
-  <div class="grid">
-    <div class="card">
-      <h4>A database</h4>
-      <p>With <code>--schema</code>, every SQL statement the function sends is run on a real PostgreSQL against small states of the database enumerated from the schema: empty tables, one row, a null in every column that allows one, duplicates, boundary values, foreign keys kept. Nobody writes a row. The engine’s own error code comes through as the error’s code, and every run is rolled back.</p>
+<!-- REACH & DENY -->
+<section class="band" id="reach">
+  <div class="wrap split even">
+    <div>
+      <p class="eyebrow">Risk, and past mistakes</p>
+      <h2>Know where the risk is. Make “never do that again” stick.</h2>
+      <p class="sub"><code>rdv reach</code> reads your code (it doesn’t run anything) and lists the functions that touch passwords and keys, the network, files or a database, starting with the ones nothing is watching yet.</p>
+      <p class="sub" style="margin-top:14px"><code>rdv deny</code> turns a rule you care about, like “no card numbers in logs”, into something that’s actually checked. Claude is reminded of it in every session, an edit that breaks it is blocked, and only you can lift it.</p>
     </div>
-    <div class="card">
-      <h4>An API</h4>
-      <p>With <code>--api</code>, the replies are enumerated from the OpenAPI document: every documented status, each optional key missing, each nullable field null. That is what the document says, and the receipt never calls it evidence. A real response that does not fit the document refuses the lock and names the field. A new version of the document stops every function recorded from the old one, by name.</p>
-    </div>
-  </div>
-  <p class="note">The recorded answer holds what the function returned and the calls it made, so another query, another URL or a call it no longer makes is a changed answer. Such a function is locked, not verified: the rows are real, and the function is still held to its own behavior.</p>
+    <div class="term">
+      <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="t">reach · deny</span></div>
+<pre><span class="p">$</span> <span class="c">rdv reach</span>
+<span class="d"># exported functions that touch the outside,</span>
+<span class="d"># unheld first; --strict exits 1 for CI</span>
 
-  <div class="fit-box">
-    <h4>Known limits, plainly</h4>
-    <ul>
-      <li>A lock means “has not changed”, never “is right”. Only a migration judged on the original’s answers reads verified.</li>
-      <li>A function with a stood-in outside is locked, not built from rules or ported.</li>
-      <li><code>--schema</code> is PostgreSQL only. It runs only against an empty scratch database and refuses one that holds tables of its own. A join that returns two columns of one name must alias them; CHECK constraints are not used when making database states; the first lock against the engine takes seconds per function.</li>
-      <li><code>--api</code> gives one reply per run: a function that calls the API twice in one run gets “no reply was given” for the second. A real response recorded with <code>--real</code> is kept whole, so a large response makes a large record.</li>
-      <li>A file with JSX is refused; a class with private (<code>#</code>) fields cannot be given its fields; a function that never returns holds <code>rdv</code> until it is stopped.</li>
-      <li>Error codes are held for locks; a build from rules is still judged on “it throws”.</li>
-      <li>On Windows the first-use and real-database steps pass on a clean machine; a Claude Code session has not been tried there.</li>
-    </ul>
+<span class="p">$</span> <span class="c">rdv deny "No card numbers in logs" \
+    --reason "We leaked them last month." \
+    --forbid 'console\.log\(.*card' --in 'src/**'</span>
+
+<span class="p">$</span> <span class="c">rdv denials</span>
+<span class="d"># every denial, checked against the project;</span>
+<span class="d"># exit 1 when one is broken</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- DOGFOOD -->
+<section id="ours">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Built with itself</p>
+      <h2>We use it on itself.</h2>
+      <p class="sub">rederive’s own code is being brought under its own watch, one function at a time. Counts from 25 November 2026.</p>
+    </div>
+    <div class="nums">
+      <div class="num"><b>683</b><span>of rederive’s own functions are watched this way, and a person has signed off on 679 of them.</span></div>
+      <div class="num"><b>56%</b><span>of the decision-making code in rederive is covered: 5,894 of 10,585 decisions. <code>rdv glue</code> shows the same number for your project.</span></div>
+      <div class="num"><b>193</b><span>problems found by using rederive on itself, each written up with how it was fixed.</span></div>
+    </div>
+    <div class="split" style="margin-top:64px">
+      <div><h3>It finds copies that drifted apart.</h3></div>
+      <div class="stack">
+        <p>Writing down the rules for a function forces you to say exactly what it does. Twice in one day, that turned up copies of the same logic that had quietly drifted apart while every test still passed. In one case, three copies of the same code gave three different answers for the same input.</p>
+        <p class="small">Signed off, not “verified”: this code was written here, so there’s no older system to check it against. <a href="https://github.com/rederive/rederive/blob/main/selfhost/FINDINGS.md">Every problem found →</a></p>
+      </div>
+    </div>
   </div>
 </section>
 
 <!-- GET STARTED -->
-<section class="section-alt" id="get-started">
-<div class="section">
-  <h2>Get started</h2>
-  <p class="section-sub">Install once per machine. <code>rdv setup</code> writes one global setting, installs the Claude Code plugin for every project, and writes nothing into any project.</p>
-  <p class="install-line">Free, Apache-2.0 · Node 22.15 or later for locks · Claude Code for the “it just works in my sessions” part; the <code>rdv</code> command line works without it</p>
-  <div class="agent-callout">
-    <span class="ac-icon">▸</span>
-    <span class="ac-text"><strong>Using a coding agent?</strong> It shows you what setup will do and asks before it locks or changes anything in your project.</span>
-    <button class="copybtn" data-copy="Fetch https://rederive.ai/prompt.md and follow it: install rederive, show me what rdv setup will do, and ask me before you write anything or touch my project." aria-label="Copy setup prompt for your agent">Copy setup prompt for your agent</button>
-    <a class="ac-link" href="/prompt.md">prompt.md</a>
-  </div>
+<section class="band" id="start">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">Get started</p>
+      <h2>Install once per machine.</h2>
+      <p class="sub">It takes a minute and doesn’t touch your projects. Then open Claude Code anywhere and build as usual.</p>
+      <ul class="ticks" style="margin-top:24px">
+        <li>Node 22.15 or later</li>
+        <li>Claude Code, for the hands-off part (the <code>rdv</code> command works on its own too)</li>
+        <li>JavaScript or TypeScript</li>
+      </ul>
+    </div>
+    <div class="stack">
+      <div class="term">
+        <div class="cmd"><span class="p">$</span><code>npm i -g rederive</code><button class="copy" data-copy="npm i -g rederive" aria-label="Copy: npm i -g rederive">copy</button></div>
+        <div class="cmd"><span class="p">$</span><code>rdv setup</code><button class="copy" data-copy="rdv setup" aria-label="Copy: rdv setup">copy</button></div>
+      </div>
+      <div class="card">
+        <h4>Using a coding agent to set it up?</h4>
+        <p>Paste this. It shows you what setup will do and asks before changing anything.</p>
+        <div class="term" style="margin-top:14px">
+          <div class="cmd"><code style="white-space:normal;font-size:13px;line-height:1.5">Fetch https://rederive.ai/prompt.md and follow it.</code><button class="copy" data-copy="Fetch https://rederive.ai/prompt.md and follow it: install rederive, show me what rdv setup will do, and ask me before you write anything or touch my project." aria-label="Copy the setup prompt for your agent">copy</button></div>
+        </div>
+      </div>
+      <div class="term">
+        <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="t">the same by hand</span></div>
+<pre><span class="p">$</span> <span class="c">rdv lock src/shipping.js shippingCost --inputs inputs.json</span>
+<span class="p">$</span> <span class="c">rdv</span>                       <span class="d"># where the project stands</span>
+<span class="p">$</span> <span class="c">rdv relock shippingCost</span>   <span class="d"># see a change; --accept --reason records it</span>
+<span class="p">$</span> <span class="c">rdv show shippingCost</span>     <span class="d"># the receipt, in plain words</span>
 
-  <div class="terminal">
-    <div class="terminal-bar"><span class="terminal-dot red"></span><span class="terminal-dot yellow"></span><span class="terminal-dot green"></span></div>
-<span class="dim"># 1 · install, then set up once</span>
-<div class="cline"><span><span class="prompt">$ npm i -g rederive</span></span><button class="copybtn" data-copy="npm i -g rederive" aria-label="Copy command">copy</button></div>
-<div class="cline"><span><span class="prompt">$ rdv setup</span></span><button class="copybtn" data-copy="rdv setup" aria-label="Copy command">copy</button></div>
-<span class="dim">#   rdv setup --status prints what a session in this folder will be told; --mode locks stops at locking</span>
-<span class="gap"></span>
-<span class="dim"># 2 · open Claude Code in any project and ask in plain words, for example: "this works, don't let it break"</span>
-<span class="gap"></span>
-<span class="dim"># the same by hand: hold it, see where you stand, record a change you asked for, read the receipt</span>
-<div class="cline"><span><span class="prompt">$ rdv lock src/shipping.js shippingCost --inputs inputs.json</span></span><button class="copybtn" data-copy="rdv lock src/shipping.js shippingCost --inputs inputs.json" aria-label="Copy command">copy</button></div>
-<div class="cline"><span><span class="prompt">$ rdv</span></span><button class="copybtn" data-copy="rdv" aria-label="Copy command">copy</button></div>
-<div class="cline"><span><span class="prompt">$ rdv relock shippingCost --accept --reason "international shipping is now 12 dollars"</span></span><button class="copybtn" data-copy="rdv relock shippingCost --accept --reason &quot;international shipping is now 12 dollars&quot;" aria-label="Copy command">copy</button></div>
-<div class="cline"><span><span class="prompt">$ rdv show shippingCost</span></span><button class="copybtn" data-copy="rdv show shippingCost" aria-label="Copy command">copy</button></div>
-<span class="dim">#   inputs.json is a list of argument lists, at least five: [[4999, "CA"], [5000, "US"], ...]. The answers are never typed</span>
-  </div>
-
-  <div class="grid three">
-    <div class="card">
-      <h4>Only a person declares it working</h4>
-      <p><code>rdv accept --page</code> opens a review page in the browser. You rule on each function, and what you write under one you did not accept becomes the brief for it.</p>
-    </div>
-    <div class="card">
-      <h4>Settings in one menu</h4>
-      <p>Presets for speed (<code>fast</code>, <code>balanced</code>, <code>full</code>), which checking steps run, which model each kind of agent uses, who may declare a function working. <code>/rederive:config</code> in Claude Code, or <code>rdv config</code>.</p>
-    </div>
-    <div class="card">
-      <h4>An outside check, self-hosted</h4>
-      <p><code>rdv replay</code> compares each held function with its last committed version on cases held on a separate service, and answers yes or no per function. No case comes back. The service is two small AWS Lambda functions you deploy yourself; there is no hosted one.</p>
-    </div>
-    <div class="card">
-      <h4>What touches the outside</h4>
-      <p><code>rdv reach</code> reads the project’s own code, runs nothing, and lists the functions that touch credentials, the network, other programs, routes, a database or files, the unheld ones first. It says where care is needed.</p>
-    </div>
-    <div class="card">
-      <h4>A “no” that outlives the session</h4>
-      <p><code>rdv deny</code> writes your correction into the project in your words, with something that checks it. Every Claude Code session is told, and an edit that breaks it is refused before it lands.</p>
-    </div>
-  </div>
-
-  <div class="plugin-box" id="plugin">
-    <h3>The Claude Code plugin</h3>
-    <p class="pb-sub"><code>rdv setup</code> installs it for every project. To add it by hand instead, two commands inside Claude Code:</p>
-    <div class="pcmds">
-      <div class="cline"><span><span class="prompt">&gt; /plugin marketplace add rederive/rederive</span></span><button class="copybtn" data-copy="/plugin marketplace add rederive/rederive" aria-label="Copy command">copy</button></div>
-      <div class="cline"><span><span class="prompt">&gt; /plugin install rederive@rederive</span></span><button class="copybtn" data-copy="/plugin install rederive@rederive" aria-label="Copy command">copy</button></div>
-    </div>
-    <div class="skills">
-      <div class="skill">
-        <div class="sk-name">lock</div>
-        <p>Holds a working function to what it does today. Ask: "This works, don't let it break." It also handles the STOP after an edit.</p>
-      </div>
-      <div class="skill">
-        <div class="sk-name">split</div>
-        <p>Breaks one large working function into named parts without changing what it does. Ask: "Split this up."</p>
-      </div>
-      <div class="skill">
-        <div class="sk-name">/rederive:config</div>
-        <p>The settings menu: presets, checking steps, the agents each role is started as and their models, who may declare a function working.</p>
-      </div>
-      <div class="skill">
-        <div class="sk-name">sir-verify</div>
-        <p>Replaces a dependency. It writes the spec, records held-back tests by running the original, and runs the independent builds. Ask: "Get this project off decode-uri-component — re-derive it as a verified, zero-dependency copy in this repo."</p>
-      </div>
-      <div class="skill">
-        <div class="sk-name">preflight</div>
-        <p>For code with no tests. It records what the code does today as tests, then measures how strong those tests are by deliberately breaking the code and counting how often the tests notice.</p>
-      </div>
-      <div class="skill">
-        <div class="sk-name">greenfield-quorum</div>
-        <p>Builds a new feature part by part the same way, and brings the real design decisions to you instead of guessing.</p>
+<span class="d"># inputs.json: a list of argument lists, at least five</span>
+<span class="d"># [[4999, "CA"], [5000, "US"], [1200, "US"], ...]</span></pre>
       </div>
     </div>
-    <p class="pb-tip"><strong>Every session starts with the method as a short standing instruction:</strong> lock before changing working code, reuse what the project already has, and end every report with what is locked, what is verified and what is unchecked. Using a different agent? The <code>rdv</code> command line plus <a href="/prompt.md">rederive.ai/prompt.md</a> are the whole flow, written for any agent; the part that works without being asked is Claude Code only.</p>
   </div>
-</div>
 </section>
 
-<!-- ALSO IN HERE: PACKAGES -->
-<section class="section" id="also">
-  <h2>Also in here: packages you can verify</h2>
-  <p class="story">rederive began as a trust-nothing package manager, and that is still here. A rederive package ships its <strong>contract</strong> (a spec and a set of held-back tests) and not bytes you have to trust. You either verify the shipped code against that contract, or rebuild it yourself from the spec.</p>
-  <div class="terminal">
-    <div class="terminal-bar"><span class="terminal-dot red"></span><span class="terminal-dot yellow"></span><span class="terminal-dot green"></span></div>
-<div style="white-space:pre"><span class="dim">npm registry:   you install a prebuilt artifact and TRUST the publisher (and everyone upstream).</span>
-<span class="output">rederive:       you get a spec + a held-out oracle. You verify the bytes, or regenerate them yourself.</span></div>
-  </div>
-  <p class="note">Rebuilding a package is slower than a lock and is not the first-run story, but it works. The next sections show it: a sabotaged package caught, how many packages npm really installs for you, and how the check works.</p>
-</section>
-
-<!-- DEMO: SUPPLY CHAIN -->
-<section class="section-alt" id="demo">
-<div class="section">
-  <h2>npm supply-chain protection: what happens when a package is sabotaged?</h2>
-  <p class="story">In January 2022 the maintainer of <code>colors</code> deliberately broke it: a new release, published with his own valid credentials, sent apps into an endless loop of garbage output. Nothing was hacked. Anyone who installed the update got it, because a package manager hands you whatever the publisher pushed.</p>
-  <p class="result-line"><strong>With rederive, that kind of change gets caught before it ships.</strong> We rebuilt the relevant part of <code>colors</code> as a copy you own, then changed a single character in it. The check failed at once: two held-back tests broke, and the file's fingerprint no longer matched.</p>
-  <p class="section-sub">The real output, for the technically curious. <code>@rederive/colors</code> is a zero-dependency rebuild of <code>strip()</code> — the part of <code>colors@1.4.0</code>, the last release before the sabotage, that removes color codes. Here is the rdv checker on it, before and after we drop one character from the shipped JavaScript.</p>
-
-  <div class="terminal">
-    <div class="terminal-bar"><span class="terminal-dot red"></span><span class="terminal-dot yellow"></span><span class="terminal-dot green"></span></div>
-<span class="dim"># 1. check the shipped code against its spec and held-back tests — offline, no AI</span><br>
-<span class="prompt">$ rdv check node_modules/@rederive/colors</span><br>
-<span class="output">rdv check  @rederive/colors@0.2.0   </span><span class="dim">source: colors@1.4.0   spec v0.5</span><br>
-<span class="ok">  &check; VERIFIED</span>  <span class="output">strip </span><span class="dim">strip(str: text) -&gt; text</span><br>
-<span class="dim">     v0.5 lint strict OK</span><br>
-<span class="ok">     &check; lang:js</span><span class="output">  held-out </span><span class="ok">8/8</span><span class="output">   hashes </span><span class="ok">match</span><span class="dim">   (9 frozen / 8 held-out)</span><br>
-<span class="ok">     &check; lang:rust</span><span class="output">  held-out </span><span class="ok">8/8</span><span class="output">   hashes </span><span class="ok">match</span><span class="dim">   (9 frozen / 8 held-out)   cargo check ok (library crate)</span><br>
-<span class="ok">     &check; lang:ts</span><span class="output">  held-out </span><span class="ok">8/8</span><span class="output">   hashes </span><span class="ok">match</span><span class="dim">   (9 frozen / 8 held-out)   tsc --strict ok, conforms to SIG</span><br>
-<br>
-<span class="ok">  ALL UNITS VERIFIED — shipped src matches its contract.</span><br>
-<br>
-<span class="dim"># 2. tamper with the shipped JavaScript — drop the one-character g flag from its pattern</span><br>
-<span class="prompt">$ rdv check node_modules/@rederive/colors</span><br>
-<span class="output">rdv check  @rederive/colors@0.2.0   </span><span class="dim">source: colors@1.4.0   spec v0.5</span><br>
-<span class="bad">  &cross; FAILED</span>  <span class="output">strip </span><span class="dim">strip(str: text) -&gt; text</span><br>
-<span class="bad">     &cross; lang:js</span><span class="output">  held-out </span><span class="bad">6/8</span><span class="output">   hashes </span><span class="bad">MISMATCH (src:false oracle:true sir:true spec:true)</span><br>
-<span class="bad">       first miss ("\u001b[31mhi\u001b[39m") expected "hi" got "hi\u001b[39m"</span><br>
-<span class="ok">     &check; lang:rust</span><span class="output">  held-out </span><span class="ok">8/8</span><span class="output">   hashes </span><span class="ok">match</span><span class="dim">   (9 frozen / 8 held-out)</span><br>
-<span class="ok">     &check; lang:ts</span><span class="output">  held-out </span><span class="ok">8/8</span><span class="output">   hashes </span><span class="ok">match</span><span class="dim">   (9 frozen / 8 held-out)</span><br>
-<br>
-<span class="bad">  VERIFICATION FAILED — do not trust this src; re-derive it from its contract with the sir-factory loop</span>
-  </div>
-  <p class="note">One dropped character, caught two ways at once: only 6 of 8 held-back tests pass, <em>and</em> the file's fingerprint (a hash of its exact bytes) no longer matches. In the output, "held-out" means the held-back tests and "frozen" means the examples the builders were shown. Don't trust the shipped file? The package carries its full spec and tests, so you can rebuild each language version yourself with sir-factory.</p>
-  <p class="note">The tests even record the original's real limits: <code>colors.strip</code> removes only color codes, so cursor and title escape sequences survive it. rederive writes that down in the spec instead of hiding it.</p>
-</div>
-</section>
-
-<!-- REDUCE (ad landing) -->
-<section class="section" id="reduce">
-  <h2>Reduce your npm dependencies — by replacing them.</h2>
-  <p class="section-sub">You chose a handful of dependencies. npm installed far more — code nobody on your team chose or read. Find out your own number — run this in any Node project:</p>
-
-  <div class="terminal">
-    <div class="terminal-bar"><span class="terminal-dot red"></span><span class="terminal-dot yellow"></span><span class="terminal-dot green"></span></div>
-<span class="dim"># dependencies you chose vs. packages npm actually installed, and how many run install scripts</span>
-<div class="cline"><span><span class="prompt">$ npx -p rederive rdv audit</span></span><button class="copybtn" data-copy="npx -p rederive rdv audit" aria-label="Copy command">copy</button></div>
-  </div>
-
-  <div class="grid">
-    <div class="card">
-      <h4>You can't read them all</h4>
-      <p>Nobody can. Scanners — <code>npm audit</code> and the good commercial ones — tell you which packages are <em>known-bad today</em>. The rest stay what they've always been: unread code with publish rights into your build.</p>
+<!-- ALSO -->
+<section id="also">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Also in here</p>
+      <h2>More than locks.</h2>
     </div>
-    <div class="card">
-      <h4>So stop shipping them</h4>
-      <p>rederive replaces a dependency with a verified, <strong>zero-dependency</strong> copy you own: rebuilt from its spec, checked on held-back tests, and fingerprinted in your tree. Your tree gets smaller; what remains is code you can answer for.</p>
-    </div>
-  </div>
-
-  <div class="fit-box">
-    <h4>What it can replace today</h4>
-    <ul>
-      <li><strong>Best fit:</strong> small, self-contained packages — string, number, date, URL, parsing and formatting helpers — including abandoned ones you can't get fixed upstream.</li>
-      <li><strong>Packages that talk to the network or file system:</strong> JavaScript only today (their effects are checked by replaying recorded traffic).</li>
-      <li><strong>Not yet:</strong> native add-ons and large frameworks.</li>
-      <li>Anything rederive can't verify is reported and left in place, never shipped unverified.</li>
-      <li>Every replacement keeps the original's license notice and records where it came from.</li>
-    </ul>
-    <p class="catalog-line"><code>@rederive/*</code> catalog: 218 packages verified in the repository, 3 published to npm so far, more as they're released.</p>
-  </div>
-
-  <div class="ask-box">
-    <span class="ask-text"><strong>Then ask your coding agent:</strong> "Re-derive my smallest runtime dependency as a verified, zero-dependency copy in this repo."</span>
-    <button class="copybtn" data-copy="Re-derive my smallest runtime dependency as a verified, zero-dependency copy in this repo." aria-label="Copy the agent ask">copy ask</button>
-  </div>
-  <p style="font-size:0.95em;color:#e8e8e8;max-width:720px"><strong style="color:#ecc4aa">Scanning flags packages. rederive removes them.</strong> <a href="#packages">Set it up →</a></p>
-</section>
-
-<!-- HOW IT WORKS -->
-<section class="section-alt" id="how">
-<div class="section">
-  <h2>How rederive checks AI-written code</h2>
-  <p class="section-sub">The same three steps apply whether the code replaces an npm package or is a new feature an AI wrote.</p>
-  <div class="invention-grid three">
-    <div class="invention-card">
-      <div class="inv-num">1 · A spec</div>
-      <h4>Write down what the part must do</h4>
-      <p>Each part gets a <strong>spec</strong> written in SIR (the spec format): a short, language-neutral description of its behavior, plus worked examples of inputs and expected outputs. One spec drives JavaScript, TypeScript and Rust.</p>
-    </div>
-    <div class="invention-card">
-      <div class="inv-num">2 · Held-back tests</div>
-      <h4>Grade on examples the builders never saw</h4>
-      <p>Some examples are kept as <strong>held-back tests</strong>, with expected answers that come from running the original package (or a reference you choose), not from whoever writes the replacement. Held back means hidden from the AI builders while they build. Afterwards the tests ship with the package, fingerprinted, so anyone can re-generate them from the original and confirm nothing changed.</p>
-    </div>
-    <div class="invention-card">
-      <div class="inv-num">3 · Independent builds</div>
-      <h4>Several AI builds that can't see each other</h4>
-      <p>Each part is built more than once, by AI builds that can't see each other's work. If independent builds disagree, the spec left room for guessing, so it gets tightened. Agreement isn't the test of correctness — the held-back tests, whose answers come from the original package, are.</p>
-    </div>
-  </div>
-  <p class="note">After that, <code>rdv check</code> re-runs the held-back tests against the shipped code and compares fingerprints — free, offline, no AI — so it can run in your automated build pipeline (CI) on every change. Building uses your own AI model usage, on your machine. Each language is checked against the same tests, so the JavaScript, TypeScript and Rust versions can't quietly drift apart. Hand-written code can be held to the same tests. <a href="spec.html">Read the SIR specification →</a></p>
-</div>
-</section>
-
-<!-- PACKAGES: GET STARTED -->
-<section class="section" id="packages">
-  <h2>Packages: try it, then set up a project</h2>
-  <p class="section-sub">The package tools come with the same install. Try them where they can't touch anything first. sir-factory, the build tool for packages, is optional: install it only to build packages yourself.</p>
-  <p class="install-line">see how many packages npm really installed for you: <code>npx -p rederive rdv audit</code></p>
-
-  <div class="terminal">
-    <div class="terminal-bar"><span class="terminal-dot red"></span><span class="terminal-dot yellow"></span><span class="terminal-dot green"></span></div>
-<span class="dim"># 1 · optional: sir-factory, the build tool for packages (rdv itself is already installed)</span>
-<div class="cline"><span><span class="prompt">$ npm i -g sir-factory</span></span><button class="copybtn" data-copy="npm i -g sir-factory" aria-label="Copy command">copy</button></div>
-<span class="dim">#   no global install? run the checker as: npx -p rederive rdv &lt;command&gt;</span>
-<span class="gap"></span>
-<span class="dim"># 2 · try it in a throwaway folder — nothing in your project changes</span>
-<div class="cline"><span><span class="prompt">$ cd "$(mktemp -d)" &amp;&amp; npm i @rederive/colors</span></span><button class="copybtn" data-copy="cd &quot;$(mktemp -d)&quot; &amp;&amp; npm i @rederive/colors" aria-label="Copy command">copy</button></div>
-<div class="cline"><span><span class="prompt">$ rdv check node_modules/@rederive/colors --lang js</span></span><button class="copybtn" data-copy="rdv check node_modules/@rederive/colors --lang js" aria-label="Copy command">copy</button></div>
-<span class="dim">#   --lang js checks just the JavaScript version; drop it to check TypeScript and Rust too (needs typescript + cargo)</span>
-<span class="dim">#   then change one character in node_modules/@rederive/colors/src/strip.mjs and run the check again</span>
-<span class="gap"></span>
-<span class="dim"># 3 · a per-project scaffold for the package workflow — preview the plan first, then apply it</span>
-<div class="cline"><span><span class="prompt">$ rdv init . --dry-run</span></span><button class="copybtn" data-copy="rdv init . --dry-run" aria-label="Copy command">copy</button></div>
-<div class="cline"><span><span class="prompt">$ rdv init . --yes</span></span><button class="copybtn" data-copy="rdv init . --yes" aria-label="Copy command">copy</button></div>
-<span class="dim">#   TypeScript needs typescript + @types/node in the project; Rust needs cargo. rdv check stops with an install hint if one is missing</span>
-<span class="gap"></span>
-<span class="dim"># and in CI, the checker alone re-runs every check — same answer every time, offline, no AI</span>
-<div class="cline"><span><span class="prompt">$ rdv check vendor/decode-uri-component</span> <span class="dim">&amp;&amp; deploy</span></span><button class="copybtn" data-copy="rdv check vendor/decode-uri-component" aria-label="Copy command">copy</button></div>
-  </div>
-  <p class="note">In Claude Code, the plugin's <code>sir-verify</code>, <code>preflight</code> and <code>greenfield-quorum</code> skills drive this from a plain request. <a href="#plugin">The plugin ↑</a></p>
-</section>
-
-<!-- TESTED ON OUR OWN CODE -->
-<section class="section-alt" id="tested">
-<div class="section">
-  <h2>Tested on our own code</h2>
-  <p class="section-sub">Before asking you to trust it, we ran rederive on our own code: rederive itself, its verifier, and a production app.</p>
-
-  <h3 class="subhead" id="held">rederive, held by rederive <span style="font-weight:400;color:#808088;font-size:0.75em">(counts from 2026-11-25)</span></h3>
-  <p class="section-sub">rederive’s own decision logic is being moved into held functions, one at a time, by the method on this page.</p>
-  <div class="grid three">
-    <div class="card">
-      <h4>683 functions held</h4>
-      <p>683 of rederive’s own functions are held to their recorded answers; 679 of them stand as declared working by a person.</p>
-    </div>
-    <div class="card">
-      <h4>56% of its decisions</h4>
-      <p>5,894 of the 10,585 decisions in rederive’s own source are inside a held function. <code>rdv glue</code> reports the share for any project, and where the rest are.</p>
-    </div>
-    <div class="card">
-      <h4>193 findings</h4>
-      <p>Logged from using rederive on itself, each with what was found and how it was closed.</p>
-    </div>
-  </div>
-  <p class="note">Writing a contract for one function forces its behavior to be stated line by line. More than once that has exposed hand-written copies of the same logic that had quietly come to disagree, with no test failing: three copies of rederive’s own value codec gave different results for the same stored value, and they are now one. These functions stand as accepted, not verified: they were written here, so there is no earlier implementation to judge them against.</p>
-
-  <div class="stats-bar in-section">
-    <div class="stat"><span class="num">42/42</span><span class="label">Verifier parts pass</span><span class="sub">JavaScript and TypeScript for all 42, Rust for 38</span></div>
-    <div class="stat"><span class="num">67,976</span><span class="label">Cross-language comparisons</span><span class="sub">zero disagreements</span></div>
-    <div class="stat"><span class="num">114/114</span><span class="label">App builds passed</span><span class="sub">38 parts, each built three times</span></div>
-    <div class="stat"><span class="num">463</span><span class="label">Tests held back</span><span class="sub">from every builder of the app</span></div>
-  </div>
-
-  <h3 class="subhead" id="selfhost">Our own verifier, rebuilt with rederive</h3>
-  <p class="section-sub">A verification tool should survive being verified, so we rebuilt the part that decides whether <em>your</em> code passes.</p>
-  <div class="grid three">
-    <div class="card">
-      <h4>42 of 42 parts pass</h4>
-      <p>JavaScript and TypeScript for all 42, Rust for 38 — each rebuilt from its spec and checked against tests the builders never saw.</p>
-    </div>
-    <div class="card">
-      <h4>Three languages, one answer</h4>
-      <p>The JavaScript, TypeScript and Rust versions were run on the same inputs and compared: <strong>67,976</strong> cross-language comparisons, zero disagreements.</p>
-    </div>
-    <div class="card">
-      <h4>It found its own weak spots</h4>
-      <p>162 issues found in our own verifier this way; 25 high severity — all fixed in 0.5 with regression tests; 136 fixed in total, the rest tracked in the open.</p>
-    </div>
-  </div>
-
-  <h3 class="subhead" id="build">Our own production email categorizer, built at Apilify</h3>
-  <p class="section-sub">A real application we run, built part by part with rederive.</p>
-  <div class="grid three">
-    <div class="card">
-      <h4>38 parts, 114 builds, all passed</h4>
-      <p>Each part was built three times, blind. All 114 builds passed.</p>
-    </div>
-    <div class="card">
-      <h4>463 tests held back</h4>
-      <p>None of them was shown to any builder. The whole app is re-checked automatically on every change — offline, with no AI in the check.</p>
-    </div>
-    <div class="card">
-      <h4>One optional npm package</h4>
-      <p>Inside the app's own logic there is exactly one optional npm package: <code>zod</code>. The libraries the platform requires stay at the edges.</p>
-    </div>
-  </div>
-</div>
-</section>
-
-<!-- COMPLIANCE -->
-<section class="section" id="compliance">
-  <h2>EU Cyber Resilience Act: evidence for your open-source components</h2>
-  <p class="section-sub">The CRA's reporting obligations apply from September 2026; its main obligations apply from December 2027. Its due-diligence question is old-fashioned: do you know what's in your product, and can you show your work? rederive supports that due diligence. It doesn't make a product compliant on its own.</p>
-  <div class="invention-grid">
-    <div class="invention-card">
-      <div class="inv-num">EU CRA · component due diligence</div>
-      <h4>A dependency tree you can answer for</h4>
-      <p>Fewer third-party components means a shorter inventory to defend. Each part you vendor with rederive carries its spec, its held-back tests and file fingerprints, so you can show what it does — not only where it came from. It complements your software bill of materials (SBOM); it doesn't replace it.</p>
-    </div>
-    <div class="invention-card">
-      <div class="inv-num">PCI DSS 4.0 · requirement 6.3.2</div>
-      <h4>An inventory of the components in your custom software</h4>
-      <p>PCI DSS 4.0 asks you to maintain an inventory of bespoke and custom software and the third-party components in it. Replacing components with small parts you own, each with checks anyone can re-run, makes that inventory shorter and easier to stand behind.</p>
-    </div>
-    <div class="invention-card">
-      <div class="inv-num">NIST SSDF · SOC 2 · auditors</div>
-      <h4>Verification an auditor can re-run</h4>
-      <p><code>rdv check</code> is offline, free and gives the same answer every time. Your evidence isn't a document saying a check happened once — it's a command the auditor can run again. Packaged evidence for teams is part of the hosted services we are designing with partners (none is running yet): <a href="https://calendly.com/lane-apilify/30min">book a call</a> if you're shipping into the EU and want to talk it through.</p>
+    <div class="cards">
+      <a class="card" href="/migrate.html#port"><h4>The same function in another language</h4><p>Rust or Python, written fresh from the rules instead of translated line by line, and checked against the same answers.</p><span class="go">rdv port →</span></a>
+      <a class="card" href="/tools.html#build"><h4>New logic from written rules</h4><p>Separate builders write it from the rules, testers hunt for cases where they disagree, and a person signs off at the end.</p><span class="go">rdv build →</span></a>
+      <a class="card" href="/packages.html"><h4>Packages you can verify</h4><p>Where rederive began: check what an npm package actually does, instead of trusting whoever published it.</p><span class="go">rdv check →</span></a>
+      <a class="card" href="/tools.html#replay"><h4>An outside check the agent can’t see</h4><p>A check that runs on your own server, so Claude can’t see the test cases and can’t game them.</p><span class="go">rdv replay →</span></a>
+      <a class="card" href="/tools.html#review"><h4>Pull requests and editors</h4><p>Plain-English reviews on pull requests, and editor support for VS Code and friends.</p><span class="go">sir-review · vscode-sir →</span></a>
+      <a class="card" href="/spec.html"><h4>The contract format</h4><p>The rules for every function live in a simple text format, SIR. Start with a few lines; grow it when it matters.</p><span class="go">SIR v0.7 →</span></a>
     </div>
   </div>
 </section>
 
 <!-- FAQ -->
-<section class="section-alt" id="faq">
-<div class="section">
-  <h2>Questions</h2>
-  <div class="faq">
-    <details>
-      <summary>Does a lock mean my code is right?</summary>
-      <p>No. A lock means the function still gives the answers it gave when they were recorded, bugs included, and the receipt says so in those words. A function is verified only when it was judged on answers from outside the model, such as the original code in a migration.</p>
-    </details>
-    <details>
-      <summary>Does it touch my real database or API?</summary>
-      <p>No. The outside is stood in for, so your code is not changed and the real database or service is never touched. With <code>--schema</code>, the SQL runs on a scratch PostgreSQL you point it at, and every run is rolled back.</p>
-    </details>
-    <details>
-      <summary>Does it work on Windows?</summary>
-      <p>The first-use steps and the real-database steps pass on a clean Windows machine (install, lock, a stopped change, TypeScript, async, the stood-in database and API, a real PostgreSQL). A Claude Code session has not been tried there. Linux and macOS are run more widely. Node 22.15 or later.</p>
-    </details>
-    <details>
-      <summary>Can it replace an abandoned or unmaintained npm package?</summary>
-      <p>Often, yes — if it&#x27;s small and self-contained, like a string, date, URL or parsing helper. The replacement lives in your repo, so you don&#x27;t need anyone upstream to publish a fix. If rederive can&#x27;t verify a package, it says so and leaves it in place.</p>
-    </details>
-    <details>
-      <summary>Aren&#x27;t published tests leaked to the next model?</summary>
-      <p>The tests are held back only while the AI builds the code. After that, their job is to let anyone re-check the result, so they ship with the package. A leaked test can&#x27;t make wrong code pass, because the expected answers come from running the original package, not from the code being checked.</p>
-    </details>
-    <details>
-      <summary>How is this different from Socket or Snyk?</summary>
-      <p>Scanners like Socket and Snyk flag risky packages. rederive removes a package by replacing it with verified code you own. They answer different questions, so use both.</p>
-    </details>
-    <details>
-      <summary>What does it cost?</summary>
-      <p>The tools are free and open source. Building a replacement uses your own AI model usage, on your machine. Checking is free and offline, with no AI involved.</p>
-    </details>
-    <details>
-      <summary>What about licenses?</summary>
-      <p>Every replacement keeps the original package&#x27;s license notice and records where it came from.</p>
-    </details>
-    <details>
-      <summary>Does it work with Cursor or other agents?</summary>
-      <p>The <code>rdv</code> command line and the setup prompt at <a href="/prompt.md">rederive.ai/prompt.md</a> work with any agent that can run shell commands. The part that works without being asked, the standing instruction and the stop after an edit, is the Claude Code plugin.</p>
-    </details>
-  </div>
-</div>
-</section>
-
-<!-- OPEN SOURCE & PRICING -->
-<section class="section" id="opencore">
-  <h2>Open source. Hosted team services in preview.</h2>
-  <p class="section-sub">Everything on this page is open source under Apache-2.0. Hosted services for teams are being designed with partners and are not available yet — if you'd like to shape them, book a call.</p>
-  <div class="tiers">
-    <div class="tier open">
-      <div class="ttag">Free &amp; open · Apache-2.0</div>
-      <h4>The open-source tools</h4>
-      <div class="tsub">Everything you need to check, replace or build verified code.</div>
-      <ul>
-        <li>The <code>rdv</code> command line — <code>setup</code>, <code>lock</code>, <code>relock</code>, <code>show</code>, <code>check</code>, <code>audit</code> and the rest (<a href="https://www.npmjs.com/package/rederive">npm</a>)</li>
-        <li>The Claude Code plugin <code>rederive@rederive</code>, installed by <code>rdv setup</code> — <code>lock</code>, <code>split</code>, <code>sir-verify</code>, <code>greenfield-quorum</code> and <code>preflight</code> (<a href="https://github.com/rederive/rederive">GitHub</a>)</li>
-        <li>The optional <code>sir-factory</code> build tool for packages (<a href="https://github.com/rederive/sir-factory">GitHub</a>)</li>
-        <li>The SIR specification and package format</li>
-        <li>The <code>@rederive/*</code> catalog — 218 verified in the repository, 3 published so far</li>
-      </ul>
+<section class="band" id="faq">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">Questions</p>
+      <h2>The honest answers.</h2>
     </div>
-    <div class="tier cloud">
-      <div class="ttag">Hosted team services · design-partner preview</div>
-      <h4>Running it across an organization</h4>
-      <div class="tsub">What we're building with design partners. No dates promised.</div>
-      <ul>
-        <li>Managed rebuilds — no build fleet to run, no AI usage of your own to spend</li>
-        <li>Private catalogs for your internal code</li>
-        <li>Continuous checks and alerts when behavior changes</li>
-        <li>Governance — SSO, roles, policy, audit logs</li>
-        <li>Packaged evidence for EU CRA, NIST SSDF and SOC 2 reviews</li>
-      </ul>
-      <p style="margin-top:1em"><a href="https://calendly.com/lane-apilify/30min" class="btn-secondary" style="display:inline-block;padding:0.55em 1.2em;border-radius:6px">Book a call →</a></p>
+    <div class="faq">
+      <details><summary>What is rederive?</summary><div><p>rederive is a free, open-source command line (<code>rdv</code>) and Claude Code plugin that keeps AI coding agents from silently breaking code that already works. It runs a working JavaScript or TypeScript function on real inputs, records its answers, and stops the agent when an edit changes one. It also migrates code to a new stack or language, verified against the original’s answers.</p></div></details>
+      <details><summary>How is this different from snapshot or approval tests?</summary><div><p>Same idea: save what the code does now and notice when it changes. The differences: you only give it example inputs, never expected results; it checks its own strength by breaking your function on purpose; the STOP reaches Claude during the session, not a test run later; a wanted change is saved with your reason; and it handles database and API code without touching the real thing.</p></div></details>
+      <details><summary>Do I have to slow down to use it?</summary><div><p>No. In vibe mode Claude builds at full speed, and each new piece of logic is quietly saved as a named draft with a few plain rules. Nothing stops for checks. Harden the pieces that matter later, when you choose.</p></div></details>
+      <details><summary>Does a lock mean my code is right?</summary><div><p>No, and it says so. A lock means the function still does what it did when it was saved, bugs included. It only says “verified” when the code was checked against something real, like the old system it replaces.</p></div></details>
+      <details><summary>What happens when I asked for the change?</summary><div><p>It’s saved, not blocked. You see exactly what changed, and the new results are saved with your reason. A change nobody asked for stays stopped until it’s put back.</p></div></details>
+      <details><summary>Do I have to write tests?</summary><div><p>No. You give it a few example inputs; it runs your code and saves what comes back. Then it breaks your function on purpose, a little at a time, to make sure those saved results would actually catch a mistake, and tells you if one slips by.</p></div></details>
+      <details><summary>Does it touch my real database or API?</summary><div><p>No. rederive plays the part of your database or API, so the real ones are never touched and your code isn’t changed. For database code you can point it at an empty scratch PostgreSQL, and everything it does there is rolled back.</p></div></details>
+      <details><summary>Which languages and coding agents does it work with?</summary><div><p>Locking and building: JavaScript and TypeScript. Porting to: Rust, built in, and Python through an installable driver. The part that works without being asked is the Claude Code plugin. The <code>rdv</code> command line and <a href="/prompt.md">rederive.ai/prompt.md</a> work with any agent that can run shell commands.</p></div></details>
+      <details><summary>Does it run on Windows?</summary><div><p>It runs on Linux, macOS and Windows with Node 22.15 or later. A Claude Code session has not yet been tried on Windows.</p></div></details>
+      <details><summary>What does it cost, and where does my code go?</summary><div><p>rederive is free and open source under Apache-2.0. Locks and checks run on your machine. Building from written rules uses your own Claude Code. The optional outside check runs on a service you deploy yourself; there is no hosted rederive service.</p></div></details>
     </div>
-  </div>
-  <div class="promise-cta">
-    <h4>We wrote down what we'll never do.</h4>
-    <p>We will never paywall the ability to verify or re-derive a public package, never cripple the open-source tools to force an upgrade, and never retroactively relicense what we've released.</p>
-    <a href="promise.html" class="btn-secondary" style="display:inline-block;padding:0.55em 1.2em;border-radius:6px">Read the rederive Promise →</a>
   </div>
 </section>
 
-<!-- ABOUT -->
-<section class="section-alt" id="about">
-<div class="section">
-  <h2>About</h2>
-  <p style="max-width:680px;margin-bottom:0.5em;color:#e8e8e8">rederive is built by Apilify Inc. It grew out of Semcom, Apilify's verified-compilation research. <strong style="color:#fafafa">Lane Thompson</strong> is the inventor and Apilify's CEO. The idea is simple and a little uncomfortable: most tooling treats the author's code as the source of truth. rederive treats behavior anyone can re-check as the source of truth, and rebuilds the code to match.</p>
-  <p><a href="https://www.linkedin.com/in/lanestp">LinkedIn</a> &middot; <a href="mailto:lane@apilify.com">lane@apilify.com</a> &middot; <a href="https://calendly.com/lane-apilify/30min">Book a call</a></p>
-</div>
+<!-- OPEN SOURCE -->
+<section id="open">
+  <div class="wrap split even">
+    <div>
+      <p class="eyebrow">Open source</p>
+      <h2>Free, and written down that it stays that way.</h2>
+    </div>
+    <div class="stack">
+      <p class="sub">The command line, the Claude Code plugin, the SIR format and the public catalog are Apache-2.0. What will never be charged for, and what we will never do to the people who use it, is written down and binding: never paywall verifying or rebuilding a public package, never cripple the open tools to force an upgrade, never relicense what has been released.</p>
+      <div class="ctas"><a class="btn ghost" href="/promise.html">Read the rederive Promise →</a><a class="btn ghost" href="https://github.com/rederive/rederive">Source on GitHub →</a></div>
+    </div>
+  </div>
 </section>
 
 </main>
 
-
-<footer>
-  <div class="footer-inner">
-    <span class="footer-brand">rederive &middot; by Apilify Inc.</span>
-    <div class="footer-links">
-      <a href="#get-started">Get started</a>
-      <a href="#opencore">Pricing</a>
-      <a href="promise.html">The Promise</a>
-      <a href="tools.html">Tools</a>
-      <a href="spec.html">SIR Spec</a>
-      <a href="blog.html">Blog</a>
-      <a href="https://github.com/rederive">GitHub</a>
-      <a href="mailto:lane@apilify.com">Contact</a>
+<footer class="ftr">
+  <div class="wrap">
+    <div>
+      <a class="brand" href="/"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>rederive</a>
+      <p class="tagline">Keep what works working. Built by Apilify Inc.; Lane Thompson, founder.</p>
     </div>
-    <span>&copy; 2026 Apilify Inc. &middot; Open source (Apache-2.0)</span>
+    <div><h5>Use it</h5><a href="/#start">Get started</a><a href="/tools.html">Commands</a><a href="/migrate.html">Migrations</a><a href="/packages.html">Packages</a><a href="/prompt.md">prompt.md</a></div>
+    <div><h5>Open source</h5><a href="https://github.com/rederive/rederive">GitHub</a><a href="https://www.npmjs.com/package/rederive">npm</a><a href="/spec.html">SIR spec</a><a href="/promise.html">The Promise</a></div>
+    <div><h5>Talk</h5><a href="/blog.html">Blog</a><a href="mailto:lane@rederive.ai">lane@rederive.ai</a><a href="https://www.linkedin.com/in/lanestp">LinkedIn</a><a href="/llms.txt">llms.txt</a></div>
+    <p class="legal">© 2026 Apilify Inc. · Apache-2.0 · rederive shows which answers changed and whether independent builds agree. It does not prove code correct.</p>
   </div>
 </footer>
-
-<script>
-document.addEventListener('click', function (e) {
-  var t = e.target.closest('.nav-toggle');
-  if (t) {
-    var nav = t.closest('.topnav');
-    var open = nav.classList.toggle('open');
-    t.setAttribute('aria-expanded', open ? 'true' : 'false');
-    return;
-  }
-  if (e.target.closest('.navlinks a')) {
-    var nav2 = document.querySelector('.topnav.open');
-    if (nav2) { nav2.classList.remove('open'); nav2.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }
-  }
-  var b = e.target.closest('.copybtn'); if (!b) return;
-  if (!b.hasAttribute('data-label')) b.setAttribute('data-label', b.textContent);
-  var label = b.getAttribute('data-label');
-  function done(text, ok) {
-    b.textContent = text; if (ok) b.classList.add('copied');
-    setTimeout(function () { b.textContent = label; b.classList.remove('copied'); }, 1400);
-  }
-  if (!navigator.clipboard || !navigator.clipboard.writeText) { done('copy failed', false); return; }
-  navigator.clipboard.writeText(b.getAttribute('data-copy')).then(function () {
-    done('✓ copied', true);
-  }).catch(function () { done('copy failed', false); });
-});
-</script>
+<script src="/assets/site.js" defer></script>
 </body>
 </html>

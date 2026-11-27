@@ -8,169 +8,98 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>SIR Specification v0.5 — rederive</title>
-<meta name="description" content="The Semantic Intermediate Representation (SIR): the contract format inside every rederive package. Schema v0.5 — one language-neutral primary plus a language file per target (JavaScript, TypeScript, Rust), graded against one canonically encoded held-out oracle and cross-verified across languages; plus fidelity variants, effect seams, the verified-scope envelope, carried data and the concurrency layer.">
+<title>SIR Specification v0.7 — rederive</title>
+<meta name="description" content="SIR v0.7, the contract format behind rederive: a language-neutral primary, a file per language, named types, exact records and shared tables.">
 <link rel="canonical" href="https://rederive.ai/spec.html">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://rederive.ai/spec.html">
 <meta property="og:site_name" content="rederive">
 <meta property="og:title" content="SIR Specification v0.5 — rederive">
-<meta property="og:description" content="The contract format inside every rederive package: a kind-discriminated tree whose ground truth is a held-out, execution-derived oracle.">
+<meta property="og:description" content="SIR v0.7, the contract format behind rederive: every held function has one, and a package ships one instead of trusted bytes.">
 <meta property="og:image" content="https://rederive.ai/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="SIR Specification v0.5 — rederive">
-<meta name="twitter:description" content="The contract format inside every rederive package: a kind-discriminated tree anchored to a held-out, execution-derived oracle.">
+<meta name="twitter:description" content="SIR v0.7, the contract format behind rederive: every held function has one, and a package ships one instead of trusted bytes.">
 <meta name="twitter:image" content="https://rederive.ai/og.png">
 
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/assets/site.css">
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#e0e0e0;line-height:1.7;background:#0a0c12}
-a{color:#d4956a;text-decoration:none}
-a:hover{text-decoration:underline;color:#ecc4aa}
-code{background:#1a1d28;padding:2px 6px;border-radius:3px;font-size:0.88em;color:#e8e8e8;font-family:'SF Mono',ui-monospace,'Cascadia Code',monospace}
+.article section{padding:0}
+.article>section:first-child>h2:first-child{margin-top:0}
+.article section>*+*{margin-top:18px}
+.article .lead{font-size:18.5px;color:var(--ink)}
+.article .note>p{margin:0}
+.note .ct,.note .nt{font:500 12px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--copper-3);margin-bottom:8px}
+.note .ct+p{margin-top:0}
+.sig{border-top:1px solid var(--line);padding-top:22px;margin-top:40px;color:var(--muted);font-size:15px}
+.sig p+p{margin-top:8px}
+.article ul.plain{list-style:none;padding-left:0}
+.article ul.plain>li{position:relative;padding-left:1.6em}
+.article ul.plain .mk{position:absolute;left:0;color:var(--dim)}
+.article ul.plain .mk.n{color:var(--copper-3);font-weight:600}
 
-/* ---- Nav ---- */
-.topnav-wrap{background:#0a0c12;border-bottom:1px solid #282c38;position:sticky;top:0;z-index:50}
-.topnav{max-width:1180px;margin:0 auto;padding:0.9em 24px;display:flex;align-items:center;gap:2em;font-size:0.92em}
-.topnav .logo{font-weight:700;color:#fafafa;font-size:1.15em;display:flex;align-items:center;gap:0.5em;letter-spacing:-0.02em}
-.topnav .logo-mark{display:inline-flex;flex-direction:column;gap:2px;width:18px}
-.topnav .logo-mark span{display:block;height:3px;border-radius:1px;background:#c27c4e}
-.topnav .logo-mark span:nth-child(2){margin-left:4px;background:#d4956a}
-.topnav .logo-mark span:nth-child(3){margin-left:8px;background:#ecc4aa}
-.topnav a.nl{color:#b0b0b0;transition:color 0.15s}
-.topnav a.nl:hover{color:#fafafa;text-decoration:none}
-.topnav a.nl.active{color:#d4956a}
-.topnav .by{color:#6a6f7e;font-size:0.85em;font-weight:400}
-.topnav .cta-nav{margin-left:auto;background:#a86539;color:#fff;padding:0.4em 1.1em;border-radius:5px;font-size:0.88em;font-weight:600;transition:background 0.15s}
-.topnav .cta-nav:hover{background:#8b522e;color:#fff;text-decoration:none}
-
-/* ---- Doc layout ---- */
-.doc-hero{background:#0a0c12;padding:3em 24px 2em;position:relative;overflow:hidden;border-bottom:1px solid #282c38}
-.doc-hero::before{content:'';position:absolute;top:-120px;left:50%;transform:translateX(-50%);width:760px;height:440px;background:radial-gradient(ellipse at center,rgba(194,124,78,0.10) 0%,transparent 70%);pointer-events:none}
-.doc-hero-inner{max-width:1180px;margin:0 auto;position:relative}
-.doc-hero .eyebrow{font-size:0.8em;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#d4956a;margin-bottom:0.5em}
-.doc-hero h1{font-size:2.3em;color:#fafafa;line-height:1.12;font-weight:800;letter-spacing:-0.025em;margin-bottom:0.3em}
-.doc-hero h1 span{color:#d4956a}
-.doc-hero p{font-size:1.08em;color:#b0b0b0;max-width:680px}
-.vbadge{display:inline-flex;gap:0.5em;align-items:center;background:#0f2417;color:#28c840;padding:0.3em 0.9em;border-radius:999px;font-size:0.78em;font-weight:700;letter-spacing:0.04em;margin-top:1em;font-family:'SF Mono',ui-monospace,monospace}
-.vbadge .dot{width:7px;height:7px;border-radius:50%;background:#28c840}
-
-.doc-wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:230px 1fr;gap:3em;padding:2.5em 24px 4em}
-
-/* ---- TOC ---- */
-.toc{position:sticky;top:80px;align-self:start;font-size:0.86em;border-left:1px solid #282c38;padding-left:1.2em;max-height:calc(100vh - 110px);overflow-y:auto}
-.toc .toc-title{font-size:0.72em;text-transform:uppercase;letter-spacing:0.1em;color:#6a6f7e;font-weight:700;margin-bottom:0.8em}
-.toc a{display:block;color:#b0b0b0;padding:0.28em 0;transition:color 0.12s;border-left:2px solid transparent;margin-left:-1.2em;padding-left:1.2em}
-.toc a:hover{color:#fafafa;text-decoration:none}
-.toc a.sub{padding-left:2em;font-size:0.95em;color:#808088}
-
-/* ---- Content ---- */
-.doc-content{min-width:0;max-width:780px}
-.doc-content section{margin-bottom:2.8em;scroll-margin-top:80px}
-.doc-content h2{font-size:1.5em;color:#fafafa;font-weight:800;letter-spacing:-0.02em;margin-bottom:0.5em;padding-bottom:0.3em;border-bottom:1px solid #282c38}
-.doc-content h3{font-size:1.08em;color:#ecc4aa;font-weight:700;margin:1.6em 0 0.4em}
-.doc-content p{margin-bottom:0.9em;color:#e0e0e0}
-.doc-content ul{margin:0 0 1em 1.3em;color:#e0e0e0}
-.doc-content li{margin-bottom:0.4em}
-.doc-content strong{color:#fafafa}
-.doc-content em{color:#ecc4aa;font-style:normal}
-.lead{font-size:1.08em;color:#e8e8e8}
-
-/* ---- SIR code block ---- */
-.sir{background:#080a10;border:1px solid #282c38;border-radius:8px;padding:1.1em 1.3em;margin:1em 0;font-family:'SF Mono',ui-monospace,'Cascadia Code',monospace;font-size:0.82em;line-height:1.65;overflow-x:auto;color:#cfcfd6}
-.sir .lbl{display:block;font-size:0.85em;color:#6a6f7e;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.7em;padding-bottom:0.5em;border-bottom:1px solid #1a1d28}
-.sir .k{color:#d4956a;font-weight:600}        /* keyword / leading token */
-.sir .t{color:#ecc4aa}                          /* type / boundary descriptor */
-.sir .c{color:#5d6273;font-style:italic}        /* comment */
-.sir .v{color:#28c840}                           /* verified marker */
-.sir .ph{color:#808088}                          /* placeholder <...> */
-pre.sir{white-space:pre}
-
-/* ---- reference tables ---- */
-.rtable{width:100%;border-collapse:collapse;margin:1em 0;font-size:0.88em}
-.rtable th{text-align:left;padding:0.55em 0.8em;background:#10131c;color:#ecc4aa;font-weight:700;border-bottom:1px solid #282c38;font-size:0.92em}
-.rtable td{padding:0.55em 0.8em;border-bottom:1px solid #1a1d28;color:#e0e0e0;vertical-align:top}
-.rtable td:first-child{font-family:'SF Mono',ui-monospace,monospace;color:#d4956a;white-space:nowrap}
-.rtable tr:last-child td{border-bottom:none}
-
-/* ---- callout ---- */
-.note{background:#161924;border-left:4px solid #d4956a;border-radius:0 8px 8px 0;padding:1em 1.3em;margin:1.2em 0;font-size:0.92em}
-.note .nt{font-weight:700;color:#ecc4aa;text-transform:uppercase;letter-spacing:0.04em;font-size:0.8em;margin-bottom:0.3em}
-.note.firewall{border-left-color:#28c840}
-.note.firewall .nt{color:#28c840}
-
-.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:0.78em;font-weight:700;font-family:'SF Mono',ui-monospace,monospace}
-.pill.eff{background:#2a1410;color:#ff9d7a}
-.pill.fun{background:#0f2417;color:#28c840}
-.pill.sus{background:#231d10;color:#febc2e}
-
-footer{background:#080a10;color:#b0b0b0;padding:2.5em 24px;font-size:0.85em;border-top:1px solid #282c38}
-.footer-inner{max-width:1180px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1em}
-.footer-brand{display:flex;align-items:center;gap:0.5em;color:#b0b0b0;font-weight:600}
-.footer-links{display:flex;gap:1.5em}
-.footer-links a{color:#b0b0b0;transition:color 0.15s}.footer-links a:hover{color:#fafafa;text-decoration:none}
-
-@media(max-width:900px){
-  .doc-wrap{grid-template-columns:1fr;gap:1.5em}
-  .toc{display:none}
-  .doc-content{max-width:100%}
-  .topnav{flex-wrap:wrap;gap:1em}
-}
-.skip-link{position:absolute;left:-9999px}.skip-link:focus{position:fixed;left:8px;top:8px;padding:8px 12px;background:#fff;color:#000;z-index:9999;border-radius:4px}
-
-/* responsive nav (ported from index) */
-.topnav{flex-wrap:wrap}
-.topnav .navlinks{display:flex;align-items:center;gap:inherit;flex-wrap:wrap;min-width:0}
-.nav-toggle{display:none;background:none;border:1px solid #3a3f4e;border-radius:6px;color:#e8e8e8;padding:0.3em 0.55em;cursor:pointer;font-size:1.05em;line-height:1}
-.nav-toggle:hover,.nav-toggle:focus-visible{border-color:#c27c4e;color:#fff}
-@media(max-width:1040px){.topnav .by{display:none}.topnav .navlinks{order:3;flex-basis:100%;padding-top:0.1em}}
-@media(max-width:720px){.topnav .navlinks{display:none}.topnav.open .navlinks{display:flex;order:5;flex-basis:100%;flex-direction:column;align-items:flex-start;gap:0.95em;padding:0.9em 0 0.4em}.nav-toggle{display:inline-flex}}
+.doc-head h1 span{color:var(--copper-3)}
+.article pre.sir{white-space:pre}
+.sir .lbl{display:block;font:500 11.5px var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.sir .k{color:var(--copper-3);font-weight:600}
+.sir .t{color:var(--ink)}
+.sir .c{color:var(--faint);font-style:italic}
+.sir .v{color:var(--ok)}
+.sir .ph{color:var(--dim)}
+:not(pre)>.ph{color:var(--dim)}
+.article .rtable{font-size:14.5px}
+.rtable th{font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--dim);border-bottom-color:var(--line-2)}
+.rtable td{color:var(--text)}
+.rtable td:first-child{font-family:var(--mono);font-size:13.5px;color:var(--copper-3);white-space:nowrap}
+.pill{display:inline-block;padding:1px 8px;border:1px solid var(--line-2);border-radius:999px;background:var(--panel-2);font:600 .78em var(--mono);line-height:1.6}
+.pill.eff{color:var(--stop)}.pill.fun{color:var(--ok)}.pill.sus{color:var(--copper-3)}
+.article h2 .nn{font-weight:400;color:var(--dim);font-size:.62em}
 </style>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"TechArticle","headline":"SIR — the Semantic Intermediate Representation (v0.5)","description":"The contract format inside every rederive package: a kind-discriminated tree anchored to a held-out, execution-derived oracle.","url":"https://rederive.ai/spec.html","inLanguage":"en","version":"0.5","datePublished":"2026-06-22","dateModified":"2026-10-28","author":{"@type":"Person","name":"Lane Thompson"},"publisher":{"@type":"Organization","name":"rederive","url":"https://rederive.ai/","logo":"https://rederive.ai/apple-touch-icon.png"},"isPartOf":{"@type":"WebSite","url":"https://rederive.ai/"}}
+{"@context":"https://schema.org","@type":"TechArticle","headline":"SIR — the Semantic Intermediate Representation (v0.7)","description":"SIR v0.7, the contract format behind rederive: every held function has one, and a package ships one instead of trusted bytes.","dateModified":"2026-11-27","url":"https://rederive.ai/spec.html","inLanguage":"en","version":"0.5","datePublished":"2026-06-22","dateModified":"2026-10-28","author":{"@type":"Person","name":"Lane Thompson"},"publisher":{"@type":"Organization","name":"rederive","url":"https://rederive.ai/","logo":"https://rederive.ai/apple-touch-icon.png"},"isPartOf":{"@type":"WebSite","url":"https://rederive.ai/"}}
 </script>
 </head>
 <body>
-<a class="skip-link" href="#main">Skip to content</a>
+<a class="skip" href="#main">Skip to content</a>
 
-<div class="topnav-wrap">
-<nav class="topnav">
-  <a href="/index.html" class="logo" style="text-decoration:none">
-    <span class="logo-mark"><span></span><span></span><span></span></span>
-    rederive
-  </a>
-  <div class="navlinks" id="navlinks">
-    <a class="nl" href="/index.html#get-started">Get started</a>
-    <a class="nl" href="/index.html#how">How it works</a>
-    <a class="nl" href="/index.html#compliance">Compliance</a>
-    <a class="nl" href="/tools.html">Tools</a>
-    <a class="nl active" href="/spec.html">SIR Spec</a>
-    <a class="nl" href="/blog.html">Blog</a>
-    <a class="nl" href="/promise.html">Promise</a>
-    <a class="nl" href="https://github.com/rederive">GitHub</a>
-  </div>
-  <a class="cta-nav" href="https://calendly.com/lane-apilify/30min">Book a call</a>
-  <button class="nav-toggle" aria-label="Menu" aria-expanded="false" aria-controls="navlinks">☰</button>
-</nav>
-</div>
-
-<header class="doc-hero">
-  <div class="doc-hero-inner">
-    <div class="eyebrow">Specification</div>
-    <h1>SIR — the <span>Semantic Intermediate Representation</span></h1>
-    <p>The contract format inside every rederive package. A unit's behavior is stated once, in a language-neutral primary, anchored to a held-out, execution-derived oracle; each target language gets a small language file of its own. The text is a skeleton; the oracle is the substrate.</p>
-    <div class="vbadge"><span class="dot"></span>SCHEMA v0.5 · revised 2026-10-28 · <a href="https://github.com/rederive/sir-spec" style="color:inherit">canonical repo</a></div>
+<header class="hdr">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="rederive home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>rederive</a>
+    <button class="menu" aria-expanded="false" aria-controls="nav">Menu</button>
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="/#how">How it works</a>
+      <a href="/#vibe">Vibe mode</a>
+      <a href="/migrate.html">Migrations</a>
+      <a href="/tools.html">Commands</a>
+      <a href="/packages.html">Packages</a>
+      <a href="/blog.html">Blog</a>
+      <a class="gh" href="https://github.com/rederive/rederive">GitHub</a>
+    </nav>
   </div>
 </header>
 
-<div class="doc-wrap">
+<main id="main">
 
-<!-- TOC -->
+<header class="doc-head">
+  <div class="wrap">
+    <p class="eyebrow">Specification</p>
+    <h1>SIR — the <span>Semantic Intermediate Representation</span></h1>
+    <p class="lede">The contract format behind rederive: every function it holds has one, and a rederive package ships one instead of trusted bytes. A unit's behavior is stated once, in a language-neutral primary, anchored to a held-out, execution-derived oracle; each target language gets a small language file of its own. The text is a skeleton; the oracle is the substrate.</p>
+    <div class="doc-meta"><span>SCHEMA v0.7 · read and written by rdv 0.7 · <a href="https://github.com/rederive/sir-spec" style="color:inherit">canonical repo</a></span></div>
+  </div>
+</header>
+
+<div class="doc">
+  <div class="wrap">
+<div class="doc-grid">
 <nav class="toc" aria-label="Table of contents">
-  <div class="toc-title">On this page</div>
+  <b>On this page</b>
+  <a href="#v07">What v0.7 adds</a>
   <a href="#what">1 · What SIR is</a>
   <a href="#invariants">2 · The four invariants</a>
   <a href="#header">3 · The unit header</a>
@@ -188,13 +117,39 @@ footer{background:#080a10;color:#b0b0b0;padding:2.5em 24px;font-size:0.85em;bord
   <a href="#modes">15 · The two modes</a>
   <a href="#lineage">16 · Lineage</a>
 </nav>
-
-<main class="doc-content" id="main">
+<article class="article">
+<div class="note" id="versions"><p><strong>SIR v0.7</strong> is the version rederive 0.7 reads and writes. It keeps the structure v0.5 introduced (a language-neutral primary, one file per target language, the canonical encoding) and adds <a href="#v07">named types, exact records and shared tables</a>. The history of every version is under <a href="#governance">Versioning</a>.</p></div>
+<section id="v07">
+  <h2>What v0.7 adds</h2>
+  <p>Three additions, each forced by contracts that kept writing the same shape out by hand and drifting apart.</p>
+  <h3>Named types, declared once</h3>
+  <p>A shape several contracts share is declared once, in <code>defs/&lt;name&gt;.def.sir</code>, with where it comes from, and a contract refers to it by name:</p>
+  <pre class="sir"><span class="lbl">defs/game.def.sir</span><span class="k">TYPE</span> Fighter = record[id: i64, x: i64, hp: i64, trail: f64, state: text,
+  queued: text | none, chain: list[text], walkDir: i64 | none]
+  <span class="k">CITED</span> document docs/DESIGN.md, section "A fighter"</pre>
+  <pre class="sir"><span class="lbl">a contract that uses it</span><span class="k">SIG</span> fighter_ages(f: Fighter, nextAttackPhase: text) -&gt; Fighter</pre>
+  <ul>
+    <li><strong>Every definition says where it comes from.</strong> <code>CITED</code> is one of spec, package, document, decision or assumption. An assumption is allowed and is listed, so it can be found and confirmed. A citation of a project file or an installed package carries a fingerprint (<code>AS-OF</code>), and when that source changes the definition is named until someone reads it again.</li>
+    <li><strong>Each unit carries the declaration.</strong> The <code>TYPE</code> line is stamped into the unit’s primary above its <code>SIG</code>, so the unit stays self-contained and its fingerprint covers the type.</li>
+    <li><strong>A change to a type is a large change, and shows as one.</strong> Every word that uses it stops until it is recorded again under the new definition.</li>
+    <li><strong>A named type is a real type in other languages.</strong> Ported to Rust, <code>Fighter</code> becomes one struct shared by every function that uses it.</li>
+  </ul>
+  <h3>Exact records</h3>
+  <p>A record is exact: every declared field is always there, and “no value” is written <code>none</code>. A record missing a declared field, or carrying one the type does not declare, is outside the type. A field that may or may not exist multiplies the shapes a record can take, and that is where edge cases come from.</p>
+  <h3>Shared tables</h3>
+  <p>A table several contracts stand on is declared once in the same way:</p>
+  <pre class="sir"><span class="lbl">defs/rates.def.sir</span><span class="k">TABLE</span> RATE by country
+  US -&gt; 500
+  CA -&gt; 900
+  OTHER -&gt; 1500
+  <span class="k">CITED</span> decision the owner 2026-11-16: the rate card</pre>
+  <p>A contract that uses it carries a <code>TABLE</code> of the same name, because a builder reads one file and must see the rows. Each copy is held to the declaration: a copy whose rows differ is contract debt naming the table and the word, and <code>rdv defs</code> fails while any copy is out of step.</p>
+</section>
 
 <!-- 1 -->
 <section id="what">
   <h2>1 · What SIR is</h2>
-  <p class="lead">SIR is the format a rederive package ships <em>instead of</em> trusted bytes. Where npm hands you a prebuilt implementation and a name to trust, a rederive package hands you a <strong>contract</strong>: a structural spec (the <code>.sir</code> file) plus a differential oracle (the <code>oracles/</code> vectors). You verify the shipped code against it, or re-derive the code from it.</p>
+  <p class="lead">SIR is the contract format behind rederive. Every function rederive holds, locked, drafted or built from rules, has a SIR contract, and a rederive package ships one <em>instead of</em> trusted bytes. Where npm hands you a prebuilt implementation and a name to trust, a rederive package hands you a <strong>contract</strong>: a structural spec (the <code>.sir</code> file) plus a differential oracle (the <code>oracles/</code> vectors). You verify the shipped code against it, or re-derive the code from it.</p>
   <p>A SIR artifact is <strong>one recursive tree of <code>KIND</code>-discriminated nodes</strong>. It describes a single unit of behavior — a function, a handler, a leaf — at the level of <em>what crosses its boundaries and what shape its control flow takes</em>, not at the level of source syntax. Two implementations in two languages with the same choreography have the same SIR body.</p>
   <p>Crucially, SIR is <strong>not</strong> a proof system and the prose in it is <strong>not</strong> load-bearing. The ground truth of a unit's behavior is its oracle — input→output (or input→trace) vectors whose expected values were produced by <em>executing the original</em>. The <code>.sir</code> text orients a human and a re-emitter; the oracle is what a build is graded against.</p>
 </section>
@@ -224,7 +179,7 @@ footer{background:#080a10;color:#b0b0b0;padding:2.5em 24px;font-size:0.85em;bord
 <section id="header">
   <h2>3 · The unit header</h2>
   <p>Every primary <code>.sir</code> file opens with a header of directives, one per line at column 0; an indented line continues the directive above it. Fields in <span class="ph">grey</span> are placeholders. This is the v0.5 <strong>strict register</strong>, the one the toolchain writes and the validator enforces.</p>
-  <pre class="sir"><span class="lbl">primary header (v0.5 strict register)</span><span class="k">UNIT</span>          <span class="ph">&lt;name&gt;</span>
+  <pre class="sir"><span class="lbl">primary header (strict register)</span><span class="k">UNIT</span>          <span class="ph">&lt;name&gt;</span>
 <span class="k">KIND</span>          FUNCTIONAL | STATE | EFFECT
 <span class="k">FIDELITY</span>      package | spec
 <span class="k">ANCHOR</span>        <span class="ph">&lt;what the contract is anchored to: package@version and function, or a spec&gt;</span>
@@ -460,7 +415,7 @@ oracles/<span class="ph">&lt;unit&gt;</span>.js.json    <span class="c">optional
     <li><strong>The hard parts are named in advance.</strong> Each <code>MECHANISM</code> line exists because an emitter in that language would otherwise get it wrong: <code>parseInt</code> rounds past 2<sup>53</sup>; <code>char::is_numeric</code> accepts non-ASCII digits.</li>
     <li><strong>The result.</strong> Built blind from these files alone: js 3/3, ts 4/4, Rust 3/3 independent emissions passed every frozen and held-out vector, and the three languages agreed on <strong>2000/2000</strong> differential inputs.</li>
   </ul>
-  <p class="note-inline" style="color:#808088;font-size:0.92em">The earlier worked example, <code>strip.sir</code> from <code>@rederive/colors</code>, is written in the v0.1 register (a <code>SIR</code> header and <code>#</code> comments). Bundles in that form remain valid and verifiable; new contracts are written as above.</p>
+  <p class="small">The earlier worked example, <code>strip.sir</code> from <code>@rederive/colors</code>, is written in the v0.1 register (a <code>SIR</code> header and <code>#</code> comments). Bundles in that form remain valid and verifiable; new contracts are written as above.</p>
 </section>
 
 <!-- 10 -->
@@ -513,7 +468,7 @@ oracles/<span class="ph">&lt;unit&gt;</span>.js.json    <span class="c">optional
 <section id="bundle">
   <h2>12 · The bundle &amp; the verification contract</h2>
   <p>A self-contained, shippable rederive unit is a bundle:</p>
-  <pre class="sir"><span class="lbl">bundle layout (v0.5)</span>bundle/
+  <pre class="sir"><span class="lbl">bundle layout</span>bundle/
   <span class="k">sir.manifest.json</span>                 <span class="c">specVersion, units, one variant per language, every hash</span>
   <span class="k">sir/</span><span class="ph">&lt;unit&gt;</span>.sir                    <span class="c">the primary</span>
   <span class="k">sir/</span><span class="ph">&lt;unit&gt;</span>.<span class="ph">&lt;lang&gt;</span>.sir             <span class="c">one language file per language</span>
@@ -574,7 +529,7 @@ oracles/<span class="ph">&lt;unit&gt;</span>.js.json    <span class="c">optional
   <p>SIR is developed as an <strong>open, royalty-free standard</strong>. The format and the <strong><code>rdv</code> reference checker</strong> are licensed <strong>Apache-2.0</strong> and free to implement — in any language, by anyone, with no fee, no license negotiation, and <strong>no patent assertion against conforming implementations</strong>. The format is not encumbered, and our commitment to keep it that way is written down and binding in <a href="promise.html">The rederive Promise</a>.</p>
 
   <h3>Versioning</h3>
-  <p>The normative schema lives at <a href="https://github.com/rederive/sir-spec"><strong>github.com/rederive/sir-spec</strong></a>, currently <strong>v0.5</strong> (2026-10-23, revised 2026-10-28). <strong>v0.5</strong> splits a unit into a language-neutral primary and one language file per target language, adds the <code>sir-canonical-v1</code> encoding and the js envelope extension, freezes the practiced directive vocabulary, and — in the 2026-10-28 revision — the rules for how a verifier calls and judges an artifact, learned by rederive re-deriving its own verifier (42/42 units — js and ts for all 42, rust for 38). The lineage: <strong>v0.1</strong> frozen 2026-06-10; <strong>v0.2</strong> (2026-06-26) — <code>KIND STATE</code>'s <code>{result, post}</code> observable, fidelity variants (package- vs spec-anchored), decision-table fidelity, and the <code>specVersion</code>'d bundle contract; <strong>v0.3</strong> (2026-07-01) — <code>ORACLE-CLASS</code>/<code>TRACE-SEAM</code> declarations, export-shape <code>SEAM</code>s (data-object &amp; chainable-constructor exports), the verified-scope <code>ENVELOPE</code>, and carried-data authority attestation; <strong>v0.4</strong> (2026-07-01) — the concurrency layer: validated <code>PAR</code> semantics, the scheduler control effect + virtual time, the resource-lifecycle oracle channel, and the token-coordinated <code>RING</code> shape. <em>(Renumbering note: the concurrency layer was previously described on this page as "v0.2/v0.3 of 2026-06-22" — the schema evolved on two parallel workstreams that were unified 2026-07-01; shipped bundles pin <code>specVersion</code> of the unified lineage, so nothing in the wild changes meaning.)</em> Each addition is forced by a named specimen (<code>lodash.pullat</code>, <code>aws4</code>, <code>p-map</code>, <code>q</code>, a two-account transfer, <code>request</code>'s redirect, <code>ringbuf.js</code>, the boxen terminal stack). Every decision still cites the specimen that forced it — nothing is resolved from taste alone. Changes are <strong>versioned</strong>, never silent; a conforming bundle records the version it targets.</p>
+  <p>The normative schema lives at <a href="https://github.com/rederive/sir-spec"><strong>github.com/rederive/sir-spec</strong></a>, currently <strong>v0.7</strong>, the version rederive 0.7 reads and writes: named types declared once with their source, exact records, and shared tables (see <a href="#v07">What v0.7 adds</a>). <strong>v0.5</strong> (2026-10-23, revised 2026-10-28) splits a unit into a language-neutral primary and one language file per target language, adds the <code>sir-canonical-v1</code> encoding and the js envelope extension, freezes the practiced directive vocabulary, and — in the 2026-10-28 revision — the rules for how a verifier calls and judges an artifact, learned by rederive re-deriving its own verifier (42/42 units — js and ts for all 42, rust for 38). The lineage: <strong>v0.1</strong> frozen 2026-06-10; <strong>v0.2</strong> (2026-06-26) — <code>KIND STATE</code>'s <code>{result, post}</code> observable, fidelity variants (package- vs spec-anchored), decision-table fidelity, and the <code>specVersion</code>'d bundle contract; <strong>v0.3</strong> (2026-07-01) — <code>ORACLE-CLASS</code>/<code>TRACE-SEAM</code> declarations, export-shape <code>SEAM</code>s (data-object &amp; chainable-constructor exports), the verified-scope <code>ENVELOPE</code>, and carried-data authority attestation; <strong>v0.4</strong> (2026-07-01) — the concurrency layer: validated <code>PAR</code> semantics, the scheduler control effect + virtual time, the resource-lifecycle oracle channel, and the token-coordinated <code>RING</code> shape. <em>(Renumbering note: the concurrency layer was previously described on this page as "v0.2/v0.3 of 2026-06-22" — the schema evolved on two parallel workstreams that were unified 2026-07-01; shipped bundles pin <code>specVersion</code> of the unified lineage, so nothing in the wild changes meaning.)</em> Each addition is forced by a named specimen (<code>lodash.pullat</code>, <code>aws4</code>, <code>p-map</code>, <code>q</code>, a two-account transfer, <code>request</code>'s redirect, <code>ringbuf.js</code>, the boxen terminal stack). Every decision still cites the specimen that forced it — nothing is resolved from taste alone. Changes are <strong>versioned</strong>, never silent; a conforming bundle records the version it targets.</p>
 
   <h3>Deferred (named, not frozen)</h3>
   <ul>
@@ -585,7 +540,7 @@ oracles/<span class="ph">&lt;unit&gt;</span>.js.json    <span class="c">optional
     <li>Cross-language oracle anchors (<code>ANCHOR ref(&lt;lang&gt;:…)</code>) are declared but not yet executed; carried data inside a language variant is supported by the factory, not yet by the checker.</li>
     <li>Grading the ts variant on the js envelope extension; language-file inheritance (<code>ts</code> from <code>js</code>).</li>
   </ul>
-  <p style="margin-top:1.5em;color:#808088;font-size:0.9em">SIR comes from <a href="https://semcom.ai">Semcom</a>'s verified-recompose method. All of it is open (Apache-2.0): the format, the <code>rdv</code> checker, and the loop that produces contracts — <code>sir-factory</code> and the Claude Code plugin. Anyone may build a competing implementation; it competes on quality, never on access.</p>
+  <p class="small">SIR comes from <a href="https://semcom.ai">Semcom</a>'s verified-recompose method. All of it is open (Apache-2.0): the format, the <code>rdv</code> checker, and the loop that produces contracts — the <code>rdv</code> command line and the Claude Code plugin. Anyone may build a competing implementation; it competes on quality, never on access.</p>
 </section>
 
 <!-- 13 -->
@@ -608,7 +563,7 @@ oracles/<span class="ph">&lt;unit&gt;</span>.js.json    <span class="c">optional
 
 <!-- 14 -->
 <section id="lineage">
-  <h2>16 · Lineage <span style="font-weight:400;color:#808088;font-size:.62em">(non-normative)</span></h2>
+  <h2>16 · Lineage <span class="nn">(non-normative)</span></h2>
   <p>SIR is assembled from well-understood pieces, not invented whole. Each construct is named here with its origin — both as intellectual honesty and because a <em>named, classical</em> construct is one an implementer and a verifier can actually reason about. The recurrence is no accident: the abstractions that are verifiable are the ones with small, explicit, well-defined semantics — exactly what the classics, born under tight constraints, were forced to produce.</p>
   <ul>
     <li><b>The kind-discriminated tree (§3–5)</b> — compiler intermediate representations and the AST; structured / stepwise refinement (Dijkstra; Wirth).</li>
@@ -622,29 +577,27 @@ oracles/<span class="ph">&lt;unit&gt;</span>.js.json    <span class="c">optional
     <li><b>The contract &amp; content hashes (§12, §14)</b> — <em>Design by Contract</em> (Meyer / Eiffel) and Hoare logic (1969); <em>content-addressed code</em> (Unison); reproducible builds (Nix — Dolstra).</li>
     <li><b>The runtime</b> — Forth (Moore) for the concatenative dictionary; Smalltalk (Kay; Goldberg &amp; Robson) for message passing and <code>doesNotUnderstand:</code>, the literal trigger for synthesis.</li>
   </ul>
-  <p style="color:#808088;font-size:.9em"><b>On the roadmap — <em>definition hardening</em>:</b> lift invariants and refinement into a small declarative property language on the contract (TLA+ / refinement-calculus style), so more verification — and more deterministic codegen — keys off the definition than off hand-written checks; and <em>abstract interpretation</em> (Cousot &amp; Cousot, 1977) as the soundness theory for when sampled coverage is sound.</p>
+  <p class="small"><b>On the roadmap — <em>definition hardening</em>:</b> lift invariants and refinement into a small declarative property language on the contract (TLA+ / refinement-calculus style), so more verification — and more deterministic codegen — keys off the definition than off hand-written checks; and <em>abstract interpretation</em> (Cousot &amp; Cousot, 1977) as the soundness theory for when sampled coverage is sound.</p>
 </section>
-
-</main>
+</article>
+</div>
+  </div>
 </div>
 
-<footer>
-  <div class="footer-inner">
-    <span class="footer-brand">rederive &middot; by Apilify Inc.</span>
-    <div class="footer-links">
-      <a href="index.html">Home</a>
-      <a href="tools.html">Tools</a>
-      <a href="spec.html">SIR Spec</a>
-      <a href="https://semcom.ai">Semcom</a>
-      <a href="mailto:lane@apilify.com">Contact</a>
+</main>
+
+<footer class="ftr">
+  <div class="wrap">
+    <div>
+      <a class="brand" href="/"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>rederive</a>
+      <p class="tagline">Keep what works working. Built by Apilify Inc.; Lane Thompson, founder.</p>
     </div>
-    <span>&copy; 2026 Apilify Inc. &middot; Open source (Apache-2.0)</span>
+    <div><h5>Use it</h5><a href="/#start">Get started</a><a href="/tools.html">Commands</a><a href="/migrate.html">Migrations</a><a href="/packages.html">Packages</a><a href="/prompt.md">prompt.md</a></div>
+    <div><h5>Open source</h5><a href="https://github.com/rederive/rederive">GitHub</a><a href="https://www.npmjs.com/package/rederive">npm</a><a href="/spec.html">SIR spec</a><a href="/promise.html">The Promise</a></div>
+    <div><h5>Talk</h5><a href="/blog.html">Blog</a><a href="mailto:lane@rederive.ai">lane@rederive.ai</a><a href="https://www.linkedin.com/in/lanestp">LinkedIn</a><a href="/llms.txt">llms.txt</a></div>
+    <p class="legal">© 2026 Apilify Inc. · Apache-2.0 · rederive shows which answers changed and whether independent builds agree. It does not prove code correct.</p>
   </div>
 </footer>
-
-<script>
-document.addEventListener('click',function(e){var t=e.target.closest('.nav-toggle');if(t){var n=t.closest('.topnav');var o=n.classList.toggle('open');t.setAttribute('aria-expanded',o?'true':'false');return}
-if(e.target.closest('.navlinks a')){var n2=document.querySelector('.topnav.open');if(n2){n2.classList.remove('open');n2.querySelector('.nav-toggle').setAttribute('aria-expanded','false')}}});
-</script>
+<script src="/assets/site.js" defer></script>
 </body>
 </html>

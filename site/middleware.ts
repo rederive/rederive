@@ -5,7 +5,7 @@
 // Agent-facing docs (/prompt.md, /llms.txt) PLUS content pages (homepage, blog index, blog posts, spec, promise)
 // so launch-week reads are visible, not just downstream actions. Classification (browser vs bot vs agent) and
 // country happen server-side in the counter; static assets don't match these specific patterns.
-export const config = { matcher: ['/', '/prompt.md', '/llms.txt', '/blog.html', '/blog/:path*', '/spec.html', '/promise.html'] };
+export const config = { matcher: ['/', '/prompt.md', '/llms.txt', '/blog.html', '/blog/:path*', '/spec.html', '/promise.html', '/tools.html', '/migrate.html', '/packages.html'] };
 
 // Edge runtime provides process.env; declared here so the type check passes
 // without pulling @types/node (this site deliberately has no dependencies).
