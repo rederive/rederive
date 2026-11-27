@@ -1,0 +1,20 @@
+UNIT rdv_row
+KIND FUNCTIONAL
+ANCHOR cli/words/doctor/rdvRow.mjs export rdvRow at git 16eaf1ac, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE DoctorRow = record[label: text, status: text, lock: text, live: text]
+TYPE RdvFacts = record[lockVersion: text, liveVersion: text, recorded: bool, lockCommit: text | none, liveCommit: text | none]
+SIG rdv_row(f: RdvFacts) -> DoctorRow
+ENVELOPE f is the rdv a project's lock recorded and the rdv that is running: their versions, their commits (none where there is none to report), and recorded, which is false when the lock was written before locks recorded a commit. Any texts.
+DEPENDS-ON doctorRow, rdvVersionShown, commitsAgree, rdvRowStatus
+DESCRIPTION rdv's own row in rdv doctor: the rdv the lock recorded against the rdv that is running.
+BEHAVIOR
+R1 doctorRow is called once with the text "rdv", the lockVersion of f and the liveVersion of f, in that order. The status it answers is BY-VERSION.
+R2 commitsAgree is called once with the lockCommit and the liveCommit of f, in that order. rdvRowStatus is called once with BY-VERSION, the recorded of f, and what commitsAgree answered; what it answers is the status of the answer.
+R3 rdvVersionShown is called with the lockVersion, the recorded and the lockCommit of f; what it answers is the lock of the answer. It is called again with the liveVersion of f, true, and the liveCommit of f; what it answers is the live of the answer.
+R4 The label of the answer is "rdv". The answer is a new record with exactly the four fields label, status, lock and live. This word decides nothing itself.
+PROVENANCE recorded by rdv from cli/words/doctor/rdvRow.mjs
+ORACLE value -> oracles/rdv_row.json CANONICAL-SHA256 836f0d91333c99334310bdbba65487164121916ad9cf5df85ce06814a64d015f
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

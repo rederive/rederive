@@ -1,0 +1,21 @@
+UNIT imports_of
+KIND FUNCTIONAL
+ANCHOR cli/words/shared/importsOf.mjs export importsOf at git 19bfe7e8, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG imports_of(text: text) -> list[text]
+ENVELOPE text is the source of a JavaScript or TypeScript file: any text made of the characters with codes 9, 10 and 32 to 126 (tab, line feed and printable ASCII), the empty text included.
+DEPENDS-ON none
+DESCRIPTION Every module a piece of JavaScript or TypeScript source names in an import, an export from, a dynamic import or a require, in the order they stand. It reads the text as characters, not as a program: a form inside a comment or a string is found too.
+BEHAVIOR
+R1 A word character is an ASCII letter, a digit or an underscore. A keyword stands at a word start when no word character is right before it. Blank means a space, a tab or a line feed. A NAME is a single or a double quote, then one or more characters that are neither a single nor a double quote (line feeds allowed), then a single or a double quote; the two quotes need not be the same kind. What the NAME names is the characters between its quotes.
+R2 Form one: "from" at a word start, any number of blanks, a NAME.
+R3 Form two: "import" at a word start, any number of blanks, "(", any number of blanks, a NAME.
+R4 Form three: at the start of a line (the start of text, or right after a line feed): any number of blanks, "import", any number of blanks, a NAME.
+R5 Form four: "require" at a word start, any number of blanks, "(", any number of blanks, a NAME.
+R6 text is read from left to right. At each place the forms are tried in the order one, two, three, four, and the first that fits is taken; what its NAME names is added to the answer, and reading goes on right after the NAME's closing quote. Where none fits, reading moves on one character. Matches never overlap.
+R7 The answer is the names in the order found, repeats kept; the empty list when there is none. A keyword is matched in lower case only. A keyword need not end at a word end, but the form must go on at once as written: in "fromage" followed by a NAME the letters "age" stand where only blanks or a quote may, so nothing is found, while "from" followed at once by a NAME, with no blank between, is found.
+PROVENANCE recorded by rdv from cli/words/shared/importsOf.mjs
+ORACLE value -> oracles/imports_of.json CANONICAL-SHA256 97e5e333653f39e73921a3691335b093c9a755701f900e7c77d39d4c0f7c0d8c
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

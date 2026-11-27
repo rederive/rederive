@@ -1,0 +1,20 @@
+UNIT target_follows
+KIND FUNCTIONAL
+ANCHOR cli/words/move/targetFollows.mjs export targetFollows at git 9137b208, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG target_follows(was: text | none, now: text | none, movedTo: text | none) -> bool
+ENVELOPE was is the path of the file an import named before a move, none when it named no file of the project. now is the path of the file it names after the move, none likewise. movedTo is the path the file was moved to, none when that file was not moved. Each text is any text of at most 4000 characters.
+DEPENDS-ON none
+DESCRIPTION After files of a project were moved, does an import still name the file it named before? It does when it named a file before, names one now, and the one it names now is where the earlier one went, or the earlier one itself when that file did not move.
+BEHAVIOR
+R1 When was is none, or now is none, the answer is false, whatever movedTo is.
+R2 Otherwise, when movedTo is none, the answer is true when now and was are the same text and false when they are not.
+R3 Otherwise (movedTo is a text) the answer is true when now and movedTo are the same text and false when they are not; was is not looked at, so now equal to was is false unless movedTo equals it too.
+R4 Texts are compared character for character, case and all. The empty text is a text like any other, not none.
+R5 Every text is used exactly as given, and two texts are the same only when they are the same UTF-16 code units in the same order: nothing is trimmed, cut short or collapsed, no letter case is folded, no Unicode form is made the same as another, no path is tidied, a lone surrogate is a code unit like any other, and no character has a special meaning. Where the signature says none, the one absent value is meant that the recorded answers show; a value of another type than the signature names, a missing argument, and a text or number beyond what the envelope allows are not answered for. Nothing handed in is changed.
+R6 Where the envelope gives a length in characters, a character is one UTF-16 code unit, so a character outside the Basic Multilingual Plane counts as two. EARNED challenge-1 adversaries asked how the 4000 characters of a text are counted; the code measures no length at all, so only the envelope is made exact here
+PROVENANCE recorded by rdv from cli/words/move/targetFollows.mjs
+ORACLE value -> oracles/target_follows.json CANONICAL-SHA256 1715585e304d56c526829ec10e76326fe437787240ab798fbc7409edc58a821d
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

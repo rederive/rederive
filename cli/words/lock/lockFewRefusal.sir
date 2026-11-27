@@ -1,0 +1,20 @@
+UNIT lock_few_refusal
+KIND FUNCTIONAL
+ANCHOR cli/words/lock/lockFewRefusal.mjs export lockFewRefusal at git c2d1aa05, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE FewFacts = record[name: text, recorded: i64, all: i64 | none, missing: list[text], asideWhy: text | none]
+SIG lock_few_refusal(f: FewFacts) -> text | none
+ENVELOPE f is what rdv lock knows once a function's inputs are recorded. name is the function's name. recorded is how many inputs could be recorded, a whole number from 0 to 1000000. all is how many different inputs the function can be given at all, when that can be counted, and none when it cannot; a whole number from 0 to 1000000. missing is each of those inputs that is not recorded, written as text, in order; it is empty when all is none. asideWhy is the reason the first input was set aside, or none. Any texts.
+DEPENDS-ON none
+DESCRIPTION Why rdv lock will not hold a function on fewer than five recorded answers: a lock needs enough answers to notice a change, unless the function can be given only a few inputs and every one of them is recorded. The answer is the refusal to print, or none.
+BEHAVIOR
+R1 When recorded is 5 or more the answer is none.
+R2 Otherwise, when all is none, the answer is "Cannot lock NAME: only RECORDED input(s) could be recorded (WHY). A lock needs enough answers to notice a change." where WHY is asideWhy, or "too few inputs" when asideWhy is none.
+R3 Otherwise, when missing is empty, the answer is none: every input it can be given is recorded.
+R4 Otherwise the answer is "Cannot lock NAME: it can be given only ALL different input(s), and M of them VERB not recorded: LIST. Record every one of them and it is held completely." where M is the number of items in missing, VERB is "is" when M is 1 and "are" otherwise, and LIST is the first eight items of missing (or all when there are fewer) joined by two spaces, followed, only when missing has more than eight items, by two spaces and the ellipsis character U+2026.
+R5 NAME is name of f unchanged; RECORDED and ALL are recorded and all as numbers. The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/lock/lockFewRefusal.mjs
+ORACLE value -> oracles/lock_few_refusal.json CANONICAL-SHA256 8588ebc47947a38dd2d8c7d7a198b419637628260227743fefc4389d30a00eb2
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

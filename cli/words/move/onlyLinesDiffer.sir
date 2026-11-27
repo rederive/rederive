@@ -1,0 +1,21 @@
+UNIT only_lines_differ
+KIND FUNCTIONAL
+ANCHOR cli/words/move/onlyLinesDiffer.mjs export onlyLinesDiffer at git 9137b208, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG only_lines_differ(before: text, after: text, names: list[text]) -> bool
+ENVELOPE before and after are two versions of a contract, any texts of at most 200000 characters. names is the directives whose lines may differ, such as the two names ANCHOR, PROVENANCE: up to 20 texts, each of 1 to 40 characters with no space and no line feed in it. names may be empty.
+DEPENDS-ON none
+DESCRIPTION Do two versions of a contract differ only in lines of the named directives? They do when they have the same number of lines and, wherever a line differs, both versions of it are lines of one and the same named directive.
+BEHAVIOR
+R1 The lines of a text are the pieces between its line feeds (U+000A); a text with no line feed is one line, and the empty text is one empty line. A carriage return is a character of its line.
+R2 When before and after do not have the same number of lines, the answer is false.
+R3 The DIRECTIVE of a line is the first entry of names, in the order names gives them, such that the line begins with that entry followed by one space. A line that begins with no entry followed by a space has no directive: so a line that is the entry alone, an indented line, and a line where the entry is followed by a tab have none.
+R4 Otherwise the lines are compared place by place. The answer is true when every pair is either the same text, or two lines that both have a directive and have the same one. It is false when any pair differs and one of the two has no directive, or the two have different directives.
+R5 So two texts that are the same answer true whatever names is, and with names empty the answer is true only when the two texts are the same.
+R6 Every text is used exactly as given, and two texts are the same only when they are the same UTF-16 code units in the same order: nothing is trimmed, cut short or collapsed, no letter case is folded, no Unicode form is made the same as another, no path is tidied, a lone surrogate is a code unit like any other, and no character has a special meaning. Where the signature says none, the one absent value is meant that the recorded answers show; a value of another type than the signature names, a missing argument, and a text or number beyond what the envelope allows are not answered for. Nothing handed in is changed.
+R7 Where the envelope gives a length in characters, a character is one UTF-16 code unit, so a character outside the Basic Multilingual Plane counts as two. The space that R3 and the envelope speak of is the one character U+0020: a no-break space, an ideographic space or any other character that looks like a space is a character like any other, so an entry followed by one of them gives the line no directive, and an entry may hold one. EARNED challenge-1 adversaries asked how the 40 characters of an entry are counted and what counts as a space; the code was run on two lines that differ after an entry followed by a no-break space and answered false, and on the same lines with U+0020 and answered true; it measures no length
+PROVENANCE recorded by rdv from cli/words/move/onlyLinesDiffer.mjs
+ORACLE value -> oracles/only_lines_differ.json CANONICAL-SHA256 2b9764e3dc2f1eb70d9fd72d00d6579d05f69504276d028611f163abdc6167fd
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

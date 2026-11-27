@@ -87,80 +87,95 @@ the two NEW parts — **reference discovery/quorum** and **the decision-surfacer
    - Write `<build>.contract.yaml`: the giver's ORIGINAL ask decomposed into `requirements` (each `text` in the
      giver's words, verbatim — NOT the technical restatement; that is the anti-steamroll anchor), each tagged
      `kind: domain | timing`, and each `satisfied_by:` the leaf/glue unit that computes it (step 0's leaves) —
-     or `waived:` by a frozen ruling. List the `units` with `role: unit | glue | collaborator`. (Schema:
-     `typikon/docs/SCHEMA.md` § intent contract.)
-   - Run `typikon contract --spec typikon.yaml --contract <build>.contract.yaml --ratify --by <giver>`
-     (`typikon` on PATH, or `python3 -m typikon.cli` from a checkout — typikon is not a published package yet; `--spec` is the
-     project typikon that holds the frozen rulings a waiver may cite — a minimal `rulings: {frozen: []}` is
-     fine when nothing is waived, and step-6 out-of-scope rulings are frozen into it with `typikon rule`).
-   - It **refuses to ratify** while any requirement is `dropped` (no unit), `dangling` (unknown unit), or
-     `pushed-out` (DOMAIN work landed on a collaborator — the scar; the unit does all domain work, a
-     collaborator only signals timing). A refusal means the DECOMPOSITION lost the requirement: go back to
-     step 0 and fix it — never stamp around it. **No oracle is stamped (step 7) until this ratifies.** This is
+     or `waived:` by a frozen ruling (`RULINGS.md`). List the `units` with `role: unit | glue | collaborator`.
+   - Check it yourself, then show the giver: list each requirement in their own words beside the unit that computes it.
+     Ratifying is the giver's act: record their name and the date in the contract only when they say yes.
+   - **Do not ask them to ratify** while any requirement is `dropped` (no unit), `dangling` (a unit that does not
+     exist), or `pushed-out` (DOMAIN work landed on a collaborator — the scar; the unit does all domain work, a
+     collaborator only signals timing). Any of these means the DECOMPOSITION lost the requirement: go back to
+     step 0 and fix it — never stamp around it. **No oracle is stamped (step 7) until the giver has ratified.** This is
      the one gate quorum cannot substitute for: `converge + unfaithful` is a distinct, expensive failure whose
      cause is the decomposer, and this is where it is caught.
 
-7. **STAMP THE ORACLE from the CHOSEN reference.** *Precondition: the build contract ratified (6.5). Never stamp
-   an oracle for a requirement the contract dropped or pushed out — a held-out oracle over the wrong contract is
-   the steamroll with a green check.* The oracle is `sir-factory stamp`-style: execute the reference
-   that embodies the ruling (the package + config, OR the builtin spec-anchor) over the stratified + CHAOS inputs;
-   expected values are ALWAYS execution-derived, never hand-authored. Capture the out-of-domain behavior (what the
-   reference does on garbage) — it goes in the SIR's `OUT-OF-DOMAIN` stanza. Split frozen (teaching) / held-out
-   (grading), disjoint.
+7. **RECORD THE ANSWERS from the CHOSEN reference.** *Precondition: the build contract ratified (6.5). Never record
+   answers for a requirement the contract dropped or pushed out.* In the sandbox, write one file that exports one
+   function embodying the ruling: the chosen package with its configuration, or the builtin spec-anchor. Write the
+   inputs (stratified + CHAOS; at least 60, because about one in three is held back from the builders and a build is
+   judged only on those). Then, **from the project root**:
+   ```
+   rdv lock <sandbox>/ref.mjs ref --name <leaf> --inputs <inputs.json> --reference "<what the reference is, in words>" --about "<one plain sentence>"
+   ```
+   **Say where the answers come from, truthfully. It decides what the word may be called.**
+   - You ran an existing implementation (a package, a builtin): pass `--reference "<what, and which version>"`.
+   - You wrote the function yourself, from documents or from what you know: pass no `--reference`. That is a weak
+     source, and the word will stand as PENDING, not verified, however well it builds. Do not dress it up.
+   - The person has real answers (a table, an almanac page, last year's records): these are the strongest evidence
+     there is. Put them in a file as `[{"args": [...], "expected": ...}]` and add them with
+     `rdv lock <leaf> --anchors <file> --cite "<where they come from>"`. If the reference does not give a real answer,
+     the command refuses: the reference is wrong, not the answer. When no implementation exists to run, **ask the
+     person for twenty real answers before asking them anything else.**
 
-8. **SYNTHESIZE (blind quorum), in TypeScript.** Write a SPEC-FIDELITY SIR that states the RULING (the behavior +
-   its discriminators + the out-of-domain note) — NOT an implementation; leave the technique open. Spawn N ≥ 3
-   `sir-reemitter-cr` agents against a clean room (the SIR + the FROZEN oracle only; held-out hidden). Grade every
-   emission against the FULL oracle including held-out; require quorum (≥2 agree on the full held-out set). A
-   held-out miss = the SIR was ambiguous → harden it and re-emit. Install the winner as the verified zero-dep leaf.
-   **Emit `.ts`, not `.js`** — the SIR's `SIG` line carries the types (`moneyRound(amount: number) -> number`), so
-   the re-emitter writes `export default function moneyRound(amount: number): number`. Types are part of the
-   contract, not decoration; the leaf must `tsc --noEmit` clean under `strict`.
+   The answers are execution-derived, never hand-authored: `rdv lock` runs the reference and records what it does,
+   garbage inputs included. Read what it recorded before going on. An answer that contradicts a ruling means the
+   REFERENCE is misconfigured (a slug library that split `LÖWE` into `loe-we`): fix the reference and record again
+   (`rdv relock <leaf> --accept --reason "<what was wrong with the reference>"`). Never fix an answer by hand.
+
+8. **WRITE THE RULES, then BUILD (blind quorum).** Write the ruling as plain numbered sentences in a file: what the
+   function does, including the quirks and what happens to garbage. Rules are behavior, not technique: no code, no
+   library names, no language features. Then:
+   ```
+   rdv build <leaf> --rules <rules.txt> --into src/<leaf>.ts
+   ```
+   It writes the rules into the contract, stages one clean room per builder holding the rules and only the VISIBLE
+   answers, and prints a prompt file per builder. Start the builders it names, all at once, each given the text of
+   its own prompt file and nothing else. Prefer the builder that can only write files (`rederive:sir-reemitter`).
+   Do not write a builder's file yourself, and do not show a builder the reference or another builder's work. Then:
+   ```
+   rdv build <leaf> --grade
+   ```
+   It grades every build on all the recorded answers with the one judge, and only if at least two builds match every
+   held-back answer does it install the first of them, **byte for byte**, and mark the word VERIFIED.
+   - **NOT VERIFIED** means the rules left room for two readings. Read where the builds differ, tighten the rule that
+     covers those inputs, and run `rdv build` again. Never repair a builder's file.
+   - **Never edit the installed file.** An edit, even a cosmetic one, takes the word from VERIFIED back to locked, and
+     `rdv` will say so. To change behavior: change the ruling, record again, build again.
+
+   **Read the standing on the receipt and use that word, never a stronger one.**
+   - `VERIFIED`: at least five answers no builder saw came from outside the model.
+   - `PENDING`: it follows the rules, and nothing outside the model says the rules are right. **This is not verified.**
+     Get it real answers (`--anchors`), or run an adversarial pass: `rdv challenge <leaf>` stages adversaries who see
+     the rules but not the code; start them as it says (write-only builders), then `rdv challenge <leaf> --grade`. It
+     runs every build on their attack inputs and collects their questions as open points.
+     **The questions are yours to answer, not the person's.** `rdv questions <leaf>` lists them. Answer each from the
+     contract: name the line that settles it (a rule, the `ENVELOPE`, the `SCOPE`, a `TABLE`). If no line settles it,
+     add a rule that does, marked `EARNED`, and record the contract again. Then `rdv settle <leaf> --answers <file>`.
+     Mark a point for the person only when it is a real choice about what the product should do that nothing written
+     decides; write it as one plain question, ask them, and record their answer. Never hand the person the list.
+     A clean pass with no open point makes the word a `CANDIDATE`.
+   - `CANDIDATE`: it survived an adversarial pass. It waits for the person.
+   - `ACCEPTED`: the person declared it working as expected (`rdv accept <leaf> --by <their name>`), which locks the
+     rules. **Only the person decides this. Never run `rdv accept` on your own judgment or before they say so.**
 
    **When the chosen reference is a platform builtin, WRAP it — do not reconstruct it.** A builtin (`Intl.*`,
-   `crypto.randomUUID`, `URL`, `TextEncoder`, `structuredClone`) is part of the runtime, not a package — so a thin
-   guarded wrapper over it is *still* `dependencies: {}` zero-dep, AND it is **definitionally correct**: it cannot
-   diverge from the standard it implements. A from-scratch reconstruction is only as correct as your oracle's input
-   coverage — it will pass held-out and still be silently wrong on the domain you did not sample. (The currency run
-   rebuilt `Intl` and got `ISK`/`CLF` minor units wrong: no held-out vector exercised them, so the gate could not
-   see it.) So when a builtin embodies the ruling, the verified leaf **is** `wrap(builtin) + input guards`, and the
-   SIR names the builtin as the technique. Reconstruct ONLY when you deliberately need runtime-independence (e.g.
-   `Intl` output drifts across ICU versions) — and then the oracle MUST cover the standard's FULL domain (every
-   currency, every locale), not a sample, or the reconstruction is unsound. Default to wrap.
+   `crypto.randomUUID`, `URL`, `TextEncoder`, `structuredClone`) is part of the runtime, not a package, so a thin
+   guarded wrapper over it is still zero-dependency AND definitionally correct: it cannot diverge from the standard
+   it implements. A from-scratch reconstruction is only as correct as the inputs you sampled. (The currency run rebuilt
+   `Intl` and got `ISK`/`CLF` minor units wrong: no held-out answer exercised them.) Write the wrapper directly and
+   `rdv lock` it; say in your report that it is locked, wraps the builtin, and was not built blind. Reconstruct ONLY
+   when you deliberately need runtime-independence, and then the inputs MUST cover the standard's FULL domain.
 
-   *Worked micro-example — the reflex.* Leaf: `uuid` (generate a v4 UUID). Discover: `uuid`, `nanoid`,
-   **`crypto.randomUUID()`** (builtin — Node >= 15, every browser). The builtin fully implements RFC 4122 v4, zero
-   behavioral gap, so the verified leaf is a thin wrapper: `export default () => crypto.randomUUID()`. Do NOT
-   hand-roll `xxxxxxxx-xxxx-4xxx-yxxx-...` from `Math.random`/`getRandomValues` — the training data is saturated
-   with those, so a blind re-emitter reaches for one FIRST, re-implementing (often with a weaker RNG or a wrong
-   variant nibble) a thing the runtime already does correctly. Because the output is random, the oracle here is a
-   **property oracle** (format regex, version nibble `4`, variant nibble in `{8,9,a,b}`, uniqueness across N calls),
-   not value vectors — but the implementation is still just the wrapper. Random != quarantine when a builtin is the
-   authority.
+9. **GLUE by PROPERTIES.** The orchestration that composes verified leaves has no reference — check it with property
+   tests (round-trip, idempotence, conservation, ordering, monotonicity) plus the project rulings that govern
+   composition (e.g. "sum exact, round once at the total"). Lock the glue (`rdv lock`) once it works.
 
-9. **GLUE by PROPERTIES.** The orchestration that composes verified leaves has no reference — verify it with
-   property oracles (round-trip, idempotence, conservation, ordering, monotonicity) plus the project rulings that
-   govern composition (e.g. "sum exact, round once at the total"). No reference needed; the properties are the
-   oracle. Declare TypeScript interfaces for the composite shapes (the feature's inputs/outputs).
+10. **THE RECORD SHIPS WITH THE CODE.** There is nothing to copy or package. `.rederive/` holds the rules, the recorded
+    answers and the verdict, and belongs in git. `rdv` re-runs every check and exits 1 on a STOP, so it is the project's
+    test for these words: add it to the test script or CI (`npx -p rederive rdv`). Do not duplicate the recorded answers
+    into a second test suite. The dictionary now lists the leaf as VERIFIED, so the next session reuses it.
 
-10. **INSTALL + LEARN.** The verified leaf + its rulings go into the project (and, if catalog-worthy, the
-    catalog). Next feature that needs this leaf already understands it — greenfield novelty shrinks with use.
-
-11. **PACKAGE — the verification ships WITH the code.** A verification product whose deliverable can't be
-    re-verified by the recipient is a broken deliverable. Package so `npm test` re-runs the exact held-out proof:
-    - **TypeScript source** (`src/*.ts`), strict, typechecks clean (types from the SIGs; interfaces for the glue).
-    - **The held-out oracles ARE the test suite.** Copy each leaf's oracle into `test/oracles/` and write a
-      `test/leaves.test.ts` (`node:test`) that asserts every held-out vector — expected values were
-      execution-stamped, never hand-authored, so this is *stronger* than a hand-written suite (it can't inherit an
-      author's blind spot, and the held-out split is anti-overfit). Add the glue's property checks as
-      `test/glue.test.ts`.
-    - **`package.json`:** `dependencies: {}` (runtime is zero-dep BY CONSTRUCTION — that's the whole point);
-      `devDependencies: { typescript, @types/node }` (build/typecheck only, never shipped, both type-only);
-      scripts `{ start, test: "node --test 'test/*.test.ts'", typecheck: "tsc --noEmit" }`; `engines.node >=23.6`
-      (native type-stripping runs `.ts` directly — no build step to run or test).
-    - **`tsconfig.json`:** strict, `module: nodenext`, `allowImportingTsExtensions`, `noEmit`.
-    - **Prove it before declaring done:** `node --test` green (leaves on held-out + glue properties), `tsc --noEmit`
-      clean, `dependencies` empty. A developer who receives the app runs `npm test` and re-executes the verification.
+11. **REPORT with the receipt's own words:** what is verified or accepted, what is pending or candidate (built, not
+    verified, and what it is waiting for), what is locked (held to what it does, including builtin wrappers and glue),
+    and what is unchecked. Name any step you skipped, and why.
 
 ## SANDBOX discipline (non-negotiable)
 

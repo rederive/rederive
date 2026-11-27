@@ -1,0 +1,21 @@
+UNIT build_after
+KIND FUNCTIONAL
+ANCHOR cli/words/builds/buildAfter.mjs export buildAfter at git 0feaa713, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE BuildGraded = record[exact: i64, rooms: i64, name: text, round: i64 | none, wasBuilt: bool]
+TYPE BuildAfterStep = enum[keepInPlace, install, sayNotVerified, withdrawBuild, sayAsked]
+TYPE BuildAfter = record[verified: bool, opening: text | none, closing: list[text], steps: list[BuildAfterStep], exit: i64]
+SIG build_after(f: BuildGraded, keep: bool) -> BuildAfter
+ENVELOPE f is what came of grading the builders' files, as the word buildVerdict takes it: exact is how many builds matched every answer and rooms how many builders were staged, each a whole number from 0 to 1000000, in any relation; name is the word's name, any text; round is the number of this build round, a whole number from 0 to 1000000, or none; wasBuilt says the word had a verified build before this grading. keep says the code was built where it stands, so nothing is to be installed. Any mix of values is answered for.
+DEPENDS-ON buildVerdict
+DESCRIPTION What rdv build --grade does once every builder's file has been graded: whether it is verified and what is said when it is not, the steps that follow, in order, and the exit code.
+BEHAVIOR
+R1 buildVerdict is called once with f, and its verified, opening and closing are the verified, opening and closing of the answer, unchanged.
+R2 When verified is true, exit is 0 and the steps are keepInPlace, sayAsked when keep is true, and install, sayAsked when keep is false. wasBuilt is not looked at.
+R3 When verified is false, exit is 1 and the steps are sayNotVerified, withdrawBuild, sayAsked when wasBuilt of f is true, and sayNotVerified, sayAsked when it is false. keep is not looked at.
+R4 The steps are in the order written here. The answer is a record with exactly verified, opening, closing, steps and exit. The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/builds/buildAfter.mjs
+ORACLE value -> oracles/build_after.json CANONICAL-SHA256 343cda392380bcdcffc241497fc43c8f49f0e57b60df026b9929e0b56c0eab7a
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

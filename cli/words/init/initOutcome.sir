@@ -1,0 +1,22 @@
+UNIT init_outcome
+KIND FUNCTIONAL
+ANCHOR cli/words/init/initOutcome.mjs export initOutcome at git f2441592, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE InitReport = record[lines: list[text], code: i64, done: bool]
+SIG init_outcome(planned: bool, dryRunAsked: bool, declined: bool, report: list[text]) -> InitReport
+ENVELOPE planned: this run of rdv init only planned and wrote nothing. dryRunAsked: the person gave --dry-run. declined: the person was asked to confirm and said no. report: the lines rdv init gathered about each file, in order; any texts, possibly none. Each bool is exactly true or false; no value is ever missing.
+DEPENDS-ON none
+DESCRIPTION How rdv init ends: every line it prints for its report (a heading, the lines about the files, and after a plan two closing lines), its exit code, and whether it stops there (done) or goes on to say what to do next.
+PINNED text DASH = U+2014 EM DASH, one character CITED assumption coding agent 2026-11-20: the dash cli/init.mts wrote in these lines when this was part of cmdInit
+BEHAVIOR
+R1 When planned is false: lines is the heading "rederive init ", DASH, " the frame is installed (prompt / hook / seal):" followed by every entry of report in order; code is 0 and done is false. The rest is not looked at.
+R2 When planned is true: lines is the heading "rdv init ", DASH, " PLAN (nothing written yet):", then every entry of report in order, then the empty text, then one closing line; done is true.
+R3 When planned is true and dryRunAsked is true: the closing line is "DRY RUN ", DASH, " nothing was written." and code is 0. declined is not looked at.
+R4 When planned is true, dryRunAsked is false and declined is true: the closing line is "Declined ", DASH, " nothing was written. Re-run and answer y, or pass --yes, to apply." and code is 1.
+R5 When planned is true, dryRunAsked is false and declined is false: the closing line is "PLAN ONLY ", DASH, " nothing was written (no TTY and no --yes). Re-run with --yes to apply." and code is 1.
+R6 An entry of report is one entry of lines, as it is, also when it is the empty text or holds line feeds. The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed unless a rule says so, and texts are compared code unit for code unit, so letter case counts. lines is an ordinary list its receiver may change.
+PROVENANCE recorded by rdv from cli/words/init/initOutcome.mjs
+ORACLE value -> oracles/init_outcome.json CANONICAL-SHA256 42540d7d0e283e20fa83508e8df744714ba0ccd00ce963df5c38a1bdc94a1f8d
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

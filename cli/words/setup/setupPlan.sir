@@ -1,0 +1,23 @@
+UNIT setup_plan
+KIND FUNCTIONAL
+ANCHOR cli/words/setup/setupPlan.mjs export setupPlan at git 16eaf1ac, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SetupPlanFacts = record[configPath: text, mode: text, rdvPath: text, version: text, claude: bool, marketplace: text]
+SIG setup_plan(p: SetupPlanFacts) -> list[text]
+ENVELOPE p is what rdv setup is about to do on this machine: the file it will write, the mode and the rdv (its path and version) it will record there, whether the claude command is on PATH, and the marketplace the plugin is installed from. Any texts.
+DEPENDS-ON none
+DESCRIPTION The plan rdv setup shows before it does anything: the three things it will do on this machine.
+BEHAVIOR
+R1 The answer is a list of exactly five texts, in the order of the rules below. Some hold line feeds (U+000A) inside or at their end; they are given here piece by piece.
+R2 The first is "rdv setup: once for this machine." followed by one line feed.
+R3 The second is two spaces, "1. Write ", configPath.
+R4 The third is seven spaces, "mode: ", mode, four spaces, "rdv: ", rdvPath, one space, "(", version, ")".
+R5 The fourth, when claude is true, is three lines joined by one line feed, with no line feed at the end: two spaces and "2. Install the plugin for every project:"; seven spaces, "claude plugin marketplace add ", marketplace; seven spaces, "claude plugin install rederive@rederive --scope user", three spaces, "(or update it if it is already installed)".
+R6 The fourth, when claude is false, is two lines joined by one line feed, with no line feed at the end, whatever marketplace is: two spaces and "2. Claude Code (`claude`) is not on PATH, so the plugin cannot be installed from here." with grave accents (U+0060) around claude; seven spaces, "Inside Claude Code run: /plugin marketplace add rederive/rederive", two spaces, "then", two spaces, "/plugin install rederive@rederive".
+R7 The fifth is two spaces, "3. Nothing is written into any project. A project gets a .rederive/ folder the first time something is locked." followed by one line feed.
+R8 The texts of p are put in exactly as given. The answer is a new list; p is not changed.
+PROVENANCE recorded by rdv from cli/words/setup/setupPlan.mjs
+ORACLE value -> oracles/setup_plan.json CANONICAL-SHA256 6181bd8de771fcc6f270d761408d0b67bc9288481e7a1ec757e28922949852b9
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,10 +1,10 @@
 /**
  * `rdv claude [args…]` — the no-CLI-required on-ramp (ECOSYSTEM_KIT.md v0.2 item 4): report
- * whether the optional tools (sir-factory, typikon) are reachable, make sure the repo is
+ * whether the optional sir-factory is reachable, make sure the repo is
  * initialized (a rederive.lock or a managed CLAUDE.md section), then hand off to the real `claude`
  * binary with argv/stdio passed through untouched. This wrapper never installs anything
  * (`--install` is accepted for old scripts but installs nothing: sir-factory is installed with npm by the
- * user, typikon is not a published package yet) and never launches with API-key billing on an emitter fleet (rederive
+ * user) and never launches with API-key billing on an emitter fleet (rederive
  * policy) unless the caller explicitly overrides it — a judgment call a human made, not one this
  * tool should make quietly on their behalf.
  */
@@ -14,6 +14,8 @@ import { join } from 'node:path';
 import { which, probeFactory } from './lib/judge.mts';
 import { readLock } from './lock.mts';
 import { cmdInit, MARK_BEGIN } from './init.mts';
+import { claudePlan } from './words/claude/claudePlan.mjs';
+import { claudeAbsentLine } from './words/claude/claudeAbsentLine.mjs';
 
 const OWN_FLAGS = new Set(['--init', '--install', '--allow-api-key']);
 
@@ -25,35 +27,21 @@ export async function cmdClaude(cwd: string, rawArgs: string[], env: NodeJS.Proc
   const hasFlag = (f: string) => rawArgs.includes(f);
   const passthrough = rawArgs.filter((a) => !OWN_FLAGS.has(a));
 
-  if (env.ANTHROPIC_API_KEY && !hasFlag('--allow-api-key')) {
-    console.log(
-      'rdv claude: refusing to launch — ANTHROPIC_API_KEY is set. Emitter fleets never run on API-key ' +
-      "billing (rederive policy): unset ANTHROPIC_API_KEY, or pass --allow-api-key to override.",
-    );
-    return 1;
-  }
-
-  // sir-factory (the v0.5 unit-loop verifier) and typikon (the Stop-hook harness) are OPTIONAL: say what is missing and what
-  // still works, never auto-install (the old @rederive/lab and github.com/rederive/typikon targets were both 404s; sir-factory
+  // gather, then ask the plan (claudePlan, a held word): a refusal, or what to say first and whether to run rdv init.
+  // sir-factory (the v0.5 unit-loop verifier) is OPTIONAL: say when it is missing and what still works, never auto-install
+  // (the old @rederive/lab target was a 404; sir-factory
   // is the user's own `npm i`, found the way tools/lab finds it — $SIR_FACTORY, ./node_modules, PATH)
-  if (hasFlag('--install')) console.log('rdv claude: the install flag installs nothing — install sir-factory yourself (npm i -D sir-factory@^0.4.0); typikon is not a published package yet, put it on PATH if you have it.');
-  const absent = [
-    ...(probeFactory(env, cwd).version === 'unknown' ? ['sir-factory'] : []),
-    ...(which('typikon') ? [] : ['typikon']),
-  ];
-  const what: Record<string, string> = { 'sir-factory': 'the v0.5 unit loop', typikon: 'the typikon Stop hook' };
-  if (absent.length) console.log(`rdv claude: ${absent.join(' and ')} not found — optional (${absent.map((t) => what[t]).join(' / ')} ${absent.length > 1 ? 'stay' : 'stays'} inactive${absent.includes('sir-factory') ? '; npm i -D sir-factory@^0.4.0' : ''}); rdv check, init and doctor work without ${absent.length > 1 ? 'them' : 'it'}.`);
-
-  if (!isInitialized(cwd)) {
-    if (hasFlag('--init')) {
-      console.log('rdv claude: repo not initialized (no rederive.lock or managed CLAUDE.md section) — running rdv init...');
-      // --init IS the explicit consent a bare `rdv init` otherwise requires (--yes) —
-      // the user already opted in by passing this flag to `rdv claude`.
-      await cmdInit(cwd, { yes: true });
-    } else {
-      console.log('rdv claude: no rederive.lock in this repo — run `rdv init --yes` (or `rdv init --lang <lang> --type <type>`), or pass --init, first.');
-    }
-  }
+  const apiKey = !!env.ANTHROPIC_API_KEY, allowKey = hasFlag('--allow-api-key');
+  const looked = !(apiKey && !allowKey);   // nothing is probed for a launch that is refused
+  const absent = looked ? [
+    // only a project built on a profile uses it (its tools/lab drives it); nobody else is told about a tool they do not need
+    ...(existsSync(join(cwd, 'tools', 'lab')) && probeFactory(env, cwd).version === 'unknown' ? ['sir-factory'] : []),
+  ] : [];
+  const plan = claudePlan({ apiKey, allowKey, install: hasFlag('--install'), absentLine: claudeAbsentLine(absent), initialized: looked ? isInitialized(cwd) : true, init: hasFlag('--init') });
+  if (plan.refusal !== null) { console.log(plan.refusal); return 1; }
+  for (const l of plan.lines) console.log(l);
+  // --init IS the explicit consent a bare `rdv init` otherwise requires (--yes) — the user already opted in by passing this flag to `rdv claude`.
+  if (plan.runInit) await cmdInit(cwd, { yes: true });
 
   return new Promise<number>((res) => {
     const child = spawn('claude', passthrough, { cwd, env, stdio: 'inherit' });

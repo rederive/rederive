@@ -1,0 +1,24 @@
+UNIT beside_refusal
+KIND FUNCTIONAL
+ANCHOR cli/words/move/besideRefusal.mjs export besideRefusal at git 9137b208, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE BesideAsked = record[name: text, what: enum[rules, inputs], from: text | none, to: text | none, inside: bool, twice: bool, taken: bool]
+SIG beside_refusal(b: BesideAsked) -> text | none
+ENVELOPE b is what was found out about moving the rules file or the inputs file of a word, before anything is touched. name, from and to are any texts of at most 1000 characters where they are texts.
+DEPENDS-ON none
+DESCRIPTION Why the rules file or the inputs file of a word cannot be moved as asked, said before anything is touched; none when it can, and none when no move of it was asked.
+BEHAVIOR
+R1 When to is none the answer is none, whatever the rest is: no move of this file was asked.
+R2 Otherwise the first of the following that holds, in this order, gives the answer; when none holds the answer is none. In the texts, <name> and <to> stand for those fields as given and <what> for what, which is the word rules or the word inputs.
+R3 from is none: <name> has no <what> file that rdv can find, so there is none to move.
+R4 inside is false: <to> is not a path inside this project.
+R5 twice is true: <to> is named more than once in this request.
+R6 taken is true: <to> is already there. Nothing is written over.
+R7 Each answer is the words written above with the fields put in where they stand, each exactly as given, even when a field is empty or has spaces or line breaks in it: nothing is tidied afterwards. An empty text is a text, not none: an empty to is a move that was asked, and an empty from is a file that was found.
+R8 Every text is used exactly as given, and two texts are the same only when they are the same UTF-16 code units in the same order: nothing is trimmed, cut short or collapsed, no letter case is folded, no Unicode form is made the same as another, no path is tidied, a lone surrogate is a code unit like any other, and no character has a special meaning. Where the signature says none, the one absent value is meant that the recorded answers show; a value of another type than the signature names, a missing argument, and a text or number beyond what the envelope allows are not answered for. Nothing handed in is changed.
+R9 Where the envelope gives a length in characters, a character is one UTF-16 code unit, so a character outside the Basic Multilingual Plane counts as two. EARNED challenge-1 adversaries asked how the 1000 characters of a text are counted; the code measures no length at all, so only the envelope is made exact here
+PROVENANCE recorded by rdv from cli/words/move/besideRefusal.mjs
+ORACLE value -> oracles/beside_refusal.json CANONICAL-SHA256 61f22484622d89e75a0dafd85b5733d5f644ea3d924c689dc6edd724cd887bb6
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

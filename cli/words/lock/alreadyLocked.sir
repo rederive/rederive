@@ -1,0 +1,21 @@
+UNIT already_locked
+KIND FUNCTIONAL
+ANCHOR cli/words/lock/alreadyLocked.mjs export alreadyLocked at git 65e745b1, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE LockedAgain = record[name: text, byName: bool, arg: text, rules: bool, more: bool]
+TYPE LockedNext = record[attach: bool, then: enum[add, stop, refuse], says: text | none]
+SIG already_locked(f: LockedAgain) -> LockedNext
+ENVELOPE f is what rdv lock knows when the function it is given is already locked. name is the name the function is held under. byName says it was named by that name alone and not by its file and export. arg is the name as it was typed. rules says a rules file was given. more says more inputs, real answers from outside, or inputs to forget were given. Any texts and any mix of true and false.
+DEPENDS-ON none
+DESCRIPTION What rdv lock does when the function it is given is already locked: new rules are attached, more recorded answers are added, or, when it was given nothing to add, it is refused with what can be done instead.
+BEHAVIOR
+R1 When more is true: then is add, attach is the same as rules, and says is none.
+R2 Otherwise, when rules is true: then is stop, attach is true, and says is none. The rules are attached and nothing else is done.
+R3 Otherwise then is refuse and attach is false. When byName is true says is: NAME, " is already locked. To add recorded answers: rdv lock ARG --inputs <file>. To add real answers from outside: --anchors <file> --cite "<where from>". To see it: rdv show ARG". When byName is false says is: NAME, " is already locked. To add recorded answers give --inputs; to record a change in what it does: rdv relock NAME".
+R4 NAME is name of f and ARG is arg of f, unchanged; the quotation marks are plain double quote characters. The answer is a record with exactly attach, then and says.
+R5 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/lock/alreadyLocked.mjs
+ORACLE value -> oracles/already_locked.json CANONICAL-SHA256 b2a5f835fd2efadf9ced4fb069b465c2189fc39da7a35d3eaf3a0d699c07541a
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

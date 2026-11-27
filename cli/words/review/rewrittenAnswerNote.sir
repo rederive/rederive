@@ -1,0 +1,21 @@
+UNIT rewritten_answer_note
+KIND FUNCTIONAL
+ANCHOR cli/words/review/rewrittenAnswerNote.mjs export rewrittenAnswerNote at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE LineFinding = record[level: text, path: text, line: i64, title: text, message: text]
+TYPE LineNote = record[body: text, finding: LineFinding]
+TYPE RewrittenAnswer = record[name: text, hidden: bool, input: text, from: text, to: text, inputHtml: text, fromHtml: text, toHtml: text, source: text, path: text, line: i64]
+SIG rewritten_answer_note(x: RewrittenAnswer) -> LineNote
+ENVELOPE x is one existing test whose expected answer a pull request rewrote although the contract still promises to match the package the answer was captured from. name is the test's name; hidden is true when the test is hidden from builders; input, from and to are its input, its old answer and its new answer as shown, and inputHtml, fromHtml and toHtml the same three made safe for a comment; source is the name of the package; path is the test file and line the changed line the note goes on, a whole number from 1 to 9007199254740991. Every text may be any text.
+DEPENDS-ON none
+DESCRIPTION What the review says on the line of one rewritten test answer: body is the note under the line, finding is the annotation on the check for the same line.
+BEHAVIOR
+R1 body is OPENING, " `", name, "`: answer rewritten.** For input ", inputHtml, " it expected <del>", fromHtml, "</del>, captured from ", source, ". Now it expects <ins><b>", toHtml, "</b></ins>.", two line feeds (U+000A U+000A), "🛑 ", source, " still gives the old answer. Edit the contract's anchor (or add a new unit) instead of the test."
+R2 OPENING is "🙈 **Hidden test" (U+1F648, a space, two asterisks, Hidden test) when hidden is true and "👀 **Visible test" (U+1F440, a space, two asterisks, Visible test) when it is false. The name stands between two grave accents (U+0060). The stop sign is U+1F6D1 and the apostrophe in contract's is U+0027.
+R3 finding has level "error", path and line as given, the title WORD, " test ", name, ": answer rewritten" where WORD is "Hidden" when hidden is true and "Visible" when it is false, and the message "For input ", input, " it expected ", from, ", captured from ", source, ". Now it expects ", to, ". ", source, " still gives the old answer."
+R4 body uses inputHtml, fromHtml and toHtml; the message uses input, from and to. Every text is put in exactly as given. body does not end with a line break. finding has exactly the five entries level, path, line, title and message.
+PROVENANCE recorded by rdv from cli/words/review/rewrittenAnswerNote.mjs
+ORACLE value -> oracles/rewritten_answer_note.json CANONICAL-SHA256 05a4a770fb3141541cdfc0480a64e3b674a6dd7fc31c192baf3d9363e4567fde
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

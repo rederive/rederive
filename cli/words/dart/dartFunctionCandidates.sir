@@ -1,0 +1,21 @@
+UNIT dart_function_candidates
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/dart/dartFunctionCandidates.mjs export dartFunctionCandidates at git f39a5d07, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG dart_function_candidates(body: text, fn: text) -> list[record[isStatic: bool, ret: text, inner: text]]
+ENVELOPE body is a piece of Dart source with comments and annotations already taken out: printable ASCII characters, spaces, tabs, line feeds, vertical tabs, form feeds and carriage returns, possibly empty. fn is a Dart identifier of ASCII letters, digits and underscores, not beginning with a digit. Whitespace means space, tab, line feed (code 10), vertical tab (code 11), form feed (code 12) and carriage return (code 13). A word character is an ASCII letter, a digit or an underscore. A word stands "as a whole word" at the start of a text when the character directly after it, if any, is not a word character.
+DEPENDS-ON none
+DESCRIPTION Every place in a piece of Dart where a name is followed by an opening round bracket and what is written before it could be a return type: whether it is marked static, the return type as written, and what stands between its round brackets.
+BEHAVIOR
+R1 The places are found from the left. A place is: fn, not directly preceded by a word character, a dollar sign or a full stop; then any whitespace; then, optionally, type arguments (an opening angle bracket, any characters that are neither a closing angle bracket nor an opening round bracket, and a closing angle bracket); then any whitespace; then an opening round bracket. After a place is found, the search for the next goes on directly after that opening round bracket.
+R2 For each place, the window is the up to 400 characters of body directly before fn (fewer when fn stands nearer the start). The window is cut, from the left, at every separator, and what follows the last separator is kept (the whole window when it has none). A separator is any of: a semicolon; a closing curly bracket, then any spaces and tabs, then a line feed; an opening curly bracket, then any spaces and tabs, then a line feed; a line feed, then any spaces and tabs, then a line feed. Whitespace is then removed from both ends of what was kept.
+R3 From the start of that, marks are taken for as long as they come: each is one of the words static, external or abstract followed by one or more whitespace characters. isStatic is true when one of the marks taken is static. ret is what follows the marks, with whitespace removed from both ends.
+R4 The place is left out of the answer when ret is empty; or when ret begins with one of return, await, new, const, final, var, if, else, throw, get or set as a whole word; or when ret begins with an equals sign and a closing angle bracket (=>) directly followed by a word character.
+R5 The place is also left out when this holds for ret after every pair of round brackets with no round bracket between them has been removed from it together with what is between them, once, from the left: what is left ends with an equals sign or an opening round bracket, or has an equals sign directly followed by a closing angle bracket (=>) anywhere in it.
+R6 Otherwise the place is in the answer. inner is everything after the opening round bracket of R1 up to, and not including, the bracket that closes it, counting round, square and curly brackets alike (each opening one adds 1 and each closing one takes 1, of whatever kind) and not counting angle brackets at all. If body ends before that, inner is everything to the end of body.
+R7 The answer is the list of the places kept, in the order they stand in body. It may be empty.
+PROVENANCE recorded by rdv from cli/words/dart/dartFunctionCandidates.mjs
+ORACLE value -> oracles/dart_function_candidates.json CANONICAL-SHA256 582d6f95345216c890e26e66df304d984064d2de87762f5b1f3982e104801a7e
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

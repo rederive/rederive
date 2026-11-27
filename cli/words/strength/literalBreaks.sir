@@ -1,0 +1,20 @@
+UNIT literal_breaks
+KIND FUNCTIONAL
+ANCHOR cli/words/strength/literalBreaks.mjs export literalBreaks at git 20c96ffa, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE CodeBreak = record[start: i64, end: i64, text: text, what: text]
+TYPE LiteralNode = record[type: text, start: i64, end: i64, testStart: i64, testEnd: i64, kind: enum[boolean, number, text, other], was: text, becomes: text, raw: text, empty: bool, pattern: bool]
+SIG literal_breaks(f: LiteralNode) -> list[CodeBreak]
+ENVELOPE f is one node of a function's code as a JavaScript parser gives it. type is the parser's name for the kind of node; any text. start and end are where the node begins and where it ends (just past its last character); testStart and testEnd are the same for the node's condition, both 0 for a node that has none; each a whole number from 0 to 10000000. kind says what a written value is: boolean, number, text or other (also other for a node that is not a written value). was and becomes are the value as written out and the value it is changed to, written out, for a boolean (true becomes false) or a number (one more); each any text, the empty text where there is none. raw is a written text exactly as it stands in the code, quotes included; any text. empty says a written text is the empty text and pattern that the written value is a pattern, not a text. Any mix of values is answered for.
+DEPENDS-ON none
+DESCRIPTION The deliberate breaks rdv makes at one condition or one written value of a function's code. Each break says where the code is changed, what is put there, and what the break is called.
+BEHAVIOR
+R1 When type is exactly "IfStatement" or "ConditionalExpression" the answer is two breaks in this order, both with start testStart and end testEnd: the first with text "true" and what "condition forced to yes", the second with text "false" and what "condition forced to no". kind is not looked at.
+R2 Otherwise, when type is not exactly "Literal" the answer is an empty list.
+R3 Otherwise (a written value) the answer is by kind, and each break it names has start start and end end. boolean and number alike: one break, text becomes, what was, " became ", becomes. text: an empty list when empty is true or pattern is true; otherwise one break, text two single quotes (U+0027 twice), what "text ", raw, " became empty". other: an empty list.
+R4 A break is a record with exactly start, end, text and what. The answer is a new list made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit. A whole number is given as a number, not as text.
+PROVENANCE recorded by rdv from cli/words/strength/literalBreaks.mjs
+ORACLE value -> oracles/literal_breaks.json CANONICAL-SHA256 7d689b2ba8fd3a841aa827e21e490146937c45a4714ffbb2ae84564be9e8bb55
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

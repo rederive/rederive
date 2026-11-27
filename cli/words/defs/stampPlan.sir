@@ -1,0 +1,19 @@
+UNIT stamp_plan
+KIND FUNCTIONAL
+ANCHOR cli/words/defs/stampPlan.mjs export stampPlan at git 5f040937, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE StampStep = enum[refuseUnknown, sayNothingToRestamp, sayAllStamped, rewrite, sayEach, sayRestamped, sayStamped]
+SIG stamp_plan(restamp: text | none, known: bool, todo: i64) -> list[StampStep]
+ENVELOPE restamp is the name given to rdv defs --restamp, never empty, or none when every unstamped definition is to be stamped: printable ASCII (codes 32 to 126). known says whether a definition of that name is declared; it is false when restamp is none. todo is how many definitions are to be given a fingerprint, a whole number from 0 to 100000.
+DEPENDS-ON none
+DESCRIPTION The steps rdv defs --stamp and --restamp take: refuse a name no definition has, say there is nothing to fingerprint, or rewrite the definitions files and say what was stamped.
+BEHAVIOR
+R1 When restamp is a text and known is false the answer is the one step refuseUnknown, whatever todo is.
+R2 Otherwise, when todo is 0, the answer is one step: sayNothingToRestamp when restamp is a text, sayAllStamped when restamp is none.
+R3 Otherwise the answer is three steps: rewrite, sayEach, and last sayRestamped when restamp is a text or sayStamped when restamp is none.
+R4 When restamp is none, known is not read.
+PROVENANCE recorded by rdv from cli/words/defs/stampPlan.mjs
+ORACLE value -> oracles/stamp_plan.json CANONICAL-SHA256 75814fdf60ebf0561a4965c143374d9edc4a439809f040450ece26c0afe7fc40
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

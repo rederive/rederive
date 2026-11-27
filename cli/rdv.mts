@@ -9,10 +9,14 @@
  *   rdv init    [dir]                install the rederive frame into a project: CLAUDE.md/AGENTS.md section,
  *                                      contract-guard + verify hooks, agent roster, pre-commit + CI seal
  *   rdv init --lang L --type T      also scaffold that profile (plugins/rederive/profiles/L-T), wire the
- *                                      plugin marketplace + enabledPlugins + typikon Stop hook into
+ *                                      plugin marketplace + enabledPlugins into
  *                                      .claude/settings.json, write rederive.lock, then run `rdv doctor`
- *   rdv doctor  [--brief] [--strict] compare the live judge (sir-factory/typikon/rdv/toolchain) to rederive.lock
- *   rdv claude  [args…]              report sir-factory/typikon (optional), init if needed, exec `claude`
+ *   rdv doctor  [--brief] [--strict] compare the live judge (sir-factory/rdv/toolchain) to rederive.lock
+ *   rdv claude  [args…]              report sir-factory (optional), init if needed, exec `claude`
+ *   rdv setup                        ONCE per machine: a global setting + the plugin for every project; then open
+ *                                      Claude Code anywhere and build (cli/setup.mts)
+ *   rdv lock    <file> <export>      hold a working function to what it does now (also: locks, relock, lock-add,
+ *                                      strength, receipt, dictionary — see cli/locks/locks.mjs and `rdv --help`)
  *   rdv check   <pkgdir>             verify src/ against the held-out oracle + content hashes  (no tokens)
  *   rdv vis     <pkgdir>             (re)generate vis.html from the SIR + manifest             (no tokens)
  *   rdv review  --base <ref> [--head <ref>]  plain-English review of the SIR contract changes between two git refs;
@@ -51,10 +55,59 @@ import { treeSha } from './tree-sha.mjs';
 import { validate as validateSir } from './sir/validate.mjs';
 import { serve as serveLsp } from './lsp/server.mjs';
 import { review as reviewPr, summary as reviewSummary, annotations as reviewAnnotations } from './lsp/pr-review.mjs';
+import { runLock, lockReady, LOCK_COMMANDS, LOCK_USAGE } from './locks/locks.mjs';
+import { cmdSetup, SETUP_USAGE } from './setup.mts';
+import { variantGood } from './words/check/variantGood.mjs';
+import { langRung } from './words/check/langRung.mjs';
+import { bindingReport } from './words/check/bindingReport.mjs';
+import { checkVerdict } from './words/check/checkVerdict.mjs';
+import { checkLangs } from './words/main/checkLangs.mjs';
+import { npmLockDeps } from './words/guard/npmLockDeps.mjs';
+import { pnpmLockDeps } from './words/guard/pnpmLockDeps.mjs';
+import { lockDiff } from './words/guard/lockDiff.mjs';
+import { guardVerdict } from './words/guard/guardVerdict.mjs';
+import { guardIssueLine } from './words/guard/guardIssueLine.mjs';
+import { auditTally } from './words/depaudit/auditTally.mjs';
+import { needsLabel } from './words/check/needsLabel.mjs';
+import { specGate } from './words/check/specGate.mjs';
+import { rungCell } from './words/check/rungCell.mjs';
+import { unitHead } from './words/check/unitHead.mjs';
+import { variantLabel } from './words/check/variantLabel.mjs';
+import { heldOutSegs } from './words/check/heldOutSegs.mjs';
+import { rungSegs } from './words/check/rungSegs.mjs';
+import { langExtraSegs } from './words/check/langExtraSegs.mjs';
+import { carriedSegs } from './words/check/carriedSegs.mjs';
+import { langGradeRoute } from './words/check/langGradeRoute.mjs';
+import { oracleFault } from './words/check/oracleFault.mjs';
+import { guardOverall } from './words/guard/guardOverall.mjs';
+import { guardHumanLines } from './words/guard/guardHumanLines.mjs';
+import { repoOf } from './words/guard/repoOf.mjs';
+import { contributorsFromLink } from './words/guard/contributorsFromLink.mjs';
+import { auditLines } from './words/depaudit/auditLines.mjs';
+import { dispSparse } from './words/check/dispSparse.mjs';
+import { visUnitCard } from './words/check/visUnitCard.mjs';
+import { flagValue } from './words/shared/flagValue.mjs';
+import { flagValues } from './words/main/flagValues.mjs';
+import { targetDir } from './words/main/targetDir.mjs';
+import { canonicalTally } from './words/check/canonicalTally.mjs';
+import { gradeMode } from './words/check/gradeMode.mjs';
+import { stateTarget } from './words/check/stateTarget.mjs';
+import { oracleDeclared } from './words/check/oracleDeclared.mjs';
+import { mainPlan } from './words/main/mainPlan.mjs';
+import { resynthUnitReport } from './words/check/resynthUnitReport.mjs';
+import { depAuditPlan } from './words/depaudit/depAuditPlan.mjs';
+import { checkOpening } from './words/check/checkOpening.mjs';
+import { specHalt } from './words/check/specHalt.mjs';
+import { checkSteps } from './words/check/checkSteps.mjs';
+import { resynthHalt as resynthHaltOf } from './words/check/resynthHalt.mjs';
 
 const sha256 = (path: string) => hashHex(readFileSync(path));
 const C = { g: (s: string) => `\x1b[32m${s}\x1b[39m`, r: (s: string) => `\x1b[31m${s}\x1b[39m`,
   y: (s: string) => `\x1b[33m${s}\x1b[39m`, dim: (s: string) => `\x1b[90m${s}\x1b[39m`, b: (s: string) => `\x1b[1m${s}\x1b[22m` };
+// A word says what a line holds, piece by piece with the tone of each; the colouring is done here.
+const TONE: Record<string, (s: string) => string> = { plain: (s) => s, good: C.g, bad: C.r, dim: C.dim, bold: C.b, warn: C.y,
+  goodBold: (s) => C.g(C.b(s)), badBold: (s) => C.r(C.b(s)), warnBold: (s) => C.y(C.b(s)) };
+const paint = (segs: { tone: string; text: string }[]): string => segs.map((p) => TONE[p.tone](p.text)).join('');
 
 // a user error, not a crash: main() prints these as one line, never a stack (a missing manifest used to surface as a raw ENOENT trace)
 const userError = (msg: string) => Object.assign(new Error(msg), { userFacing: true });
@@ -106,9 +159,9 @@ const structuralStatus = (m: any, dir: string, only: Set<string> | null = null):
         else if ((!only || only.has(l)) && !toolchainReady(l, dir)) toolchains.add(l);
       }
     }
-    if (!missing.size && !languages.size && !toolchains.size) return { ok: true, label: '' };
-    const parts = [...missing, ...[...languages].map((l) => `language ${l}`), ...[...toolchains].map((l) => `a ${l} toolchain`)];
-    return { ok: false, missing: [...missing], languages: [...languages], toolchains: [...toolchains], label: C.r(`needs ${parts.join(', ')}`) };
+    const needs = needsLabel([...missing], [...languages], [...toolchains]);
+    if (needs === null) return { ok: true, label: '' };
+    return { ok: false, missing: [...missing], languages: [...languages], toolchains: [...toolchains], label: C.r(needs) };
   } catch (e: any) {
     return { ok: false, reason: `malformed bundle: ${e.message}`, label: C.r('malformed bundle') };
   }
@@ -118,19 +171,16 @@ const specStatus = (m: any, dir: string, only: Set<string> | null = null): Statu
   const st = structuralStatus(m, dir, only);
   if (!st.ok) return st;
   const v = m.specVersion;
-  if (v === undefined) return { ok: true, label: C.dim('spec v0.1 (legacy/unstamped)') };
-  // fail CLOSED on a version this rdv cannot read: the old comparison read "0.5-rc1" or `true` as 0 and let it through
-  if (!isVersion(v)) return { ok: false, reason: `malformed specVersion ${JSON.stringify(v)} (expected <digits>(.<digits>)*)`, label: C.r('malformed specVersion') };
+  const wellFormed = isVersion(v);
   const declared: string[] = Array.isArray(m.features) ? m.features : [];
-  const missing = declared.filter((f) => !IMPLEMENTED_FEATURES.has(f));
-  if (declared.length) {
-    // the fine gate: a declared feature set is authoritative over the version scalar,
-    // so a bundle using only implemented features verifies even ahead of SUPPORTED_SPEC
-    if (missing.length) return { ok: false, missing, label: C.r(`needs ${missing.join(', ')}`) };
-    return { ok: true, label: C.dim(`spec v${v} (features: ${declared.join(', ')})`) };
-  }
-  if (cmpVer(v, SUPPORTED_SPEC) > 0) return { ok: false, label: C.r(`spec v${v} > rdv ${SUPPORTED_SPEC}`) };
-  return { ok: true, label: C.dim(`spec v${v}`) };
+  // fail CLOSED on a version this rdv cannot read: the old comparison read "0.5-rc1" or `true` as 0 and let it through.
+  // The fine gate: a declared feature set is authoritative over the version scalar, so a bundle using only implemented
+  // features verifies even ahead of SUPPORTED_SPEC.
+  const gate = specGate({ version: v === undefined ? null : String(v), shown: String(JSON.stringify(v)), wellFormed, declared, implemented: [...IMPLEMENTED_FEATURES],
+    newer: wellFormed && cmpVer(v, SUPPORTED_SPEC) > 0, supported: String(SUPPORTED_SPEC) });
+  const label = gate.tone === 'dim' ? C.dim(gate.label) : C.r(gate.label);
+  if (gate.missing.length) return { ok: gate.ok, missing: gate.missing, label };
+  return gate.reason !== null ? { ok: gate.ok, reason: gate.reason, label } : { ok: gate.ok, label };
 };
 
 async function resolveFn(srcAbs: string, name: string) {
@@ -408,7 +458,7 @@ function dispArg(v: any): string {
     if (v.__t === 'set') return `new Set([${(v.values || []).map(dispArg).join(', ')}])`;
     if (v.__t === 'map') return `new Map([${(v.entries || []).map(([k, val]: any[]) => `[${dispArg(k)}, ${dispArg(val)}]`).join(', ')}])`;
     if (v.__t === 'u8') return `${v.buf ? 'Buffer' : 'Uint8Array'}.from([${(v.bytes || []).join(', ')}])`;
-    if (v.__t === 'sparse') { const parts: string[] = []; let prev = 0; for (const [i, val] of (v.entries || [])) { if (i > prev) parts.push(`<${i - prev} empty>`); parts.push(dispArg(val)); prev = i + 1; } if (v.length > prev) parts.push(`<${v.length - prev} empty>`); return `[${parts.join(', ')}]`; }
+    if (v.__t === 'sparse') return dispSparse((v.entries || []).map(([index, val]: any[]) => ({ index, shown: dispArg(val) })), typeof v.length === 'number' ? v.length : 0);
   }
   if (Array.isArray(v)) return `[${v.map(dispArg).join(', ')}]`;
   if (v && typeof v === 'object') return `{${Object.keys(v).map((k) => JSON.stringify(k) + ': ' + dispArg(v[k])).join(', ')}}`;
@@ -424,13 +474,14 @@ function dispArg(v: any): string {
 async function gradeVs(srcAbs: string, name: string, vectors: any[], mode = 'vectors', observe = 'value') {
   const fn = await resolveFn(srcAbs, name);
   const gots: any[] = [];
+  const how = gradeMode(mode ?? null, observe ?? null);
   for (const v of vectors) {
     const args = reviveArgs(v.args);                       // fresh per vector → one call's mutation can't poison the next
     try {
-      if (mode === 'ring') gots.push(await runRing(fn, args.slice(0, -1), args[args.length - 1]));
-      else if (mode === 'par') gots.push(await runPar(fn, args.slice(0, -1), args[args.length - 1]));
-      else if (mode === 'trace') gots.push(await runTrace(fn, args));
-      else if (observe === 'result+post') { const result = await fn(...args); gots.push({ result, post: args }); }
+      if (how === 'ring') gots.push(await runRing(fn, args.slice(0, -1), args[args.length - 1]));
+      else if (how === 'par') gots.push(await runPar(fn, args.slice(0, -1), args[args.length - 1]));
+      else if (how === 'trace') gots.push(await runTrace(fn, args));
+      else if (how === 'post') { const result = await fn(...args); gots.push({ result, post: args }); }
       else gots.push(await fn(...args));
     } catch (e: any) { gots.push({ __throw: String(e?.message ?? e) }); }
   }
@@ -492,16 +543,17 @@ function primarySig(primaryText: string) {
   const ast = parseSir(primaryText).ast; const sigD = sirGet(ast, 'SIG');
   if (!sigD) throw new Error('the primary declares no SIG');
   const sig: any = parseSig([sigD.args, ...sigD.cont].join(' '));
-  const st = sirGet(ast, 'STATE'); if (st) { const m = st.args.match(/^mutates\s+(\w+)/); const idx = m ? sig.args.findIndex((a: any) => a.name === m[1]) : -1;
-    if (idx < 0) throw new Error(`STATE must read 'STATE mutates <arg>' naming a SIG argument: ${st.args}`); sig.state = { name: m![1], index: idx }; }
-  return { sig, declaredOracle: (sirGet(ast, 'ORACLE')?.args ?? '').match(/CANONICAL-SHA256\s+([0-9a-f]{64})/)?.[1] ?? null };
+  const st = sirGet(ast, 'STATE'); if (st) { const target = stateTarget(st.args, sig.args.map((a: any) => a.name));
+    if (target === null) throw new Error(`STATE must read 'STATE mutates <arg>' naming a SIG argument: ${st.args}`); sig.state = target; }
+  return { sig, declaredOracle: oracleDeclared(sirGet(ast, 'ORACLE')?.args ?? '') };
 }
 // Grade a lang:<id> artifact on the CANONICAL oracle (sir-canonical-v1: typed values, f64 by bits, no tolerance) through the
 // language's verifier-owned driver. Works in a scratch directory: rdv never writes into the bundle it checks.
 async function gradeCanonical(lang: string, u: any, srcPath: string, sigLine: string, oracle: any, primaryText: string, ext: any = null) {
   const vsha = vectorSetSha(oracle); const { sig, declaredOracle } = primarySig(primaryText);
-  if (vsha !== oracle.canonicalSha256) return { fault: `oracle vectors hash ${vsha.slice(0, 12)}…, the file declares ${String(oracle.canonicalSha256).slice(0, 12)}…` };
-  if (declaredOracle && declaredOracle !== vsha) return { fault: `the primary's ORACLE declares ${declaredOracle.slice(0, 12)}…, the vectors hash ${vsha.slice(0, 12)}…` };
+  const inFile = oracle.canonicalSha256;   // counts only when it is text; whatever it holds is still shown as written
+  const fault = oracleFault(vsha, typeof inFile === 'string' ? inFile : null, String(inFile), declaredOracle ?? null);
+  if (fault !== null) return { fault };
   const work = mkdtempSync(join(tmpdir(), `rdv-${lang}-`)); let prepared: any; let ts: any = null;
   try {
     if (lang === 'js') prepared = { typeCheck: { applicable: false, ok: null, report: '' }, callBatch: nativeCaller(await resolveExport(srcPath, sigLine)) };
@@ -518,12 +570,13 @@ async function gradeCanonical(lang: string, u: any, srcPath: string, sigLine: st
     try { g = await gradeArtifact(prepared, oracle, sig); }
     catch (e: any) { if (prepared.typeCheck.applicable && !prepared.typeCheck.ok) return { g: { pass: 0, total: oracle.heldout.length, full: false, miss: [], narrowed: 0, firstMiss: null },
       typeCheck: { ok: false, report: prepared.typeCheck.report } }; throw e; }
-    const narrowed = g.counts.frozen.narrowed + g.counts.heldout.narrowed;
     // the js ENVELOPE EXTENSION (#164): graded through the SAME prepared artifact, its misses named, and `full` needs both slices
     let xg: any = null; if (ext) { try { xg = await gradeExtension(prepared, extensionCases(ext, sig), sig); } catch (e: any) { if (e.verifierFault) return { fault: e.message }; throw e; } }
-    const allMisses = [...g.allMisses, ...(xg ? xg.allMisses.map((m: any) => ({ ...m, name: `${m.name} (js extension)` })) : [])];
-    return { ext: xg ? { pass: xg.counts.heldout.pass + xg.counts.frozen.pass, ran: xg.counts.heldout.ran + xg.counts.frozen.ran, exact: xg.exact } : null,
-      g: { pass: g.counts.heldout.pass, total: g.counts.heldout.ran, full: g.exact && (!xg || xg.exact), miss: allMisses.slice(0, 8).map((m: any) => m.name), narrowed,
+    const slice = (t: any) => ({ heldoutPass: t.counts.heldout.pass, heldoutRan: t.counts.heldout.ran, frozenPass: t.counts.frozen.pass, frozenRan: t.counts.frozen.ran,
+      heldoutNarrowed: t.counts.heldout.narrowed ?? 0, frozenNarrowed: t.counts.frozen.narrowed ?? 0, exact: !!t.exact, missNames: t.allMisses.map((m: any) => String(m.name)) });
+    const tally = canonicalTally(slice(g), xg ? slice(xg) : null);
+    return { ext: tally.ext,
+      g: { pass: tally.pass, total: tally.total, full: tally.full, miss: tally.miss, narrowed: tally.narrowed,
       frozenTally: g.frozen, firstMiss: g.misses[0] ?? (xg?.misses?.[0] ?? null) }, typeCheck: prepared.typeCheck.applicable ? { ok: !!prepared.typeCheck.ok, report: prepared.typeCheck.report } : null };
   } finally { ts?.cleanup(); rmSync(work, { recursive: true, force: true }); }
 }
@@ -534,9 +587,8 @@ async function checkLangVariant(dir: string, u: any, lang: string, v: any) {
   const ast = parseSir(readFileSync(langPath, 'utf-8')).ast;
   const primaryText = readFileSync(resolve(dir, u.sir), 'utf-8'); const primaryCanon = canonicalSha(primaryText);
   const bound = sirGet(ast, 'PRIMARY-SHA256')?.args ?? null, declared = sirGet(ast, 'LANG')?.args ?? null;
-  const binding = { ok: declared === lang && bound === primaryCanon && v.primarySha256 === primaryCanon,
-    report: declared !== lang ? `LANG ${declared} ≠ ${lang}` : bound !== primaryCanon ? `STALE: bound to ${String(bound).slice(0, 12)}…, primary is ${primaryCanon.slice(0, 12)}…`
-      : v.primarySha256 !== primaryCanon ? `manifest primarySha256 ${String(v.primarySha256).slice(0, 12)}… ≠ primary ${primaryCanon.slice(0, 12)}…` : `bound to primary ${primaryCanon.slice(0, 12)}…` };
+  // the manifest's pin counts only when it is text; whatever it holds is still shown as written
+  const binding = bindingReport(declared, lang, bound, primaryCanon, typeof v.primarySha256 === 'string' ? v.primarySha256 : null, String(v.primarySha256));
   const oracle = JSON.parse(readFileSync(oraclePath, 'utf-8'));
   const canonical = oracle.encoding === CANONICAL;
   const held = oracle.heldout || oracle.vectors;
@@ -544,33 +596,40 @@ async function checkLangVariant(dir: string, u: any, lang: string, v: any) {
   const base = { lang, binding, claimed: v.verified?.rung ?? null, frozen: ((canonical ? oracle.frozen : oracle.vectors) || []).length, sd, hashes: sd.src && sd.oracle && sd.sir };
   // carried data reaches a JS artifact as an attested module; a typed artifact's binding to it (generated declarations) is not
   // built in rdv yet — refuse rather than grade a variant whose tables were never checked
-  if (v.carriedData?.length) return { ...base, pass: 0, total: held.length, full: false, miss: [] as string[], typeCheck: null, rung: 'none',
-    carriedOk: false, carriedReport: [], note: `carried data in lang:${lang} is not supported by this rdv yet` };
-  if (!srcPath) return { ...base, pass: 0, total: 0, full: true, miss: [] as string[], typeCheck: null, rung: 'spec-only', carriedOk: true, carriedReport: [] };
-  let typeCheck: { ok: boolean; report: string } | null = null, g: any;
+  const carried = !!v.carriedData?.length;
+  const plan = langGradeRoute({ lang, carried, hasSrc: !!srcPath, canonical, oracle: String(v.oracle), canonicalName: CANONICAL });
+  // a Rust artifact cannot be graded on untyped JS values: the shared oracle must be canonical (§10 sir-canonical-v1)
+  const ungraded = (note: string | null, more: any = {}) => ({ ...base, ...more, pass: 0, total: held.length, full: false, miss: [] as string[], typeCheck: null, rung: 'none', carriedOk: true, carriedReport: [], note });
   const sigD = sirGet(ast, 'SIG'); const sigLine = sigD ? [sigD.args, ...sigD.cont].join(' ') : '';
-  if (canonical) {
-    // the extension file is pinned by the manifest like the shared oracle: a variant that names one must ship it unaltered
-    let ext: any = null; if (v.extensionOracle) { const ep = resolve(dir, v.extensionOracle); if (!existsSync(ep) || !shaOk(ep, v.extensionOracleSha256)) return { ...base, sd: { ...sd, oracle: false }, hashes: false, pass: 0, total: held.length, full: false, miss: [] as string[], typeCheck: null, rung: 'none', carriedOk: true, carriedReport: [], note: `extension oracle ${v.extensionOracle} missing or altered` }; ext = JSON.parse(readFileSync(ep, 'utf-8')); }
-    const c: any = await gradeCanonical(lang, u, srcPath, sigLine, oracle, primaryText, ext);
-    if (c.fault) return { ...base, pass: 0, total: held.length, full: false, miss: [] as string[], typeCheck: null, rung: 'none', carriedOk: true, carriedReport: [], note: `ORACLE FAULT: ${c.fault}` };
-    g = c.g; typeCheck = c.typeCheck;
-  } else if (lang === 'rust') {
-    // a Rust artifact cannot be graded on untyped JS values: the shared oracle must be canonical (§10 sir-canonical-v1)
-    return { ...base, pass: 0, total: held.length, full: false, miss: [] as string[], typeCheck: null, rung: 'none', carriedOk: true, carriedReport: [], note: `lang:rust needs a ${CANONICAL} oracle; ${v.oracle} is legacy` };
-  } else if (lang === 'js') g = await gradeVs(srcPath, oracle.exportName ?? u.name, held, oracle.mode, oracle.observe);
-  else if (lang === 'ts') {
-    const tsc = findTsc([dir, process.cwd()]);
-    if (!tsc) throw new Error('lang:ts reached grading without a TypeScript compiler');   // the structural gate halts first
-    const prep = prepareTs(tsc, srcPath, sigLine);
-    try {
-      typeCheck = prep.typeCheck;
-      g = prep.emitted ? await gradeVs(prep.emitted, oracle.exportName ?? u.name, held, oracle.mode, oracle.observe)
-        : { pass: 0, total: held.length, full: false, miss: ['(tsc emitted nothing)'] };
-    } finally { prep.cleanup(); }
-  } else throw new Error(`lang:${lang} reached grading in an rdv that does not harness it`);
+  // one grader per route (langGradeRoute, a held word, chose it): each answers the finished result (done) or what it graded
+  type Graded = { done: any } | { g: any; typeCheck: { ok: boolean; report: string } | null };
+  const GRADE: Record<string, () => Promise<Graded>> = {
+    refuse: async () => ({ done: { ...ungraded(plan.note), carriedOk: !carried } }),
+    'spec-only': async () => ({ done: { ...base, pass: 0, total: 0, full: true, miss: [] as string[], typeCheck: null, rung: 'spec-only', carriedOk: true, carriedReport: [] } }),
+    canonical: async () => {
+      // the extension file is pinned by the manifest like the shared oracle: a variant that names one must ship it unaltered
+      const ep = v.extensionOracle ? resolve(dir, v.extensionOracle) : '';
+      if (ep && (!existsSync(ep) || !shaOk(ep, v.extensionOracleSha256))) return { done: ungraded(`extension oracle ${v.extensionOracle} missing or altered`, { sd: { ...sd, oracle: false }, hashes: false }) };
+      const c: any = await gradeCanonical(lang, u, srcPath, sigLine, oracle, primaryText, ep ? JSON.parse(readFileSync(ep, 'utf-8')) : null);
+      return c.fault ? { done: ungraded(`ORACLE FAULT: ${c.fault}`) } : { g: c.g, typeCheck: c.typeCheck };
+    },
+    js: async () => ({ g: await gradeVs(srcPath, oracle.exportName ?? u.name, held, oracle.mode, oracle.observe), typeCheck: null }),
+    ts: async () => {
+      const tsc = findTsc([dir, process.cwd()]);
+      if (!tsc) throw new Error('lang:ts reached grading without a TypeScript compiler');   // the structural gate halts first
+      const prep = prepareTs(tsc, srcPath, sigLine);
+      try {
+        return { typeCheck: prep.typeCheck, g: prep.emitted ? await gradeVs(prep.emitted, oracle.exportName ?? u.name, held, oracle.mode, oracle.observe)
+          : { pass: 0, total: held.length, full: false, miss: ['(tsc emitted nothing)'] } };
+      } finally { prep.cleanup(); }
+    },
+    unharnessed: async () => { throw new Error(`lang:${lang} reached grading in an rdv that does not harness it`); },
+  };
+  const graded: any = await GRADE[plan.route]();
+  if ('done' in graded) return graded.done;
+  const g = graded.g, typeCheck = graded.typeCheck;
   // no rung on a broken binding: the artifact was graded against a contract its language file was not written for
-  const rung = !binding.ok || (typeCheck && !typeCheck.ok) ? 'none' : g.full ? 'harness-verified' : typeCheck ? 'type-checked' : 'none';
+  const rung = langRung(binding, typeCheck, !!g.full);
   return { ...base, ...g, typeCheck, rung, carriedOk: true, carriedReport: [] };
 }
 
@@ -579,7 +638,7 @@ async function checkLangVariant(dir: string, u: any, lang: string, v: any) {
 const isV05 = (m: any) => (isVersion(m.specVersion) && cmpVer(m.specVersion, '0.5') >= 0) || (m.units || []).some((u: any) => Object.keys(u.variants || {}).some((k) => k.startsWith('lang:')));
 const lintV05 = (dir: string, u: any) => validateSir(dir, { mode: 'strict', unit: u.name });
 
-const variantOk = (x: any) => x.full && x.hashes && x.carriedOk && (x.typeCheck?.ok ?? true) && (x.binding?.ok ?? true);
+const variantOk = (x: any): boolean => variantGood({ full: !!x.full, hashes: !!x.hashes, carriedOk: !!x.carriedOk, typeCheckOk: x.typeCheck?.ok ?? null, bindingOk: x.binding?.ok ?? null });
 
 // v0.2 §12: a unit may carry a `variants` map (package | spec | …), each independently verified against its own
 // anchor. Absence ⇒ ONE implicit `package` variant from the unit's own fields (back-compat — the 218 shipped units).
@@ -594,66 +653,60 @@ async function checkUnit(dir: string, u: any, only: Set<string> | null = null) {
 // `only` = rdv check --lang js[,ts…]: an explicit, partial check — the named languages are graded in full and every other
 // lang: variant is reported NOT CHECKED (never "verified"). Without it, a missing toolchain halts the whole check (fail closed).
 async function cmdCheck(dir: string, only: Set<string> | null = null) {
+  // gather: the manifest, the languages it carries, and whether this rdv and this machine can check it
   const m = loadManifest(dir);
-  if (only) {
-    const carried = new Set<string>((m.units || []).flatMap((u: any) => Object.keys(u.variants || {}).filter((k) => k.startsWith('lang:')).map((k) => k.slice(5))));
-    const absent = [...only].filter((l) => !carried.has(l));
-    if (!carried.size || absent.length) {
-      console.log(`${C.b('rdv check')}  ${m.name}@${m.version}`);
-      console.log(C.r(`\n  HALTED — --lang ${[...only].join(',')}: ${carried.size ? `this bundle carries no lang:${absent.join(', lang:')} (it carries ${[...carried].map((l) => 'lang:' + l).join(', ')})` : 'this bundle has no per-language variants'}.`)); return 1;
-    }
-  }
-  const sv = specStatus(m, dir, only);
-  console.log(`${C.b('rdv check')}  ${m.name}@${m.version}   ${C.dim('source: ' + m.provenance.source)}   ${sv.label}`);
-  if (!sv.ok) {
-    // name the missing FEATURE when the bundle declared one — "upgrade rdv" is not
-    // actionable, "your rdv lacks par-interleaving" is
-    const why = sv.languages?.length || sv.missing?.length || sv.toolchains?.length
-      ? [sv.missing?.length ? `requires ${sv.missing.join(', ')}; this rdv implements ${[...IMPLEMENTED_FEATURES].join(', ')}` : '',
-         sv.languages?.length ? `carries ${sv.languages.map((l) => 'lang:' + l).join(', ')}; this rdv harnesses ${[...HARNESSED_LANGUAGES].join(', ')}` : '',
-         sv.toolchains?.length ? `carries ${sv.toolchains.map((l) => 'lang:' + l).join(', ')}, whose toolchain is not on this machine (${sv.toolchains.map((l) => toolchainOf(l)?.hint ?? l).join('; ')})` : '']
-          .filter(Boolean).join('; ')
-      : sv.reason ? sv.reason
-      : `built against SIR spec v${m.specVersion} and declares no \`features\` — without a declared feature set this rdv accepts specVersion ≤ v${SUPPORTED_SPEC}; a newer bundle (v0.5 included) verifies through the feature gate when every feature it declares is implemented here (${[...IMPLEMENTED_FEATURES].join(', ')})`;
-    const ready = sv.toolchains?.length && !sv.languages?.length && !sv.missing?.length
-      ? [...new Set<string>((m.units || []).flatMap((u: any) => Object.keys(u.variants || {}).filter((k) => k.startsWith('lang:')).map((k) => k.slice(5))))].filter((l) => !sv.toolchains!.includes(l))
-      : [];
-    console.log(C.r(`\n  HALTED — ${why}. ${sv.toolchains?.length && !sv.languages?.length && !sv.missing?.length ? 'Install it to verify' : 'Upgrade rdv to verify'}.`) +
-      (ready.length ? C.dim(`\n  Or check only the languages you have: rdv check ${relative(process.cwd(), dir) || '.'} --lang ${ready.join(',')}`) : '')); return 1;
-  }
+  const carried = [...new Set<string>((m.units || []).flatMap((u: any) => Object.keys(u.variants || {}).filter((k) => k.startsWith('lang:')).map((k) => k.slice(5))))];
+  const langHalt = checkOpening(only ? [...only] : null, carried);
+  const sv: Status = langHalt === null ? specStatus(m, dir, only) : { ok: false, label: '' };
   let ok = true; const strict = isV05(m); const skippedAll = new Set<string>();
-  for (const u of m.units) {
+  // plan: the steps in order (checkSteps, a held word); a step that answers a number ends the check with that exit code
+  const STEPS: Record<string, () => Promise<number | void> | number | void> = {
+    bareHead: () => console.log(`${C.b('rdv check')}  ${m.name}@${m.version}`),
+    haltLang: () => { console.log(C.r(`\n  HALTED — ${langHalt}.`)); return 1; },
+    head: () => console.log(`${C.b('rdv check')}  ${m.name}@${m.version}   ${C.dim('source: ' + m.provenance.source)}   ${sv.label}`),
+    // name the missing FEATURE when the bundle declared one — "upgrade rdv" is not actionable, "your rdv lacks par-interleaving" is
+    haltSpec: () => {
+      const toolchains = sv.toolchains ?? [];
+      const halt = specHalt({ missing: sv.missing ?? [], languages: sv.languages ?? [], toolchains, hints: toolchains.map((l) => toolchainOf(l)?.hint ?? l), implemented: [...IMPLEMENTED_FEATURES], harnessed: [...HARNESSED_LANGUAGES],
+        reason: sv.reason ?? null, specVersion: String(m.specVersion), supportedSpec: String(SUPPORTED_SPEC), carried, dirShown: relative(process.cwd(), dir) || '.' });
+      console.log(C.r(halt.halted) + (halt.orCheck !== null ? C.dim(halt.orCheck) : '')); return 1;
+    },
+    units: () => checkUnits(),
+    verdict: () => checkEnd(),
+  };
+  for (const step of checkSteps(langHalt, sv.ok)) { const code = await STEPS[step](); if (typeof code === 'number') return code; }
+  return 0;
+
+  // every unit, graded and printed; and the verdict over them all
+  async function checkUnits() { for (const u of m.units) await checkOne(u); }
+  function checkEnd(): number {
+    /* resynth halts on v0.5 bundles: the failed line never points a user at a command that refuses */
+    const verdict = checkVerdict({ ok, only: only ? [...only] : null, skipped: [...skippedAll], v05: !!isV05(m), dirShown: relative(process.cwd(), dir) || '.' });
+    console.log({ partial: C.y, verified: C.g, failed: C.r }[verdict.tone](verdict.text));
+    return verdict.code;
+  }
+  async function checkOne(u: any) {
     const r = await checkUnit(dir, u, only);
     const lint = strict ? lintV05(dir, u) : null; if (lint && !lint.ok) r.ok = false;   // a lint error FAILS the unit, whatever it grades
     ok = ok && r.ok;
     const single = r.variants.length === 1 && r.variants[0].variant === 'package';   // back-compat: render exactly as v0.1
-    console.log(`  ${r.ok ? C.g('✓ VERIFIED') : C.r('✗ FAILED')}  ${C.b(r.name)} ${C.dim(r.sig)}`);
-    if (lint) console.log(`     v0.5 lint ${lint.ok ? C.g('strict OK') : C.r(`${lint.errors.length} ERROR(S)`)}` +
-      lint.errors.slice(0, 8).map((e: any) => C.r(`\n       ${e.code} @${e.where}${e.line ? ':' + e.line : ''}${e.msg ? ' ' + e.msg : ''}`)).join('') + (lint.errors.length > 8 ? C.dim(`\n       … ${lint.errors.length - 8} more (sir-validate for the full list)`) : ''));
+    const linted = lint ? { ok: !!lint.ok, errors: lint.errors.map((e: any) => ({ code: String(e.code), where: String(e.where), line: e.line ? String(e.line) : null, msg: e.msg ? String(e.msg) : null })) } : null;
+    for (const line of unitHead(r.ok, String(r.name), String(r.sig), linted)) console.log(paint(line));
     for (const v of r.variants) {
       const vgood = variantOk(v);
-      const vlabel = single ? '' : `${vgood ? C.g('✓ ') : C.r('✗ ')}${C.b(v.variant)}${v.anchor ? C.dim(` ⟂ ${v.anchor.kind}${v.anchor.ref ? ':' + v.anchor.ref : ''}`) : ''}  `;
-      console.log(`     ${vlabel}held-out ${vgood ? C.g(`${v.pass}/${v.total}`) : C.r(`${v.pass}/${v.total}` + (v.miss.length ? ` miss=[${v.miss.join(',')}]` : ''))}` +
-        `   hashes ${v.hashes ? C.g('match') : C.r(`MISMATCH (src:${v.sd.src} oracle:${v.sd.oracle} sir:${v.sd.sir} spec:${v.sd.spec})`)}` +
-        `   ${C.dim(`(${v.frozen} frozen / ${v.total} held-out, ${r.kind})`)}`);
-      if (v.lang) console.log(`     ${C.dim('rung')} ${v.rung === 'harness-verified' ? C.g(v.rung) : v.rung === 'spec-only' ? C.dim(v.rung) : C.r(v.rung)}` +
-        (v.claimed && v.claimed !== v.rung ? C.dim(` (bundle claims ${v.claimed}${['cross-verified', 'oracle-anchored'].includes(v.claimed) ? '; this rdv checks up to harness-verified' : ''})`) : '') +
-        `   binding ${v.binding.ok ? C.g(v.binding.report) : C.r(v.binding.report)}` +
-        (v.typeCheck ? `   ${v.typeCheck.ok ? C.g(v.typeCheck.report) : C.r(v.typeCheck.report)}` : '') + (v.note ? `   ${C.r(v.note)}` : '') +
-        (v.narrowed ? C.dim(`   ${v.narrowed} vector(s) narrowed (outside lang:${v.lang}'s envelope)`) : '') +
-        (v.firstMiss ? C.r(`\n       first miss (${v.firstMiss.args.join(', ')}) expected ${v.firstMiss.expected} got ${v.firstMiss.got}`) : ''));
-      if (v.carriedReport.length) console.log(`     carried-data ${v.carriedOk ? C.g('attested') : C.r('UNVERIFIED')}   ` +
-        v.carriedReport.map((c: any) => `${c.file} [hash:${c.hashOk ? 'ok' : C.r('BAD')} authority:${c.authOk ? 'ok' : C.r(c.attested ? 'FAIL' : 'none')}]`).join(' '));
+      console.log('     ' + paint(variantLabel(single, vgood, String(v.variant), v.anchor ? String(v.anchor.kind) : null, v.anchor?.ref ? String(v.anchor.ref) : null)) +
+        paint(heldOutSegs({ good: vgood, pass: v.pass, total: v.total, miss: v.miss, hashes: !!v.hashes, src: !!v.sd.src, oracle: !!v.sd.oracle, sir: !!v.sd.sir, spec: !!v.sd.spec, frozen: v.frozen, kind: String(r.kind) })));
+      if (v.lang) {
+        const rc = rungCell(v.rung, v.claimed);
+        console.log(paint(rungSegs(v.rung, rc.tone, rc.note, !!v.binding.ok, v.binding.report)) + paint(langExtraSegs({
+          typeCheck: v.typeCheck ? { ok: !!v.typeCheck.ok, report: String(v.typeCheck.report) } : null, note: v.note ? String(v.note) : null, narrowed: v.narrowed || 0, lang: String(v.lang),
+          firstMiss: v.firstMiss ? { args: v.firstMiss.args.join(', '), expected: String(v.firstMiss.expected), got: String(v.firstMiss.got) } : null })));
+      }
+      const carriedLine = carriedSegs(!!v.carriedOk, v.carriedReport.map((c: any) => ({ file: String(c.file), hashOk: !!c.hashOk, authOk: !!c.authOk, attested: !!c.attested })));
+      if (carriedLine.length) console.log(paint(carriedLine));
     }
     for (const s of r.skipped) { skippedAll.add(s); console.log(`     ${C.y('– ')}${C.b(s)}  ${C.y('NOT CHECKED')}${C.dim(' (--lang)')}`); }
   }
-  if (only && skippedAll.size && ok) {
-    console.log(C.y(`\n  VERIFIED FOR ${[...only].map((l) => 'lang:' + l).join(', ')} ONLY — ${[...skippedAll].join(', ')} NOT CHECKED. Drop --lang (with every toolchain installed) for the full check.`));
-    return 0;
-  }
-  console.log(ok ? C.g(`\n  ALL UNITS VERIFIED — shipped src matches its contract.`)
-                 : C.r(`\n  VERIFICATION FAILED — do not trust this src; ${isV05(m) ? 're-derive it from its contract with the sir-factory loop (sir-factory prepare → blind emitters → sir-factory grade → pack-v05)' : `rebuild with: rdv resynth ${relative(process.cwd(), dir) || '.'}`}`));   /* resynth halts on v0.5 bundles: never point a user at a command that refuses */
-  return ok ? 0 : 1;
 }
 
 function buildPrompt(dir: string, u: any, outPath: string) {
@@ -680,11 +733,8 @@ Then report the path and byte size.`;
 // v0.5 language variants (a primary sir/<unit>.sir + sir/<unit>.<lang>.sir, a canonical oracle, a driver per language) are not
 // re-derivable by this resynth, which knows only the v0.1-v0.4 single-spec unit (u.spec + u.oracle, graded through gradeVs). HALT
 // with the way forward rather than crash on the missing u.spec (or, worse, rebuild one language and stamp it as the unit).
-const resynthHalt = (m: any): string | null => {
-  if (isV05(m)) return 'resynth of v0.5 language variants is not supported in this rdv yet — re-derive with sir-factory (prepare → emit → grade → pack-v05); `rdv check` verifies it';
-  const odd = (m.units || []).find((u: any) => !(u.spec ?? u.sir) || !u.oracle || !u.src);   // a variants-only unit: no single spec/oracle/src to rebuild
-  return odd ? `unit '${odd.name}' has no single spec/oracle/src to rebuild (a variants-only unit) — resynth is not supported for it in this rdv; \`rdv check\` verifies it` : null;
-};
+const resynthHalt = (m: any): string | null =>
+  resynthHaltOf(!!isV05(m), (m.units || []).map((u: any) => ({ name: String(u.name), spec: !!(u.spec ?? u.sir), oracle: !!u.oracle, src: !!u.src })));
 
 function cmdResynthPrepare(dir: string, unitName: string | null, n: number) {
   const m = loadManifest(dir);
@@ -724,7 +774,8 @@ async function cmdResynthApply(dir: string, unitName: string | null) {
   for (const u of units) {
     const rdir = resolve(dir, '.resynth', u.name);
     const emits = existsSync(rdir) ? readdirSync(rdir).filter((f) => /^emit_\d+\.ts$/.test(f)).sort() : [];
-    if (!emits.length) { console.log(C.r(`  ${u.name}: no emissions in ${relative(dir, rdir)} — run prepare + spawn the workers first`)); ok = false; continue; }
+    // what is reported for a unit, and whether its rebuild is applied, is the word resynthUnitReport
+    if (!emits.length) { for (const l of resynthUnitReport({ name: String(u.name), dir: relative(dir, rdir), graded: [], hasQuorum: false, fullCount: 0 }).lines) console.log(paint(l)); ok = false; continue; }
     const oracle = JSON.parse(readFileSync(resolve(dir, u.oracle), 'utf-8'));
     const held = oracle.heldout || oracle.vectors;
     const graded: any[] = [];
@@ -733,8 +784,9 @@ async function cmdResynthApply(dir: string, unitName: string | null) {
     // class checkVariant already fixed.
     for (const f of emits) graded.push({ f, ...(await gradeVs(resolve(rdir, f), oracle.exportName ?? u.name, held, oracle.mode, oracle.observe)) });
     const q = quorum(graded, 2);
-    console.log(`  ${C.b(u.name)}: ` + graded.map((g) => `${g.f.replace('.ts', '')} ${g.full ? C.g(g.pass + '/' + g.total) : C.r(g.pass + '/' + g.total)}`).join('  '));
-    if (!q.hasQuorum) { console.log(C.r(`     NO-QUORUM (${q.fullCount}/${graded.length} full) — not applied. Add coverage or escalate the worker tier.`)); ok = false; continue; }
+    const report = resynthUnitReport({ name: String(u.name), dir: relative(dir, rdir), graded: graded.map((g) => ({ file: g.f, full: !!g.full, pass: g.pass, total: g.total })), hasQuorum: !!q.hasQuorum, fullCount: q.fullCount });
+    for (const l of report.lines) console.log(paint(l));
+    if (!report.apply) { ok = false; continue; }
     const winnerFile = graded[q.winnerIdx].f;
     const winner = resolve(rdir, winnerFile);
     const header = `// @rederive/${m.name.split('/').pop()} — verified-recompose of ${u.name} (${m.provenance.source}). ZERO-DEP.\n` +
@@ -762,15 +814,10 @@ function cmdVis(dir: string) {
 }
 
 function renderVis(m: any, units: any[], esc: (s: string) => string) {
-  const unitCards = units.map((u) => `
-    <div class="unit">
-      <div class="uhead"><span class="badge ${u.verified ? 'ok' : 'no'}">${u.verified ? 'VERIFIED ' + u.verified.quorum : 'unverified'}</span>
-        <code class="uname">${esc(u.name)}</code> <span class="sig">${esc(u.sig)}</span> <span class="kind">${u.kind}</span></div>
-      <div class="meta">oracle: <b>${u.verified?.frozen ?? '?'}</b> frozen / <b>${u.verified?.heldout ?? '?'}</b> held-out · quorum <b>${u.verified?.quorum ?? '?'}</b> · zero-dep</div>
-      ${(u.knownLimitations || []).map((l: string) => `<div class="limit">⚠ ${esc(l)}</div>`).join('')}
-      <pre class="sir">${esc(u.sirText)}</pre>
-      <div class="hashes">src <code>${(u.srcSha256 || '').slice(0, 16)}</code> · oracle <code>${(u.oracleSha256 || '').slice(0, 16)}</code> · spec <code>${(u.specSha256 || '').slice(0, 16)}</code></div>
-    </div>`).join('');
+  const shown = (x: any): string | null => (x === undefined || x === null ? null : String(x));
+  const unitCards = units.map((u) => visUnitCard({ name: u.name, sig: u.sig, kind: String(u.kind),
+    verified: u.verified ? { badge: String(u.verified.quorum), frozen: shown(u.verified.frozen), heldout: shown(u.verified.heldout), quorum: shown(u.verified.quorum) } : null,
+    limitations: u.knownLimitations || [], sirText: u.sirText, srcSha: u.srcSha256 || '', oracleSha: u.oracleSha256 || '', specSha: u.specSha256 || '' })).join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(m.name)} — SIR package</title><style>
 :root{--bg:#f6f3ec;--paper:#fffdf8;--ink:#1b1a17;--muted:#6f6a60;--line:#e6ded0;--clay:#c8553d;--teal:#2f6f63;--teal-soft:#dcebe6;--clay-soft:#f0d9d1}
@@ -817,71 +864,55 @@ ${unitCards}</section>
 //   packages can run code at install (the worm vector), and how many ship a verifiable contract.
 // Lockfile-first (package-lock v2/v3 carries exact dev + hasInstallScript flags); node_modules walk fallback.
 function cmdAudit(dir: string, asJson: boolean): number {
+  // gather: what is in the folder (a package.json, the packages its lockfile lists, a node_modules)
   const pjPath = resolve(dir, 'package.json');
-  if (!existsSync(pjPath)) { console.log(C.r(`rdv audit: no package.json in ${dir}`)); return 1; }
-  const pj = JSON.parse(readFileSync(pjPath, 'utf-8'));
+  const hasPackageJson = existsSync(pjPath);
+  const pj = hasPackageJson ? JSON.parse(readFileSync(pjPath, 'utf-8')) : {};
   const declared = { deps: Object.keys(pj.dependencies || {}).length, dev: Object.keys(pj.devDependencies || {}).length };
-
   type Entry = { name: string; dev: boolean; hook: boolean; diskPath: string };
-  const entries: Entry[] = [];
-  let source = '';
   const lockPath = resolve(dir, 'package-lock.json');
-  if (existsSync(lockPath)) {
-    const lock = JSON.parse(readFileSync(lockPath, 'utf-8'));
-    if (lock.packages) {
-      source = 'package-lock.json';
-      for (const [k, v] of Object.entries(lock.packages) as [string, any][]) {
-        const idx = k.lastIndexOf('node_modules/');
-        if (idx === -1) continue;
-        entries.push({ name: k.slice(idx + 'node_modules/'.length), dev: !!v.dev, hook: !!v.hasInstallScript, diskPath: resolve(dir, k) });
-      }
-    }
-  }
-  if (!entries.length) {
-    const nm = resolve(dir, 'node_modules');
-    if (!existsSync(nm)) { console.log(C.r('rdv audit: no package-lock.json and no node_modules — run npm install (or npm i --package-lock-only) first')); return 1; }
-    source = 'node_modules walk (no lockfile — runtime/dev split unavailable)';
-    const top = readdirSync(nm).filter((d) => !d.startsWith('.'));
-    for (const d of top) {
-      if (d.startsWith('@')) { for (const s of readdirSync(resolve(nm, d))) entries.push({ name: `${d}/${s}`, dev: false, hook: false, diskPath: resolve(nm, d, s) }); }
-      else entries.push({ name: d, dev: false, hook: false, diskPath: resolve(nm, d) });
-    }
-  }
-
-  // augment from disk where installed: real scripts (the lockfile flag can lag) + verified-contract detection
-  const hookKinds = ['preinstall', 'install', 'postinstall'];
+  const lock = hasPackageJson && existsSync(lockPath) ? JSON.parse(readFileSync(lockPath, 'utf-8')) : { packages: null };
+  const listed: Entry[] = (Object.entries(lock.packages || {}) as [string, any][]).filter(([k]) => k.lastIndexOf('node_modules/') !== -1)
+    .map(([k, v]) => ({ name: k.slice(k.lastIndexOf('node_modules/') + 'node_modules/'.length), dev: !!v.dev, hook: !!v.hasInstallScript, diskPath: resolve(dir, k) }));
+  const nm = resolve(dir, 'node_modules');
+  // plan: a refusal, or the steps to run in order (depAuditPlan, a held word)
+  const plan = depAuditPlan({ dir, hasPackageJson, lockEntries: listed.length, hasNodeModules: existsSync(nm), asJson });
+  if (plan.refusal !== null) { console.log(C.r(plan.refusal)); return 1; }
+  const source = plan.source;
+  let entries: Entry[] = [];
   let verified = 0;
-  const hookNames: string[] = [];
-  for (const e of entries) {
-    try {
-      if (existsSync(resolve(e.diskPath, 'package.json'))) {
-        const epj = JSON.parse(readFileSync(resolve(e.diskPath, 'package.json'), 'utf-8'));
-        if (hookKinds.some((h) => epj.scripts && epj.scripts[h])) e.hook = true;
+  const tallied = () => ({ ...auditTally(entries.map((e) => ({ name: e.name, dev: e.dev, hook: e.hook }))), splitKnown: source.startsWith('package-lock') });
+  const STEPS: Record<string, () => void> = {
+    useLock: () => { entries = listed; },
+    walk: () => {
+      for (const d of readdirSync(nm).filter((x) => !x.startsWith('.'))) {
+        if (d.startsWith('@')) { for (const sub of readdirSync(resolve(nm, d))) entries.push({ name: `${d}/${sub}`, dev: false, hook: false, diskPath: resolve(nm, d, sub) }); }
+        else entries.push({ name: d, dev: false, hook: false, diskPath: resolve(nm, d) });
       }
-      if (e.name.startsWith('@rederive/') || existsSync(resolve(e.diskPath, 'sir.manifest.json'))) verified++;
-    } catch { /* unreadable package — count it, can't inspect it */ }
-    if (e.hook) hookNames.push(e.name);
-  }
-  const delivered = entries.length;
-  const devOnly = entries.filter((e) => e.dev).length;
-  const runtime = delivered - devOnly;
-  const hooks = hookNames.length;
-  const splitKnown = source.startsWith('package-lock');
-
-  if (asJson) {
-    console.log(JSON.stringify({ name: pj.name, version: pj.version, declared, delivered, runtime: splitKnown ? runtime : null, devOnly: splitKnown ? devOnly : null, installHooks: hooks, hookPackages: hookNames.sort(), verified, source }, null, 2));
-    return 0;
-  }
-  console.log(`${C.b('rdv audit')}  ${pj.name}@${pj.version}   ${C.dim(source)}`);
-  console.log(`  you chose                 ${C.b(String(declared.deps))} dependenc${declared.deps === 1 ? 'y' : 'ies'} ${C.dim(`(+ ${declared.dev} dev)`)}`);
-  console.log(`  npm delivered             ${C.y(C.b(String(delivered)))} packages${splitKnown ? `   ${C.dim(`(${runtime} runtime · ${devOnly} dev-only)`)}` : ''}`);
-  console.log(`  install-time code rights  ${hooks ? C.r(C.b(String(hooks))) : C.g('0')} ${C.dim('packages carry preinstall/install/postinstall hooks')}`);
-  if (hooks) console.log(`  ${C.dim('  → ' + hookNames.sort().slice(0, 8).join(', ') + (hooks > 8 ? `, +${hooks - 8} more` : ''))}`);
-  console.log(`  ship a verifiable contract ${verified ? C.g(C.b(String(verified))) : C.r('0')} ${C.dim(`of ${delivered}`)}`);
-  console.log('');
-  if (!splitKnown) console.log(C.dim('  tip: `npm i --package-lock-only --package-lock=true` writes the exact tree (runtime/dev split) without installing.'));
-  console.log(C.dim('  the verify leg needs none of this: `rdv check` runs offline — node + the in-repo bundles, no install.'));
-  console.log(C.dim('  shrink the surface: https://rederive.ai/prompt.md  (verify · re-derive · de-dependency)'));
+    },
+    // augment from disk where installed: real scripts (the lockfile flag can lag) + verified-contract detection
+    inspect: () => {
+      const hookKinds = ['preinstall', 'install', 'postinstall'];
+      for (const e of entries) {
+        try {
+          if (existsSync(resolve(e.diskPath, 'package.json'))) {
+            const epj = JSON.parse(readFileSync(resolve(e.diskPath, 'package.json'), 'utf-8'));
+            if (hookKinds.some((h) => epj.scripts && epj.scripts[h])) e.hook = true;
+          }
+          if (e.name.startsWith('@rederive/') || existsSync(resolve(e.diskPath, 'sir.manifest.json'))) verified++;
+        } catch { /* unreadable package — count it, can't inspect it */ }
+      }
+    },
+    json: () => {
+      const { delivered, devOnly, runtime, hooks, hookPackages, splitKnown } = tallied();
+      console.log(JSON.stringify({ name: pj.name, version: pj.version, declared, delivered, runtime: splitKnown ? runtime : null, devOnly: splitKnown ? devOnly : null, installHooks: hooks, hookPackages, verified, source }, null, 2));
+    },
+    report: () => {
+      const { delivered, devOnly, runtime, hooks, shown, splitKnown } = tallied();
+      for (const line of auditLines({ name: String(pj.name), version: String(pj.version), source, deps: declared.deps, dev: declared.dev, delivered, runtime, devOnly, hooks, shown, verified, splitKnown })) console.log(paint(line));
+    },
+  };
+  for (const step of plan.steps) STEPS[step]();
   return 0;
 }
 
@@ -907,8 +938,6 @@ function cmdAudit(dir: string, asJson: boolean): number {
 // ============================================================================
 
 type GLevel = 'green' | 'yellow' | 'red';
-const GLEVELS: Record<GLevel, number> = { green: 0, yellow: 1, red: 2 };
-const gworse = (a: GLevel, b: GLevel): GLevel => (GLEVELS[a] >= GLEVELS[b] ? a : b);
 interface GDep { name: string; version: string; direct: boolean; hasInstallScript: boolean; from?: string }
 interface GGarnish { known: boolean; created: Date | null; contributors: number | null }
 interface GEval { level: GLevel; flags: string[] }
@@ -920,58 +949,27 @@ const GUARD_ALLOWLIST = new Set(['esbuild', 'fsevents', 'sharp', 'node-sass', 'n
   '@parcel/watcher', 'lightningcss', '@tailwindcss/oxide', 'playwright', 'puppeteer', 'electron', 'cypress']);
 const GUARD_CONTRIB_MIN = 5; // GitHub contributors above which real eyes are on the code (bus factor, not popularity)
 
-function guardKeyToName(key: string): string | null {
-  const i = key.lastIndexOf('node_modules/');
-  return i === -1 ? null : key.slice(i + 'node_modules/'.length);
-}
+const guardByName = (deps: GDep[]): Map<string, GDep> => new Map(deps.map((d) => [d.name, d]));
 
 function guardParseNpm(path: string): Map<string, GDep> {
   const lock = JSON.parse(readFileSync(path, 'utf8'));
   const pkgs = lock.packages || {};
   const root = pkgs[''] || {};
-  const direct = new Set<string>([...Object.keys(root.dependencies || {}), ...Object.keys(root.devDependencies || {}), ...Object.keys(root.optionalDependencies || {})]);
-  const byName = new Map<string, GDep>();
-  for (const [key, v] of Object.entries<any>(pkgs)) {
-    if (key === '') continue;
-    const name = guardKeyToName(key);
-    if (!name) continue;
-    if (!byName.has(name) || key === 'node_modules/' + name)
-      byName.set(name, { name, version: v.version || '', hasInstallScript: !!v.hasInstallScript, direct: direct.has(name) });
-  }
-  return byName;
+  const direct = [...Object.keys(root.dependencies || {}), ...Object.keys(root.devDependencies || {}), ...Object.keys(root.optionalDependencies || {})];
+  return guardByName(npmLockDeps(Object.entries<any>(pkgs).map(([key, v]) => ({ key, version: v.version || '', hook: !!v.hasInstallScript })), direct));
 }
 
 function guardParsePnpm(path: string): Map<string, GDep> {
-  const lines = readFileSync(path, 'utf8').split('\n');
-  const byName = new Map<string, GDep>();
-  const directNames = new Set<string>();
-  let section = '';
-  for (const line of lines) {
-    if (/^[a-zA-Z]/.test(line)) { section = line.split(':')[0]; continue; }
-    if (section === 'packages' && line.startsWith('  ') && line[2] !== ' ' && line.trimEnd().endsWith(':')) {
-      const k = line.trim().replace(/:$/, '').replace(/^['"]|['"]$/g, '');
-      const at = k.lastIndexOf('@');
-      if (at > 0) { const name = k.slice(0, at); if (!byName.has(name)) byName.set(name, { name, version: k.slice(at + 1), direct: false, hasInstallScript: false }); }
-    } else if (section === 'importers' && line.startsWith('      ') && line[6] !== ' ' && line.trimEnd().endsWith(':')) {
-      const name = line.trim().replace(/:$/, '').replace(/^['"]|['"]$/g, '');
-      if (!['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'].includes(name)) directNames.add(name);
-    }
-  }
-  for (const name of directNames) {
-    if (byName.has(name)) byName.get(name)!.direct = true;
-    else byName.set(name, { name, version: '', direct: true, hasInstallScript: false });
-  }
+  let onlyBuilt: string[] = [];
   const pkgPath = join(dirname(path), 'package.json'); // pnpm hook signal = onlyBuiltDependencies grant
-  if (existsSync(pkgPath)) { try { const pkg = JSON.parse(readFileSync(pkgPath, 'utf8')); for (const name of (pkg.pnpm?.onlyBuiltDependencies || [])) if (byName.has(name)) byName.get(name)!.hasInstallScript = true; } catch { /* ignore */ } }
-  return byName;
+  if (existsSync(pkgPath)) { try { onlyBuilt = [...(JSON.parse(readFileSync(pkgPath, 'utf8')).pnpm?.onlyBuiltDependencies || [])]; } catch { /* ignore */ } }
+  return guardByName(pnpmLockDeps(readFileSync(path, 'utf8'), onlyBuilt));
 }
 
 const guardLoad = (path: string): Map<string, GDep> => (path.endsWith('pnpm-lock.yaml') ? guardParsePnpm : guardParseNpm)(path);
 
 function guardDiff(base: Map<string, GDep>, head: Map<string, GDep>): { added: GDep[]; bumped: GDep[] } {
-  const added: GDep[] = [], bumped: GDep[] = [];
-  for (const [name, h] of head) { const b = base.get(name); if (!b) added.push(h); else if (b.version !== h.version) bumped.push({ ...h, from: b.version }); }
-  return { added, bumped };
+  return lockDiff([...base.values()], [...head.values()]);
 }
 
 async function guardFetchJson(url: string, ms = 1500): Promise<any> {
@@ -987,8 +985,8 @@ async function guardContributors(owner: string, repo: string): Promise<number | 
     clearTimeout(t);
     if (!r.ok) return null;
     const link = r.headers.get('link');
-    const last = link && link.match(/[?&]page=(\d+)>;\s*rel="last"/);
-    if (last) return parseInt(last[1], 10);
+    const last = contributorsFromLink(link ?? null);
+    if (last !== null) return last;
     const arr = await r.json();
     return Array.isArray(arr) ? arr.length : null;
   } catch { return null; }
@@ -998,31 +996,16 @@ async function guardGarnish(name: string): Promise<GGarnish> {
   const pack = await guardFetchJson(`https://registry.npmjs.org/${encodeURIComponent(name).replace('%40', '@')}`);
   const created = pack?.time?.created ? new Date(pack.time.created) : null;
   const url: string | undefined = typeof pack?.repository === 'string' ? pack.repository : pack?.repository?.url;
-  const m = url && url.match(/github\.com[/:]([^/]+)\/([^/.#]+)/i);
-  const contributors = m ? await guardContributors(m[1], m[2]) : null;
+  const repo = repoOf(url ?? null);
+  const contributors = repo ? await guardContributors(repo.owner, repo.repo) : null;
   return { known: !!pack, created, contributors };
 }
 
-function guardEstablished(name: string, g: GGarnish | null): { yes: boolean; why: string } {
-  if (GUARD_ALLOWLIST.has(name)) return { yes: true, why: 'allowlisted native dep' };
-  if (g && g.contributors !== null && g.contributors >= GUARD_CONTRIB_MIN) return { yes: true, why: `${g.contributors}+ contributors` };
-  return { yes: false, why: g && g.contributors !== null ? `only ${g.contributors} contributor(s)` : 'contributors unknown (private/offline)' };
-}
-
 function guardEval(dep: GDep, kind: 'added' | 'bumped', g: GGarnish | null): GEval {
-  const flags: string[] = [];
-  let level: GLevel = 'green';
-  const verified = dep.name.startsWith('@rederive/');
-  if (verified) flags.push('rederive-verified');
-  if (dep.hasInstallScript) {
-    const est = guardEstablished(dep.name, g);
-    if (est.yes) flags.push(`install hook — established (${est.why}), treated as a build step`);
-    else { flags.push(`install hook on non-established package (${est.why}) — worm vector; allowlist it if it's a known-safe native dep`); level = 'red'; }
-  }
-  if (kind === 'added' && dep.direct && !verified && level !== 'red') { flags.push('new unverified dependency'); level = gworse(level, 'yellow'); }
-  if (g && g.created) { const age = (Date.now() - g.created.getTime()) / 86400000; if (age < 30) { flags.push(`brand-new package (${Math.round(age)}d old — typosquat window)`); level = gworse(level, 'yellow'); } }
-  if (g && !g.known) flags.push('registry: unknown (private/offline — not blocking)');
-  return { level, flags };
+  // the word reads no clock: the registry's publish date is turned into an age here
+  const garnish = g ? { known: g.known, ageDays: g.created ? (Date.now() - g.created.getTime()) / 86400000 : null } : null;
+  return guardVerdict({ name: dep.name, hook: dep.hasInstallScript, direct: dep.direct, added: kind === 'added', allowlisted: GUARD_ALLOWLIST.has(dep.name),
+    contributors: g ? g.contributors : null, min: GUARD_CONTRIB_MIN }, garnish);
 }
 
 async function cmdGuard(basePath: string, headPath: string, reporter: string): Promise<number> {
@@ -1030,23 +1013,18 @@ async function cmdGuard(basePath: string, headPath: string, reporter: string): P
   const results: (GDep & GEval & { kind: string })[] = [];
   for (const d of added) { const g = (d.direct || d.hasInstallScript) ? await guardGarnish(d.name) : null; results.push({ ...d, kind: 'added', ...guardEval(d, 'added', g) }); }
   for (const d of bumped) { const g = d.hasInstallScript ? await guardGarnish(d.name) : null; results.push({ ...d, kind: 'bumped', ...guardEval(d, 'bumped', g) }); }
-  const overall = results.reduce<GLevel>((a, r) => gworse(a, r.level), 'green');
+  const overall: GLevel = guardOverall(results.map((r) => r.level));
 
-  if (reporter === 'json') { console.log(JSON.stringify({ overall, counts: { added: added.length, bumped: bumped.length }, results }, null, 2)); return overall === 'red' ? 1 : 0; }
-
-  const nags = results.filter((r) => r.direct || r.level === 'red');
-  const transitives = results.filter((r) => !r.direct && r.level !== 'red');
-  const dot = { green: C.g('●'), yellow: C.y('●'), red: C.r('●') } as Record<GLevel, string>;
-  if (reporter === 'github') {
-    for (const r of nags) { const lvl = r.level === 'red' ? 'error' : r.level === 'yellow' ? 'warning' : 'notice'; console.log(`::${lvl} title=dep-guard::${r.name}@${r.version} — ${r.flags.join('; ')}`); }
-  } else if (reporter === 'ado') {
-    for (const r of nags.filter((x) => x.level !== 'green')) console.log(`##vso[task.logissue type=${r.level === 'red' ? 'error' : 'warning'}]dep-guard: ${r.name}@${r.version} — ${r.flags.join('; ')}`);
-  } else {
-    console.log(`\n  ${dot[overall]} ${C.b('dep-guard: ' + overall.toUpperCase())}   ${C.dim(`(${added.length} added, ${bumped.length} bumped)`)}\n`);
-    for (const r of nags) { console.log(`  ${dot[r.level]} ${r.name}@${r.version}${r.from ? C.dim(' (from ' + r.from + ')') : ''}${r.direct ? '' : C.dim(' [transitive]')}`); for (const f of r.flags) console.log(`      ${C.dim('· ' + f)}`); }
-    if (transitives.length) console.log(`\n  ${C.dim(`+ ${transitives.length} transitive dep(s) added, none tripped a hard signal (rolled up).`)}`);
-    console.log(`\n  ${C.dim(`GitHub check: ${overall === 'red' ? 'failure' : overall === 'yellow' ? 'neutral' : 'success'}  ·  ADO: ${overall === 'red' ? 'error + exit 1' : overall === 'yellow' ? 'warning' : 'pass'}`)}\n`);
-  }
+  const issues = () => { for (const r of results.filter((x) => x.direct || x.level === 'red')) { const line = guardIssueLine(reporter, r.level, r.name, r.version, r.flags); if (line !== null) console.log(line); } };
+  // how the verdict is reported: one way per reporter, a person's report for any other name
+  const REPORT: Record<string, () => void> = {
+    json: () => console.log(JSON.stringify({ overall, counts: { added: added.length, bumped: bumped.length }, results }, null, 2)),
+    github: issues,
+    ado: issues,
+    human: () => { for (const line of guardHumanLines({ overall, added: added.length, bumped: bumped.length,
+      results: results.map((r) => ({ name: r.name, version: r.version, from: r.from ?? null, direct: r.direct, level: r.level, flags: r.flags })) })) console.log(paint(line)); },
+  };
+  (Object.hasOwn(REPORT, reporter) ? REPORT[reporter] : REPORT.human)();
   return overall === 'red' ? 1 : 0;
 }
 
@@ -1087,12 +1065,14 @@ const USAGE = [
   '',
   ...INIT_USAGE.split('\n').map((l, i) => i ? l : '  ' + l.replace(/^usage: /, '')),
   '  rdv doctor [dir] [--brief] [--strict] [--profiles-dir P]',
-  '                compare the live judge (plugin/sir-factory/typikon/rdv/toolchain) to rederive.lock; --brief prints one',
+  '                compare the live judge (plugin/sir-factory/rdv/toolchain) to rederive.lock; --brief prints one',
   '                line (for a SessionStart hook), --strict exits 1 on DRIFT/MISSING (for CI)',
   '  rdv claude [claude-args…] [--init] [--allow-api-key]',
-  '                report whether the optional sir-factory/typikon are found, init the repo if it is not (--init),',
+  '                report whether the optional sir-factory is found, init the repo if it is not (--init),',
   '                then exec the real `claude` with your args; refuses while ANTHROPIC_API_KEY is set unless',
   '                --allow-api-key',
+  SETUP_USAGE,
+  ...LOCK_USAGE,
   '  rdv check <pkgdir>',
   '                verify src/ against the held-out oracle + content hashes (deterministic, no tokens); a v0.5',
   '                bundle is also held to the strict v0.5 SIR lint; js/ts/rust variants each graded by their driver',
@@ -1118,82 +1098,87 @@ const USAGE = [
   '                non-established dep',
   '  rdv --version | --help',
 ].join('\n');
+// `rdv --help`: the front page. The handful of things a person does, in plain words; everything else is `rdv help --all`.
+const FRONT = [
+  'rdv: keep what works working, and know what your code is held to.',
+  '',
+  '  rdv                          where this project stands: what is locked, and whether it still matches',
+  '  rdv setup                    once per machine; after it, open Claude Code in any project and just build',
+  '  rdv lock <file> <function> --inputs <inputs.json>',
+  '                               hold a working function to what it does now',
+  '  rdv relock <name>            show a change to a locked function; --accept records it',
+  '  rdv build <name> --rules <rules.txt> --into <file>',
+  '                               a new function from written rules, checked against answers it never saw',
+  '  rdv accept <name> --by <who> declare a built function working as expected (a person\'s call); locks its rules',
+  '  rdv show [name]              every word the project has, or one function in full',
+  '  rdv check <package>          verify a rederive package against its held-back tests',
+  '  rdv audit [dir]              what your dependencies really install',
+  '',
+  '  rdv help --all               every command and option',
+].join('\n');
 const INIT_VALUE_FLAGS = new Set(['--lang', '--type', '--profiles-dir', '--marketplace', '--refresh']);
 const INIT_FLAGS = new Set([...INIT_VALUE_FLAGS, '--yes', '--dry-run', '--adopt', '--force-adopt', '--prune-agents', '--force', '--help', '-h']);
-function validateInitArgs(argv: string[]): { help: boolean; unknown?: string } {
-  let help = false;
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (!a.startsWith('-')) continue; // positional (the target dir) — not a flag
-    if (a === '--help' || a === '-h') { help = true; continue; }
-    if (!INIT_FLAGS.has(a)) return { help: false, unknown: a };
-    if (INIT_VALUE_FLAGS.has(a)) i++; // its value is consumed, not a flag itself
-  }
-  return { help };
-}
-
 async function main() {
   const [cmd, dirArg] = process.argv.slice(2);
   // ANY token starting with '-' is a flag, single- or double-dash — never the target dir
   // ('-h' used to resolve to a literal directory named "-h").
-  const dir = resolve(dirArg && !dirArg.startsWith('-') ? dirArg : '.');
+  const dir = resolve(targetDir(dirArg ?? null));
   const has = (f: string) => process.argv.includes(f);
-  const arg = (name: string, d: string) => { const i = process.argv.indexOf(name); return i >= 0 ? process.argv[i + 1] : d; };
-  const argOpt = (name: string): string | undefined => { const i = process.argv.indexOf(name); return i >= 0 ? process.argv[i + 1] : undefined; };
+  const arg = (name: string, d: string): string => flagValue(process.argv, name, d) ?? (undefined as any);
+  const argOpt = (name: string): string | undefined => flagValue(process.argv, name, null) ?? undefined;
   // repeatable value flags (--refresh PATH --refresh PATH …) — argOpt only ever finds the FIRST
-  const argAll = (name: string): string[] => {
-    const out: string[] = [];
-    for (let i = 0; i < process.argv.length; i++) if (process.argv[i] === name && process.argv[i + 1] !== undefined) out.push(process.argv[i + 1]);
-    return out;
-  };
+  const argAll = (name: string): string[] => flagValues(process.argv, name);
   const unit = has('--unit') ? arg('--unit', '') : null;
-  try {
-    if (cmd === '--version' || cmd === '-v') {
-      const { version, commit } = rdvInfo();
-      console.log(commit ? `rdv ${version} (${commit})` : `rdv ${version}`);
-      process.exit(0);
-    }
-    if (cmd === 'init') {
-      const v = validateInitArgs(process.argv.slice(3));
-      if (v.unknown) { console.error(`rdv init: unknown flag '${v.unknown}'\n`); console.error(INIT_USAGE); process.exit(2); }
-      if (v.help) { console.log(INIT_USAGE); process.exit(0); } // asking for help isn't an error — scripts/shells expect 0
-      process.exit(await cmdInit(dir, {
-        lang: argOpt('--lang'), type: argOpt('--type'), profilesDir: argOpt('--profiles-dir'),
-        marketplace: argOpt('--marketplace'), yes: has('--yes'), dryRun: has('--dry-run'),
-        adopt: has('--adopt'), forceAdopt: has('--force-adopt'), pruneAgents: has('--prune-agents'),
-        refresh: argAll('--refresh'), force: has('--force'),
-      }));
-    }
-    if (cmd === 'doctor') process.exit(cmdDoctor(dir, { brief: has('--brief'), strict: has('--strict'), profilesDir: argOpt('--profiles-dir') }));
-    if (cmd === 'claude') process.exit(await cmdClaude(process.cwd(), process.argv.slice(3), process.env));
-    if (cmd === 'check') {
-      const langs = argOpt('--lang');
-      if (has('--lang') && (!langs || langs.startsWith('-'))) { console.error('rdv check: --lang needs a value, e.g. --lang js or --lang js,ts'); process.exit(2); }
-      const only = langs ? new Set(langs.split(',').map((l) => l.trim()).filter(Boolean)) : null;
-      process.exit(await cmdCheck(dir, only));
-    }
-    if (cmd === 'review') {   // the PR review of SIR contract changes, for any CI (the GitHub Action is rederive/sir-review)
+  // Everything the plan needs is read off the command line once; mainPlan (a held word) names the command, says how it ends at
+  // once when its arguments are at fault or ask for help, and otherwise names the one step to run from the table below.
+  // `rdv audit` is two commands with one name. With nothing after it, or a folder, it is the one the site has always shown:
+  // what a project's dependencies really install. With the name of a held word it is the audit of that word (cli/locks).
+  // (Found checking the live site's commands against the 0.7 build: the homepage's own `npx -p rederive rdv audit` printed a usage line.)
+  const auditArg = process.argv[3]; const depAudit = cmd === 'audit' && (!auditArg || auditArg.startsWith('--') || (() => { try { return statSync(auditArg).isDirectory(); } catch { return false; } })());
+  const plan = mainPlan({ cmd: cmd ?? null, ready: lockReady(), lockCommands: depAudit ? LOCK_COMMANDS.filter((c: string) => c !== 'audit') : LOCK_COMMANDS,
+    initArgv: process.argv.slice(3), initFlags: [...INIT_FLAGS], initValueFlags: [...INIT_VALUE_FLAGS],
+    langGiven: has('--lang'), langValue: argOpt('--lang') ?? null,
+    base: argOpt('--base') ?? null, format: arg('--format', 'markdown') ?? '', failOn: arg('--fail-on', 'stop') ?? '',
+    guardBase: dirArg ?? null, guardHead: process.argv[4] ?? null, apply: has('--apply'), all: has('--all') });
+  const PAGES: Record<string, string> = { initUsage: INIT_USAGE, usage: USAGE, front: FRONT };
+  // a step that answers a number ends rdv with it as the exit code; one that answers nothing leaves rdv running (the lock commands, the language server)
+  const STEPS: Record<string, () => Promise<number | void> | number | void> = {
+    version: () => { const { version, commit } = rdvInfo(); console.log(commit ? `rdv ${version} (${commit})` : `rdv ${version}`); return 0; },
+    status: () => runLock('status'),   // bare `rdv`: where this project stands (older Node: the help page, as before)
+    setup: () => cmdSetup(process.argv.slice(3)),   // once per machine; then just open Claude Code and build
+    lock: () => runLock(cmd),   // lock what works: the plain-words front door (cli/locks)
+    init: () => cmdInit(dir, {
+      lang: argOpt('--lang'), type: argOpt('--type'), profilesDir: argOpt('--profiles-dir'),
+      marketplace: argOpt('--marketplace'), yes: has('--yes'), dryRun: has('--dry-run'),
+      adopt: has('--adopt'), forceAdopt: has('--force-adopt'), pruneAgents: has('--prune-agents'),
+      refresh: argAll('--refresh'), force: has('--force'),
+    }),
+    doctor: () => cmdDoctor(dir, { brief: has('--brief'), strict: has('--strict'), profilesDir: argOpt('--profiles-dir') }),
+    claude: () => cmdClaude(process.cwd(), process.argv.slice(3), process.env),
+    check: () => { const only = checkLangs(has('--lang'), argOpt('--lang') ?? null).only; return cmdCheck(dir, only ? new Set(only) : null); },
+    review: () => {   // the PR review of SIR contract changes, for any CI (the GitHub Action is rederive/sir-review)
       const base = argOpt('--base'), head = arg('--head', 'HEAD'), format = arg('--format', 'markdown'), failOn = arg('--fail-on', 'stop');
-      if (!base || base.startsWith('-')) { console.error('rdv review: --base <ref> is required, e.g. rdv review --base origin/main'); process.exit(2); }
-      if (!['markdown', 'summary', 'github', 'json'].includes(format) || !['stop', 'never'].includes(failOn)) { console.error('rdv review: --format markdown|summary|github|json, --fail-on stop|never'); process.exit(2); }
       const r = reviewPr({ base, head });
-      console.log(format === 'json' ? JSON.stringify({ stops: r.stops, units: r.units, findings: r.findings }, null, 2) : format === 'github' ? reviewAnnotations(r.findings) : format === 'summary' ? reviewSummary(r) : r.body);
-      process.exit(r.stops && failOn === 'stop' ? 1 : 0);
-    }
-    if (cmd === 'lsp') { serveLsp(process.stdin, process.stdout, { version: rdvInfo().version }); return; }   // stdio; `--stdio` (what most clients pass) is the only transport
-    if (cmd === 'vis') process.exit(cmdVis(dir));
-    if (cmd === 'audit') process.exit(cmdAudit(dir, has('--json')));
-    if (cmd === 'resynth') process.exit(has('--apply') ? await cmdResynthApply(dir, unit) : cmdResynthPrepare(dir, unit, parseInt(arg('--n', '3'), 10)));
-    if (cmd === 'guard') {
-      const [, baseLock, headLock] = process.argv.slice(2);
-      if (!baseLock || !headLock || baseLock.startsWith('--')) { console.log('usage: rdv guard <base-lock> <head-lock> [--reporter human|github|ado|json]'); process.exit(2); }
-      process.exit(await cmdGuard(baseLock, headLock, arg('--reporter', 'human')));
-    }
+      // one way of writing the review per format; reviewFault has already refused any other name
+      const WRITTEN: Record<string, () => string> = { json: () => JSON.stringify({ stops: r.stops, units: r.units, findings: r.findings }, null, 2), github: () => reviewAnnotations(r.findings), summary: () => reviewSummary(r), markdown: () => r.body };
+      console.log(WRITTEN[format]());
+      return r.stops && failOn === 'stop' ? 1 : 0;
+    },
+    lsp: () => { serveLsp(process.stdin, process.stdout, { version: rdvInfo().version }); },   // stdio; `--stdio` (what most clients pass) is the only transport
+    vis: () => cmdVis(dir),
+    audit: () => cmdAudit(dir, has('--json')),
+    resynthApply: () => cmdResynthApply(dir, unit),
+    resynthPrepare: () => cmdResynthPrepare(dir, unit, parseInt(arg('--n', '3'), 10)),
+    guard: () => cmdGuard(dirArg, process.argv[4], arg('--reporter', 'human')),
+  };
+  try {
     // --help/-h/help is a request, not an error: exit 0 (scripts and shells expect it); no/unknown command is a usage error: exit 2
-    const askedHelp = cmd === '--help' || cmd === '-h' || cmd === 'help';
-    if (cmd && !askedHelp) console.error(`rdv: unknown command '${cmd}'\n`);
-    (askedHelp ? console.log : console.error)(USAGE);
-    process.exit(askedHelp ? 0 : 2);
+    if (plan.ending) {
+      for (const l of plan.ending.lines) (l.to === 'err' ? console.error : console.log)(l.kind === 'text' ? l.text : PAGES[l.kind]);
+      process.exit(plan.ending.code);
+    }
+    const code = await STEPS[plan.step]();
+    if (typeof code === 'number') process.exit(code);
   } catch (e: any) { if (e?.userFacing) { console.error(`rdv: ${e.message}`); process.exit(1); } console.error('rdv error:', e?.stack ?? e?.message ?? e); process.exit(1); }
 }
 main();

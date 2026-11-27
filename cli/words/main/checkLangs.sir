@@ -1,0 +1,22 @@
+UNIT check_langs
+KIND FUNCTIONAL
+ANCHOR cli/words/main/checkLangs.mjs export checkLangs at git d31394af, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE LangsArg = record[fault: bool, only: list[text] | none]
+SIG check_langs(given: bool, value: text | none) -> LangsArg
+ENVELOPE given says --lang is among the arguments of rdv check. value is the argument that follows it (none when nothing follows it, or when --lang was not given). Every text is made only of characters at or below U+FFFF that are not surrogates. Any values, given false with a text too.
+DEPENDS-ON none
+DESCRIPTION The languages rdv check --lang names, each once in the order given; a fault when --lang came without a value.
+PINNED charset WS = the code points 0009 000A 000B 000C 000D 0020 00A0 1680 2000 to 200A 2028 2029 202F 205F 3000 FEFF (hexadecimal, 25 members) CITED spec ECMA-262 (ECMAScript Language Specification), the WhiteSpace and LineTerminator productions, which are the characters its String trim removes; written from knowledge of that specification, not fetched
+BEHAVIOR
+R1 When given is true and value is none, or the empty text, or a text that begins with a hyphen (U+002D): fault is true and only is none.
+R2 Otherwise fault is false.
+R3 When fault is false and value is none or the empty text, only is none.
+R4 When fault is false and value is a text of one or more characters, only is a list made so: value is cut at every comma (U+002C); each piece has the longest run of WS characters at its start and at its end removed; pieces that are then empty are dropped; of pieces that are the same text, character for character, only the first is kept. The pieces are in the order they stand in value. The list may be empty (a value of commas and WS only).
+R5 When given is false, value is not tested for a leading hyphen: R3 and R4 apply to it as they stand.
+R6 The answer is a new record with exactly the two fields fault and only.
+PROVENANCE recorded by rdv from cli/words/main/checkLangs.mjs
+ORACLE value -> oracles/check_langs.json CANONICAL-SHA256 f4cb796d7d8a292ecff4318fe5341c8a274bc0e2d9c8d355064055d88d91d2cb
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

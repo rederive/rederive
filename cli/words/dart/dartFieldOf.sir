@@ -1,0 +1,23 @@
+UNIT dart_field_of
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/dart/dartFieldOf.mjs export dartFieldOf at git f420b333, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG dart_field_of(cls: text, st: text) -> tuple[text, text] | none
+ENVELOPE st is one statement of a Dart class, with whitespace already removed from both its ends: printable ASCII characters, spaces, tabs, line feeds, vertical tabs, form feeds and carriage returns, possibly empty. cls is the name of the class, a Dart identifier of ASCII letters, digits and underscores; it is used only in the messages. Whitespace means space, tab, line feed (code 10), vertical tab (code 11), form feed (code 12) and carriage return (code 13). A word character is an ASCII letter, a digit or an underscore; a word stands "as a whole word" when the characters directly before and after it, if any, are not word characters. A name is an ASCII letter, an underscore or a dollar sign followed by any number of word characters and dollar signs.
+DEPENDS-ON none
+DESCRIPTION What one statement of a Dart class declares when it declares a field: its name and its type as written. None when it is something else; a field that makes the class not plain data is refused by throwing.
+BEHAVIOR
+R1 The answer is none when st begins with static as a whole word, or begins with factory as a whole word, or has get, set or operator anywhere in it as a whole word, or has an equals sign directly followed by a closing angle bracket (=>) anywhere in it.
+R2 Otherwise the head is taken: everything in st before its first equals sign, or all of st when it has none, with whitespace removed from both ends.
+R3 From the start of the head, modifiers are removed for as long as they come: each is one of the words final, late, const, covariant or var followed by one or more whitespace characters, and it is removed together with that whitespace. One of those words with no whitespace after it is not removed. What is left is called the declaration.
+R4 The answer is none when the declaration has, anywhere in it, a run of name characters that is directly followed, after any whitespace, by an opening round bracket, unless that run is exactly the word Function. The run is all the word characters and dollar signs that stand directly before the bracket (or before the whitespace before it), except that digits at the very start of the run are left off. A bracket with no such run before it does not make the answer none.
+R5 Otherwise the declaration is split. If it ends with a name that has one or more whitespace characters directly before it and at least one character before that whitespace, the field's name is that name and its type is everything before that whitespace. If the whole declaration is a single name, the field's name is that name and its type is the word dynamic. In any other case the answer is none.
+R6 If the type has Function in it as a whole word, it throws. The message is "the class " then cls then " has a member this cannot read as plain data (a function, " then the field's name then ")", unless the field's name begins with an underscore, when the message is the one in R7.
+R7 Otherwise, if the field's name begins with an underscore, it throws. The message is "the class " then cls then " keeps something of its own (" then the field's name then ") that nothing outside it can set or read, so what its methods answer depends on more than what they are handed. Hold the part that decides as a function of plain data".
+R8 Otherwise the answer is the pair: first the field's name, then the type with every run of whitespace in it replaced by one space and whitespace removed from both its ends.
+PROVENANCE recorded by rdv from cli/words/dart/dartFieldOf.mjs
+R9 A run that is digits only is no run at all for R4: once its digits are left off nothing remains, and the bracket after it does not make the answer none. EARNED challenge-1 adversaries asked whether a run of digits only counts; the code was run on "int 123(x) y" and answered the pair of y and "int 123(x)", and on "int 12(x)", where R5 finds no name at the end, and answered none
+ORACLE value -> oracles/dart_field_of.json CANONICAL-SHA256 11ef730ce5e00e014071bedcd10e8cb27d37be1011cff533a08862e542f030e7
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

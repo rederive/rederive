@@ -1,0 +1,19 @@
+UNIT challenge_refusal
+KIND FUNCTIONAL
+ANCHOR cli/words/challenge/challengeRefusal.mjs export challengeRefusal at git 6e9abb0f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE ChallengeFacts = record[name: text, built: bool, early: bool, staged: bool, sameCode: bool]
+SIG challenge_refusal(f: ChallengeFacts) -> text | none
+ENVELOPE f is what rdv challenge knows about a word before it stages or grades adversaries. name is the word's name. built says the word has a graded build. early says the adversaries are being staged in the same wave as a build, before that build is graded. staged says a build has been staged for the word. sameCode says the word's code is still the code that was built. Any text and any mix of true and false is answered for.
+DEPENDS-ON none
+DESCRIPTION Why rdv challenge will not stage or grade adversaries for a word: there must be a build to attack, or one staged in the same wave, and the code must be the code that was built. The answer is the refusal to print, or none when it may go on.
+BEHAVIOR
+R1 When staged is false, or when built is false and early is false, the answer is "NAME has not been built from written rules, so there is nothing to challenge. First: rdv build NAME --rules <rules.txt> --into <file>". NAME is name of f, unchanged, here and below.
+R2 Otherwise, when early is false and sameCode is false, the answer is "NAME has been edited since it was built. Build it again before challenging it."
+R3 Otherwise the answer is none. So when early is true and staged is true the answer is none whatever built and sameCode are.
+R4 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/challenge/challengeRefusal.mjs
+ORACLE value -> oracles/challenge_refusal.json CANONICAL-SHA256 c30af1358814c33521d4fa9ec4764c9bda6df29aca65f2dfdc01fc6bb1c531aa
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

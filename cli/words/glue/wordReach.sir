@@ -1,0 +1,22 @@
+UNIT word_reach
+KIND FUNCTIONAL
+ANCHOR cli/words/glue/wordReach.mjs export wordReach at git 969d0ea1, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE FnCalls = record[fn: text, calls: list[text]]
+SIG word_reach(mine: list[text], fns: list[FnCalls]) -> list[text]
+ENVELOPE mine: the names of the functions of one source file that are held words; any texts, possibly none, a name possibly there twice. fns: every named function of that file, each with the names it calls; a function written inside another is named with the outer name, a full stop U+002E, and its own name (outer.inner, and deeper the same way); the same name may appear in more than one entry; calls may be empty and may repeat. At most two hundred entries in each list. Every name is a text; no value is ever missing.
+DEPENDS-ON none
+DESCRIPTION The names a file's held words are written with: each held function, what it calls, what those call in turn, and every function written inside one of them. What such a function decides is counted as part of a word; a helper of some other function in the same file is not.
+BEHAVIOR
+R1 The last part of a name is what follows its last full stop, and the whole name when it holds none. A name ending in a full stop has the empty text as its last part.
+R2 Every entry of mine is reached.
+R3 When a name n is reached, then for every entry of fns whose fn has the same last part as n, every entry of its calls is reached, exactly as written there.
+R4 When a name n is reached, then for every entry of fns whose fn begins with n followed by a full stop, the last part of that fn is reached. A fn that begins with n and then another character does not count (n is "a", fn is "ab.c").
+R5 R3 and R4 are applied to every reached name, the ones they add included, until nothing new is reached. Names that call each other in a circle end there: each name is reached once.
+R6 The answer holds every reached name once, in ascending order of their UTF-16 code units (so capitals before small letters, and a shorter name before a longer one that starts with it). When mine is empty the answer is the empty list, whatever fns holds.
+R7 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. The list is an ordinary one its receiver may change.
+PROVENANCE recorded by rdv from cli/words/glue/wordReach.mjs
+ORACLE value -> oracles/word_reach.json CANONICAL-SHA256 7edc435410b04b063353542b826be8717c7ffaeec1f51686f0c49f118f390634
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

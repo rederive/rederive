@@ -1,0 +1,19 @@
+UNIT dart_import_target
+KIND FUNCTIONAL
+ANCHOR cli/words/dart/dartImportTarget.mjs export dartImportTarget at git b26ee662, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE DartImport = record[kind: enum[package, core, relative], pkg: text | none, path: text | none]
+SIG dart_import_target(uri: text) -> DartImport
+ENVELOPE uri is what a Dart import or export names between its quotes: any text of printable ASCII (codes 32 to 126), the empty text included.
+DEPENDS-ON none
+DESCRIPTION Where a Dart import or export points: into a package, into the Dart core libraries, or at a file beside the one that names it.
+BEHAVIOR
+R1 When uri begins with "package:", then one or more characters that are not a slash "/", then a slash: kind is "package", pkg is the characters between "package:" and that first slash, and path is everything after that slash, which may be empty.
+R2 Otherwise, when uri begins with "dart:", kind is "core" and pkg and path are both none.
+R3 Otherwise kind is "relative", pkg is none and path is uri itself, whole. That includes "package:" with no slash after a name ("package:foo"), "package:" followed at once by a slash, and the empty text.
+R4 Case matters: "Package:a/b" and "DART:core" are relative.
+PROVENANCE recorded by rdv from cli/words/dart/dartImportTarget.mjs
+ORACLE value -> oracles/dart_import_target.json CANONICAL-SHA256 468d84985b68d3d806599f7ad26571700dedb08410ae2fe1216cfbe955a1ef4d
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

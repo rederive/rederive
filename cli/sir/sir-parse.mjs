@@ -17,6 +17,7 @@ export const DIRECTIVES = {
   'CANONICAL-SHA256': 'P:lb', AUTHORITY: 'P:lb', 'CARRIED-DATA': 'P:legacy', STATE: 'P:lb', EMIT: 'P:lb', REQUEST: 'P:lb', BRANCH: 'P:lb',
   'ON-ERROR': 'P:lb', PAR: 'P:lb', RING: 'P:lb', LIFECYCLE: 'P:lb', EFFECT: 'P:lb', SURFACE: 'P:lb', NOTES: 'P:legacy', 'GUARD-PINNED': 'P:legacy',
   LANG: 'L:lb', 'PRIMARY-SHA256': 'L:lb', ABI: 'L:lb', MECHANISM: 'L:lb',
+  TYPE: 'P:lb',   // v0.6
 };
 export const isDirectiveName = (w) => /^(?:[A-Z][A-Z0-9-]*|R\d+)$/.test(w);
 // ONE whitespace rule (selfhost sir_parse/directive #43, 2026-10-26): a space or a tab separates and trims, everywhere — names,

@@ -1,0 +1,22 @@
+UNIT completion_place
+KIND FUNCTIONAL
+ANCHOR cli/words/editor/completionPlace.mjs export completionPlace at git 4b415e55, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE CompletionPlace = record[place: text, head: text | none]
+SIG completion_place(line: text, sigOfPrimary: bool) -> CompletionPlace
+ENVELOPE line is the text of one line of a SIR file from its start up to the cursor; any text, the empty text included. sigOfPrimary is true when the line belongs to the SIG directive of a contract (a primary).
+DEPENDS-ON none
+DESCRIPTION Where the cursor stands in a line, for what the editor offers to complete: a directive at the start of a line, a type inside a contract's signature, or a value after a directive's name. place is "directive", "type" or "value"; head is the directive name the line begins with, when it has that form.
+BEHAVIOR
+R1 A word character is a character of WORD-CHAR and a white-space character one of WS (both PINNED below). A hyphen is the hyphen-minus U+002D only; the colon is U+003A, the opening square bracket U+005B, the vertical bar U+007C, the comma U+002C and the greater-than sign U+003E. A character that only looks like one of these (another dash, a full-width colon) is not one.
+R2 When every character of line is a capital letter A to Z, a digit 0 to 9 or a hyphen (the empty line included), the answer is place "directive" and head none, whatever sigOfPrimary is.
+R3 Otherwise head is worked out: when the whole line is a capital letter A to Z, then zero or more capital letters, digits and hyphens, then one or more white-space characters, then zero or more word characters and nothing more, head is the part before the white space. In every other case head is none. So "KIND " and "KIND FUN" give head "KIND"; "KIND FUNCTIONAL x", " KIND " and "Kind a" give none.
+R4 And place is worked out: take the line, drop the word characters at its end (as many as there are, possibly none), then drop the white-space characters at the end of what is left (possibly none). place is "type" when sigOfPrimary is true and what is then left ends with a colon, an opening square bracket, a vertical bar, a comma, or the two characters "->". In every other case place is "value".
+R5 head and place are worked out apart: a line can have a head and place "type". The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PINNED charset WS = the code points 0009 000A 000B 000C 000D 0020 00A0 1680 2000 to 200A 2028 2029 202F 205F 3000 FEFF (hexadecimal) CITED spec ECMA-262 (ECMAScript Language Specification), the WhiteSpace and LineTerminator productions, which together are the characters its \s class matches; written from knowledge of that specification, not fetched
+PINNED charset WORD-CHAR = the letters A to Z and a to z, the digits 0 to 9, and the underscore (ASCII only) CITED spec ECMA-262 (ECMAScript Language Specification), the \w class without the unicode flag; written from knowledge of that specification, not fetched
+PROVENANCE recorded by rdv from cli/words/editor/completionPlace.mjs
+ORACLE value -> oracles/completion_place.json CANONICAL-SHA256 53d8a433c6c568e5a586fa0c171b5704aaba55e92ac49aa78f04db37ad36ea5a
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

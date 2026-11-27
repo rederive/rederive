@@ -1,0 +1,20 @@
+UNIT challenge_after
+KIND FUNCTIONAL
+ANCHOR cli/words/challenge/challengeAfter.mjs export challengeAfter at git 22abf4ed, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE AttackFacts = record[name: text, ran: i64, splits: i64, unreadable: i64, outside: i64, slow: i64]
+TYPE ChallengeAfterStep = enum[report, keepQuestions, recordPass, keepInputs, receipt]
+TYPE ChallengeAfter = record[kind: enum[nothing, split, few, clean], says: text, steps: list[ChallengeAfterStep], exit: i64]
+SIG challenge_after(f: AttackFacts) -> ChallengeAfter
+ENVELOPE f is what came of running one adversarial pass: name is the word's name, any text; ran, splits, unreadable, outside and slow are whole numbers from 0 to 1000000, in any mix.
+DEPENDS-ON attackPass
+DESCRIPTION What rdv challenge --grade does once the attack inputs have been run: what the pass amounts to, the steps that follow from it, in order, and the exit code.
+BEHAVIOR
+R1 attackPass is called once with f, and its kind and says are the kind and says of the answer, unchanged.
+R2 steps and exit follow from that kind alone. For nothing: steps report, keepQuestions and exit 3. For split and for few: steps report, recordPass, receipt and exit 1. For clean: steps report, recordPass, keepInputs, receipt and exit 0. The steps are in the order written here.
+R3 The answer is a record with exactly kind, says, steps and exit. The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/challenge/challengeAfter.mjs
+ORACLE value -> oracles/challenge_after.json CANONICAL-SHA256 7c9b6f6e829f99ce6cd30afd6ca554cd1c79957ceb05ac3a1377cdb817718ddc
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

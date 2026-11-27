@@ -2,7 +2,7 @@
 // domain THROWS instead of rendering something no other language could reproduce. Run: node --test cli/sir/canon.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canonicalString, encode } from './canon.mjs';
+import { canonicalString, encode, parseTypeDecl, typeText, sigText } from './canon.mjs';
 
 test('in domain: strings, booleans, arrays, plain maps; t-tags reduce; keys sort by UTF-16 code units', () => {
   assert.equal(canonicalString({ t: 'f64', v: '1', bits: '3ff0000000000000' }), '{"bits":"3ff0000000000000","t":"f64"}');
@@ -50,7 +50,23 @@ test('#2 legacy num/bigint tags are strict literals', () => {
 test('#29 records and maps take plain objects; fields are own properties', () => {
   assert.throws(() => encode(['x', 'y'], parseType('map[text, text]')), /not map/);
   assert.throws(() => encode(['x'], parseType('record[length: i64]')), /not record/);
-  assert.deepEqual(encode({}, parseType('record[constructor: text | none]')).v[0][1], { t: 'none' }, 'an inherited name is absent, not Object.prototype.constructor');
+  assert.throws(() => encode({}, parseType('record[constructor: text | none]')), /record is missing constructor/, 'an inherited name is absent, not Object.prototype.constructor; and v0.6: absent is not none');
+});
+
+test('v0.6 a record is exact: a declared field that is absent is not none, and an undeclared field is not dropped', () => {
+  const T = parseType('record[hp: i64, queued: text | none]');
+  assert.deepEqual(encode({ hp: 3, queued: null }, T).v.map(([n, x]) => [n, x.t]), [['hp', 'i64'], ['queued', 'none']], 'none is said, not left out');
+  assert.throws(() => encode({ hp: 3 }, T), /record is missing queued/); assert.throws(() => encode({ hp: 3, queued: null, walkDir: 1 }, T), /record has walkDir, which its type does not declare/);
+});
+
+test('v0.6 a named type is declared once and read by name; written out in full it is the type it names', () => {
+  const env = new Map(); const f = parseTypeDecl('Fighter = record[hp: i64, queued: text | none]', env); env.set(f.name, f.type); const p = parseTypeDecl('Pair = tuple[Fighter, Fighter]', env); env.set(p.name, p.type);
+  const sig = parseSig('heal(f: Fighter, by: i64) -> Fighter | none', env);
+  assert.equal(sig.args[0].type.named, 'Fighter'); assert.equal(sig.args[0].type.k, 'record');
+  assert.equal(sigText(sig), 'heal(f: record[hp: i64, queued: text | none], by: i64) -> record[hp: i64, queued: text | none] | none');
+  assert.equal(sigText(sig, { names: true }), 'heal(f: Fighter, by: i64) -> Fighter | none'); assert.equal(typeText(p.type, { names: true }), 'tuple[Fighter, Fighter]');
+  assert.deepEqual(parseSig(sigText(sig)).args[0].type.fields, sig.args[0].type.fields, 'the written-out form parses with no names at all');
+  assert.throws(() => parseSig('heal(f: Fighter) -> i64'), /unknown type 'Fighter': no TYPE Fighter = … is declared/); assert.throws(() => parseTypeDecl('fighter = i64'), /starts with a capital/); assert.throws(() => parseTypeDecl('Fighter = i64', env), /declared twice/);
 });
 
 test('#24 decode accepts exactly what encode emits', () => {

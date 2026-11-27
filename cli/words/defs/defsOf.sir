@@ -1,0 +1,34 @@
+UNIT defs_of
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/defs/defsOf.mjs export defsOf at git 9933488, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+TYPE DefCite = record[class: text, where: text, asOf: text | none]
+TYPE Def = record[kind: text, name: text, lines: list[text], cite: DefCite]
+TYPE DefsFile = record[anchor: text | none, defs: list[Def], errors: list[text]]
+SIG defs_of(text: text) -> DefsFile
+ENVELOPE text is any text.
+DESCRIPTION A definitions file read: the shapes, pinned values and tables other contracts stand on, each with where it came from. A definition with no usable citation is not answered as a definition; it is answered as an error saying what is missing.
+BEHAVIOR
+R1 Line ends: every carriage return followed by a line feed, and every remaining carriage return, is read as one line feed; the text is then split at line feeds.
+R2 Each line first loses its trailing whitespace. A line that is then empty or only whitespace ends the block before it and is otherwise ignored. A line that begins with a space or a tab, when the line before it was not such an empty line and a block has begun, is a continuation of the current block. Every other line begins a new block.
+R3 A new block's line is trimmed. Its HEAD is the longest prefix that is an uppercase letter followed by any number of uppercase letters, digits and hyphens, or "R" followed by digits, provided it is followed by a space, a tab, a colon or the end of the line. The block is a TYPE, PINNED, TABLE, ANCHOR or NOTE block when HEAD is exactly that word; every other line, with or without a HEAD, begins a LOOSE block.
+R4 FIRST of a block is its first line with every uppercase letter at its start removed and then every space, tab and colon that follows them. REST is its continuation lines, each trimmed.
+R5 A NOTE block is ignored. An ANCHOR block sets anchor to FIRST and REST joined with single spaces, every run of whitespace replaced by one space, trimmed; a later ANCHOR replaces an earlier one. anchor is none when there is no ANCHOR block.
+R6 A LOOSE block gives the error: "not a definition: " followed by its first line.
+R7 For a TYPE, PINNED or TABLE block, NAME is the longest prefix of FIRST that is a letter or underscore followed by letters, digits and underscores. The checks of R8 to R12 are made in that order; the first that fails gives its error and the block gives no definition.
+R8 No NAME: the error is "a ", the block's kind, " with no name: ", its first line.
+R9 A definition of the same NAME was already answered: the error is NAME, " is defined twice".
+R10 CITES are the lines of REST that are exactly "CITED" or begin with "CITED" followed by a whitespace character. None: the error is NAME, " has no CITED line. Say where it comes from: CITED <spec | package | document | decision | assumption> <where>". More than one: the error is NAME, " has ", their number, " CITED lines. A definition has one source".
+R11 The one CITED line is read as "CITED", whitespace, CLASS (the characters up to the next whitespace), then WHERE (what follows, with every run of whitespace replaced by one space, trimmed). When CLASS is not exactly one of spec, package, document, decision, assumption (CLASS is the empty text when nothing follows "CITED"), the error is NAME, " is cited as \"", CLASS, "\", which is not a kind of source. One of: spec, package, document, decision, assumption".
+R12 When WHERE is the empty text, the error is NAME, " is cited as ", CLASS, " with nothing after it. Say which ", CLASS.
+R13 AS-OFS are the lines of REST that are exactly "AS-OF" or begin with "AS-OF" followed by a whitespace character. More than one, checked after R12: the error is NAME, " has ", their number, " AS-OF lines. A citation has one fingerprint". Exactly one: ASOF is what follows "AS-OF" on it, with every run of whitespace replaced by one space, trimmed; when that is the empty text the error is NAME, " has an AS-OF line with nothing on it. rdv defs --stamp writes it". None: ASOF is none.
+R14 Otherwise the block gives a definition: its kind, NAME, its lines, and its cite (class CLASS, where WHERE, asOf ASOF). The lines of a TABLE are FIRST followed by each line of REST that is neither a CITED line nor an AS-OF line, in order. The lines of a TYPE or PINNED are a single entry: FIRST and those same lines joined with single spaces, every run of whitespace replaced by one space, trimmed.
+R15 defs holds the definitions in the order their blocks appear; errors holds the errors in the order their blocks appear.
+R16 An uppercase letter is one of the 26 letters A to Z, a letter is one of those or of a to z, and a digit is one of 0 to 9; no other character counts. Wherever a line or a text is trimmed or loses trailing whitespace, it is the whitespace characters of R17 that are removed. A line whose HEAD is "R" followed by digits begins a LOOSE block like any other line that is not one of the five kinds. EARNED round-1 the builders asked which letters count, what trimming removes, and how a rule line is read
+R17 A whitespace character is a character whose code is listed in PINNED WHITESPACE; no other character is.
+PINNED WHITESPACE = 9, 10, 11, 12, 13, 32, 160, 5760, 8192 to 8202, 8232, 8233, 8239, 8287, 12288, 65279 CITED R17 — the character codes that count as whitespace
+PROVENANCE recorded by rdv from cli/words/defs/defsOf.mjs
+ORACLE value -> oracles/defs_of.json CANONICAL-SHA256 0775a0a2285c779b12b4ae2f506a712253cae1a2b29e3607f483eb20a4fdb959
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

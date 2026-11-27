@@ -1,0 +1,23 @@
+UNIT dep_signal
+KIND FUNCTIONAL
+ANCHOR cli/words/guard/depSignal.mjs export depSignal at git 16eaf1ac, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE GLevel = enum[green, yellow, red]
+TYPE Signal = record[flags: list[text], level: GLevel]
+SIG dep_signal(hook: bool, established: bool, why: text, added: bool, direct: bool, verified: bool) -> Signal
+ENVELOPE One package that a change of lockfile added or bumped. hook: it runs code at install. established and why: whether it is established enough for that, and the reason in words. added: it is new (false: its version changed). direct: the project lists it itself. verified: it is a rederive-verified package. Any values; any text.
+DEPENDS-ON none
+DESCRIPTION What rdv guard holds against one added or bumped package from the lockfile alone: an install hook on a package that is not established blocks (red); a new package the project chose itself and nobody vouches for is surfaced (yellow).
+PINNED text DASH = U+2014 EM DASH, one character CITED assumption coding agent 2026-11-20: the dash cli/rdv.mts wrote in these flags when this was part of guardEval
+BEHAVIOR
+R1 flags starts empty and level starts green. Flags are added in the order of the rules below.
+R2 When hook is true and established is true, this flag is added: "install hook ", DASH, " established (", why, "), treated as a build step". The level does not change.
+R3 When hook is true and established is false, this flag is added: "install hook on non-established package (", why, ") ", DASH, " worm vector; allowlist it if it's a known-safe native dep" and level becomes red. The apostrophe in it's is U+0027.
+R4 When hook is false nothing is added for it, and established and why are not looked at.
+R5 Then, when added is true, direct is true, verified is false and level is not red: the flag "new unverified dependency" is added and level becomes yellow.
+R6 why is put in exactly as given. The answer is a new record with exactly the two fields flags (a new list of zero, one or two texts) and level.
+PROVENANCE recorded by rdv from cli/words/guard/depSignal.mjs
+ORACLE value -> oracles/dep_signal.json CANONICAL-SHA256 3311abf43ce4d2d60352a1741c2dd54f547388b20c7baa1133a172a3a156fab9
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

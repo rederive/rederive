@@ -5,7 +5,7 @@
 // Run: npx tsx --test cli/claude.test.mts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, chmodSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -80,28 +80,31 @@ test('rdv claude --init does not re-run init when CLAUDE.md already carries the 
   assert.equal(r.status, 0);
 });
 
-// v0.5 audit #8: --install must never reach npm/uv for packages that do not exist publicly (@rederive/lab, rederive/typikon)
+// v0.5 audit #8: --install must never reach npm/uv for packages that do not exist publicly (@rederive/lab)
 test('rdv claude --install installs nothing and names no 404 install target', () => {
   const { projectDir, binDir } = fixture();
   for (const t of ['npm', 'uv']) { writeFileSync(join(binDir, t), `#!/bin/sh\necho ${t.toUpperCase()}_CALLED "$@"\nexit 0\n`); chmodSync(join(binDir, t), 0o755); }
   const r = runRdvClaude(['--install'], projectDir, binDir, { ANTHROPIC_API_KEY: undefined, PATH: `${binDir}:${dirname(process.execPath)}:/usr/bin:/bin` });
-  assert.doesNotMatch(r.stdout, /NPM_CALLED|UV_CALLED|@rederive\/lab|github\.com\/rederive\/typikon/);
+  assert.doesNotMatch(r.stdout, /NPM_CALLED|UV_CALLED|@rederive\/lab/);
   assert.match(r.stdout, /installs nothing/);
   assert.match(r.stdout, /FAKE_CLAUDE_CALLED/);
 });
 
 // the lab is retired (Lane, 2026-10-29): the optional verifier rdv claude reports is sir-factory, found the way tools/lab
 // finds it ($SIR_FACTORY, ./node_modules/sir-factory, PATH) — and its absence names the npm install, never the lab
-test('rdv claude reports sir-factory (not the lab) as the optional verifier: absent -> the npm hint; on PATH -> not reported', () => {
+test('rdv claude names sir-factory only in a project built on a profile (it has tools/lab): absent -> the npm hint; on PATH -> not reported; any other project is told nothing', () => {
   const { projectDir, binDir } = fixture();
   symlinkSync(process.execPath, join(binDir, 'node'));   // node alone, not its bin dir (a global sir-factory may be linked there)
   const PATH = `${binDir}:/usr/bin:/bin`;
+  const plain = runRdvClaude([], projectDir, binDir, { ANTHROPIC_API_KEY: undefined, SIR_FACTORY: undefined, PATH });
+  assert.doesNotMatch(plain.stdout, /sir-factory/, 'a project that does not use it is not told it is missing');
+  mkdirSync(join(projectDir, 'tools'), { recursive: true }); writeFileSync(join(projectDir, 'tools', 'lab'), '#!/bin/sh\n');
   const none = runRdvClaude([], projectDir, binDir, { ANTHROPIC_API_KEY: undefined, SIR_FACTORY: undefined, PATH });
-  assert.match(none.stdout, /rdv claude: sir-factory and typikon not found — optional \(the v0\.5 unit loop \/ the typikon Stop hook stay inactive; npm i -D sir-factory@\^0\.4\.0\)/);
+  assert.match(none.stdout, /rdv claude: sir-factory not found — optional \(the v0\.5 unit loop stays inactive; npm i -D sir-factory@\^0\.4\.0\)/);
   assert.doesNotMatch(none.stdout, /sir-lab|@rederive\/lab/);
   writeFileSync(join(binDir, 'sir-factory'), '#!/bin/sh\necho "sir-factory 0.4.0"\n');
   chmodSync(join(binDir, 'sir-factory'), 0o755);
   const found = runRdvClaude([], projectDir, binDir, { ANTHROPIC_API_KEY: undefined, SIR_FACTORY: undefined, PATH });
-  assert.match(found.stdout, /rdv claude: typikon not found — optional \(the typikon Stop hook stays inactive\)/);
+  assert.doesNotMatch(found.stdout, /not found/, 'with sir-factory there, nothing optional is missing');
   assert.doesNotMatch(found.stdout, /sir-factory[^\n]*not found/);
 });

@@ -1,0 +1,21 @@
+UNIT init_gate
+KIND FUNCTIONAL
+ANCHOR cli/words/init/initGate.mjs export initGate at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE InitGate = enum[refuse, plan, apply, confirm]
+SIG init_gate(lang: text | none, type: text | none, dryRun: bool, yes: bool) -> InitGate
+ENVELOPE lang and type are what the person gave for --lang and --type of rdv init (none when the flag was not given; any text, the empty text too). dryRun says --dry-run was given, yes says --yes was given. Any values of these types.
+DEPENDS-ON none
+DESCRIPTION Whether rdv init is refused, only shows its plan, goes ahead and writes, or must first be confirmed by the person. A bare rdv init (no --lang and --type) changes whatever directory it is run in, so it is not applied without a yes.
+BEHAVIOR
+R1 lang is "given" when it is a text of one or more characters. none and the empty text are not given. The same holds for type. A text made only of spaces is given.
+R2 When exactly one of lang and type is given, the answer is refuse, whatever dryRun and yes are: a profile needs both.
+R3 Otherwise, when dryRun is true, the answer is plan, whatever the rest is.
+R4 Otherwise, when lang and type are both given, the answer is apply: choosing a profile is itself the ask.
+R5 Otherwise (neither is given and dryRun is false), the answer is apply when yes is true and confirm when yes is false.
+R6 The answer is one plain text, exactly one of refuse, plan, apply, confirm.
+PROVENANCE recorded by rdv from cli/words/init/initGate.mjs
+ORACLE value -> oracles/init_gate.json CANONICAL-SHA256 38e4b7ba63c27acd399b4d8069b5a0b44bfef432f8879e585acaac6b3585b61d
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

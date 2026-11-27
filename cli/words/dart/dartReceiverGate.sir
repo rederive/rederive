@@ -1,0 +1,21 @@
+UNIT dart_receiver_gate
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/dart/dartReceiverGate.mjs export dartReceiverGate at git 923eea2c, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG dart_receiver_gate(className: text | none, isStatic: bool, hasOn: bool, isAbstract: bool, base: text | none) -> text
+ENVELOPE className is the name of the class, mixin or extension a function stands in, or none for a top-level function. base is the name of what the class is built on, or none. Both are any text when they are given.
+DEPENDS-ON none
+DESCRIPTION What a Dart function is called on, decided from where it stands: "none", "on" or "class". A member of an abstract class, or of a class built on another, is refused by throwing.
+BEHAVIOR
+R1 When className is none, or isStatic is true, the answer is "none", whatever the rest says.
+R2 Otherwise, when hasOn is true, the answer is "on", whatever isAbstract and base say.
+R3 Otherwise, when isAbstract is true, it throws. The message is "the class " then className then " is abstract: there is nothing to make and call. Hold a class that fills it in, or the function that decides".
+R4 Otherwise, when base is not none and is not exactly the text Equatable (capitals as written, nothing before or after it), it throws. The message is "the class " then className then " is built on " then base then ", so what it holds is not written in it and cannot be handed over. Hold the part that decides as a function of plain data". An empty base is not none, and throws.
+R5 Otherwise the answer is "class".
+R6 An empty className is not none: only none gives the answer of R1.
+PROVENANCE recorded by rdv from cli/words/dart/dartReceiverGate.mjs
+R7 What it throws is an ordinary error that carries the message and nothing else: not a bare text, and not a kind of error of its own. EARNED challenge-1 adversaries asked whether the kind of what is thrown is part of the contract; the code was run on a member of an abstract class and threw an ordinary error with that message and no cause
+ORACLE value -> oracles/dart_receiver_gate.json CANONICAL-SHA256 d0c243586fbd07f7ba5aff303a3ccc3932bedc22acfbd2187d6cb0dfe4ad2d29
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

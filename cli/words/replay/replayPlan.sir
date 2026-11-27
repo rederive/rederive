@@ -1,0 +1,22 @@
+UNIT replay_plan
+KIND FUNCTIONAL
+ANCHOR cli/words/replay/replayPlan.mjs export replayPlan at git 3108f677, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE ReplayStep = enum[checkOut, askVerifier, judgeForeignHere, runHere, printJson, printReport, leave]
+TYPE ReplayFacts = record[units: i64, remote: text | none, foreign: i64, json: bool]
+TYPE ReplayPlan = record[refusal: text | none, steps: list[ReplayStep]]
+SIG replay_plan(f: ReplayFacts) -> ReplayPlan
+ENVELOPE f is what rdv replay knows before it runs anything. units is how many held words are to be replayed and foreign is how many of them are not JavaScript; each a whole number from 0 to 1000000, in any mix (foreign may be more than units; it is not checked). remote is the address of the held-out verifier to ask, or none when the words are to be run on this machine; any text or none. json says the result is to be printed as JSON.
+DEPENDS-ON none
+DESCRIPTION What rdv replay does, in order: the refusal that stops it, or the steps it takes.
+BEHAVIOR
+R1 The answer is a record with exactly refusal and steps. The checks are made in the order of the rules below and the first that applies gives the answer.
+R2 When units is 0 the refusal is "Nothing is held here yet, so there is nothing to replay. (Words are replayed; see rdv glue for the logic that is in no word.)" and steps is an empty list, whatever the rest is.
+R3 Otherwise refusal is none. When remote is not none (the empty text is an address) the steps are checkOut, askVerifier, then judgeForeignHere only when foreign is 1 or more, then leave. json is not looked at.
+R4 Otherwise (remote is none) the steps are checkOut, runHere, then printJson when json is true and printReport when it is false, then leave. foreign is not looked at.
+R5 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/replay/replayPlan.mjs
+ORACLE value -> oracles/replay_plan.json CANONICAL-SHA256 5f4bc76bbf8e3bc92fbb6444f818709fe685888bcec5b1f7c01f94b368ca9873
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

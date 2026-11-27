@@ -1,0 +1,20 @@
+UNIT changed_sir_split
+KIND FUNCTIONAL
+ANCHOR cli/words/review/changedSirSplit.mjs export changedSirSplit at git c91668a4, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE ChangedSir = record[path: text, primary: text | none]
+TYPE SirSplit = record[primaries: list[text], langOnly: list[text]]
+SIG changed_sir_split(files: list[ChangedSir]) -> SirSplit
+ENVELOPE files is the SIR files a pull request changed, in the order git names them. path is the file. primary is none when the file is a contract itself, and for a language file the path of the contract it belongs to. A list of any length, empty included, in which a path may appear more than once; any texts.
+DEPENDS-ON none
+DESCRIPTION Which changed SIR files the review reads as contracts, and which are language files changed without their contract (those get a short part of their own; a language file changed together with its contract is read as part of the contract).
+BEHAVIOR
+R1 primaries is the path of every entry whose primary is none, in the order of the entries, each as often as it appears.
+R2 langOnly is the path of every entry whose primary is a text that is not the path of any entry of files (of any entry, a contract or a language file, before or after it), in the order of the entries, each as often as it appears.
+R3 An entry whose primary is the path of some entry of files is in neither list. An entry whose primary is its own path is in neither list.
+R4 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PROVENANCE recorded by rdv from cli/words/review/changedSirSplit.mjs
+ORACLE value -> oracles/changed_sir_split.json CANONICAL-SHA256 037412b887e737bc5ecd8036b2624c6d55001eb8e37678e3b35e5c7ed13957a0
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

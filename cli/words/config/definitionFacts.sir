@@ -1,0 +1,18 @@
+UNIT definition_facts
+KIND FUNCTIONAL
+ANCHOR cli/words/config/definitionFacts.mjs export definitionFacts at git 7f6472afb, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE DefinitionFacts = record[name: text | none, model: text | none, tools: text | none]
+SIG definition_facts(text: text) -> DefinitionFacts | none
+ENVELOPE text is the content of a file of at most 20000 characters, any text, the empty text included, with lines separated by a line feed (U+000A) alone.
+DEPENDS-ON none
+DESCRIPTION What rdv config shows of an agent definition: the name, model and tools its front matter gives, each none when it gives none. none when the text has no front matter.
+BEHAVIOR
+R1 The lines of text are the parts between line feeds. The front matter is there when the first line is exactly --- and some later line is exactly --- too; the first such later line closes it, and the lines strictly between are the head. When there is no front matter the answer is none.
+R2 Otherwise the answer is a record with exactly name, model and tools. Each is read from the first head line that begins with that field's word and a colon (name:, model:, tools:, at the very start of the line, case included): its value is the rest of that line after the colon with every space, tab and carriage return at its start and at its end taken off (nothing else is taken off). A value can be the empty text.
+R3 A field with no such head line is none. Lines after the closing --- are never read, and a later head line for the same field does not change the value.
+PROVENANCE recorded by rdv from cli/words/config/definitionFacts.mjs
+ORACLE value -> oracles/definition_facts.json CANONICAL-SHA256 6d8ad747083e2104f034a81dae15c934838343066320ba6be33031f1160eabd9
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,32 @@
+UNIT key_name
+KIND FUNCTIONAL
+ANCHOR cli/words/glue/keyName.mjs export keyName at git b134fdb1, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SyntaxNode = json
+SIG key_name(k: SyntaxNode) -> text | none
+ENVELOPE k is the node that stands where a key or a property name is written in a syntax tree of the ESTree form, or none. The value of a Literal is a text, a number, true, false or none; a Literal with any other value (a pattern, a big whole number) is not answered for.
+DEPENDS-ON none
+DESCRIPTION The name a key is written with: the name of an identifier, the value of a literal as text, and none for anything else.
+BEHAVIOR
+R1 When k.type is exactly Identifier, the answer is k.name.
+R2 When k.type is exactly Literal, the answer is k.value written as text: a text is itself, the empty text included; true and false are those words; a number is written as the host writes a number, in the shortest decimal form that reads back as it, with negative zero written 0; and a value of none is written as the word a JavaScript program writes for no value, spelled n, u, l, l.
+R3 In every other case the answer is none: k is none, k has no type, or k has any other type.
+R4 A Literal always carries a value in the ESTree form. A Literal with no value key at all is not answered for; one whose value is none is answered by R2. EARNED the builders and the adversary of 2026-11-20 asked about a Literal with no value; the code was run and what it gives there is an accident of the host
+R5 A number is written, said exactly, as ECMAScript writes one, and TABLE NUMBERS shows each case. A number is binary64, so a whole number too large to be held exactly is first the nearest number that can be held. It is written in plain decimal digits when its size is at least one millionth and below ten to the power 21, and with an exponent otherwise. EARNED the adversary of 2026-11-20 asked where the exponent form begins; the code was run on the numbers of the table
+R6 An Identifier always carries a name in the ESTree form. An Identifier with no name key at all is not answered for. EARNED an adversary of 2026-11-20 asked about an Identifier with no name; what the code gives there is an accident of the host
+TABLE NUMBERS — the value of the Literal | the answer
+  5 | 5
+  0.1 | 0.1
+  -2 | -2
+  negative zero | 0
+  0.000001 | 0.000001
+  0.0000001 | 1e-7
+  0.00000000015 | 1.5e-10
+  123456789012345680000 | 123456789012345680000
+  ten to the power 21 | 1e+21
+  9007199254740993 | 9007199254740992
+PROVENANCE recorded by rdv from cli/words/glue/keyName.mjs
+ORACLE value -> oracles/key_name.json CANONICAL-SHA256 ab1c08fb4ceb888886b6e1451f05a77cc71a98f05127f234be094a11965d2c64
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,19 @@
+UNIT status_report
+KIND FUNCTIONAL
+ANCHOR cli/words/status/statusReport.mjs export statusReport at git 268d2557, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE StatusStep = enum[sayMode, sayNothingLocked, refuseRequire, grade, refuseUnder, sayHeld, sayStops, sayRows, sayRungs, sayReady, sayDebt, sayComposed, sayGlue, sayShape, sayVerifier, sayLegend, exitByStanding]
+TYPE StatusFacts = record[held: i64, under: text | none, need: text | none]
+SIG status_report(f: StatusFacts) -> list[StatusStep]
+ENVELOPE f is what rdv status knows once every held function is graded: held, how many are left after --under (0 to 100000); under, the path given to --under, never empty, or none; need, the standing given to --require, or none. Each text is printable ASCII (codes 32 to 126).
+DEPENDS-ON none
+DESCRIPTION What rdv status prints once everything is graded, as an ordered list of steps: a refusal when nothing is held under the path asked for, otherwise every section in order.
+BEHAVIOR
+R1 When under is a text and held is 0, the answer is the one step refuseUnder.
+R2 Otherwise the answer is these steps in this order: sayHeld, sayStops, sayRows, sayRungs, then sayReady only when need is a text, then sayDebt, sayComposed, sayGlue, sayShape, sayVerifier, sayLegend, exitByStanding.
+R3 So the answer of R2 has twelve steps when need is a text and eleven when it is none. With under none, a held of 0 is answered by R2.
+PROVENANCE recorded by rdv from cli/words/status/statusReport.mjs
+ORACLE value -> oracles/status_report.json CANONICAL-SHA256 c2f043b1d7e366be2ca795c7844054fd9189fd0766aeec6c7a1d8e5fd031529b
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

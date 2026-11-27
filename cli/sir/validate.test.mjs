@@ -67,4 +67,13 @@ for (const u of ['get_rgb', 'is_number'].map((n) => join(HERE, 'fixtures', n))) 
   console.log(`${good.ok && good.facts.carried?.perLanguage?.rust === 'attested' ? 'ok  ' : 'FAIL'} the same unit with a well-formed Rust table validates clean, rust ${good.facts.carried?.perLanguage?.rust} (errors: ${good.errors.map((e) => e.code + '@' + e.where).join(',') || 'none'})`);
   if (!explained || hm.length || r.facts.carried?.perLanguage?.rust !== 'unparseable' || !good.ok) { console.log('carried-rust control fixture wrong'); process.exit(1); }
 }
+// contract debt is worked out for a word whose recorded answers hold a whole number too large for a float. Such a number reads back
+// as a big integer, which has no JSON form: the debt check threw, its caller swallowed the throw, and the word (encode_value) was
+// built and declared with debt nobody had been shown.
+{ const primary = PRIMARY.replace('SIG fx(x: f64) -> bool', 'SIG fx(x: i64) -> i64').replace('ENVELOPE any f64', 'ENVELOPE any i64').replace('R1 finite -> true; otherwise -> false.', `R1 the answer is x. ${'x'.repeat(950)}`);
+  const big = { t: 'i64', v: '9223372036854775807' }; const d = fixture('bigint-answers', { primary, oracle: { encoding: ENCODING, sig: 'fx(x: i64) -> i64', frozen: [{ args: [big], expected: big }], heldout: [] } });
+  let v = null, threw = null; try { v = validate(d, { mode: 'strict', debt: true }); } catch (e) { threw = e.message; }
+  const said = v !== null && v.warnings.some((w) => w.code === 'W_OVERSIZED_RULE');
+  console.log(`${said ? 'ok  ' : 'FAIL'} contract debt is worked out when a recorded answer is a whole number too large for a float${threw ? ` (it threw: ${threw})` : ''}`);
+  if (!said) process.exit(1); }
 rmSync(ROOT, { recursive: true, force: true }); console.log(bad ? `\n${bad} PROBLEM(S)` : '\nall fixtures fire; both real units validate clean'); process.exit(bad ? 1 : 0);

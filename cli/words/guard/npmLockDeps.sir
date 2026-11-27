@@ -1,0 +1,22 @@
+UNIT npm_lock_deps
+KIND FUNCTIONAL
+ANCHOR cli/words/guard/npmLockDeps.mjs export npmLockDeps at git 16eaf1ac, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE LockEntry = record[key: text, version: text, hook: bool]
+TYPE GDep = record[name: text, version: text, direct: bool, hasInstallScript: bool]
+SIG npm_lock_deps(entries: list[LockEntry], direct: list[text]) -> list[GDep]
+ENVELOPE entries are the entries of the "packages" map of an npm package-lock.json, in the order of the file: key is the entry's key (a path such as node_modules/a or node_modules/a/node_modules/b; the empty text for the project itself), version its version (empty when it has none), hook whether it is flagged as having an install script. direct is the names the project itself lists as dependencies of any kind. Any number of entries, none too; any texts made of characters at or below U+FFFF that are not surrogates.
+DEPENDS-ON none
+DESCRIPTION The packages an npm lockfile installs, one per name, for rdv guard: the top-level copy of a package when the lockfile has one, the first copy met otherwise.
+PINNED text MARK = "node_modules/" (13 characters, lower case, with the slash) CITED assumption coding agent 2026-11-20: the folder name npm writes in the keys of package-lock.json, as cli/rdv.mts read it in guardKeyToName
+BEHAVIOR
+R1 The NAME of an entry is the part of its key after the LAST place MARK is found in it. An entry whose key does not hold MARK has no name and is passed over; so is an entry whose NAME is the empty text (the key ends with MARK).
+R2 The answer holds one package for each different NAME, in the order in which each NAME is first met in entries.
+R3 The package for a NAME is made from the first entry met with that NAME, and is replaced by any later entry whose key is exactly MARK followed by NAME (the top-level copy), each time such an entry is met; the place of the package in the answer does not change when it is replaced. An entry with that NAME whose key is anything else does not replace a package already made.
+R4 A package made from an entry has: name, the NAME; version, the entry's version; hasInstallScript, the entry's hook; direct, true when NAME is one of the texts of direct (the same text, character for character) and false otherwise.
+R5 Each package of the answer is a new record with exactly the four fields name, version, direct and hasInstallScript. Neither list is changed.
+PROVENANCE recorded by rdv from cli/words/guard/npmLockDeps.mjs
+ORACLE value -> oracles/npm_lock_deps.json CANONICAL-SHA256 a3291174b348dc213e72da59e3088e21a79f914195027a9faeb934c4459878fd
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,19 @@
+UNIT rust_comment_length
+KIND FUNCTIONAL
+ANCHOR cli/words/rust-tokens/rustCommentLength.mjs export rustCommentLength at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG rust_comment_length(rest: text) -> i64
+ENVELOPE rest is a Rust source text from the place a comment begins to its end. It begins with "//" or with "/*"; a text that does not begin so is not answered for. After that it is any text of Unicode characters.
+DEPENDS-ON none
+DESCRIPTION How many characters a Rust comment at the start of a text takes. A line comment stops before the line end; block comments nest.
+BEHAVIOR
+R1 Lengths and places are counted in UTF-16 code units.
+R2 When rest begins with "//", the comment runs up to, and does not include, the first line feed (code 10): the answer is the place of that line feed counted from 0. With no line feed the answer is the length of rest. A carriage return does not end the comment.
+R3 Otherwise rest begins with "/*", and the depth starts at 1. Reading goes on from the third character. Where "/*" stands, the depth goes up by one and both characters are passed. Otherwise where "*/" stands, the depth goes down by one and both characters are passed. Otherwise one character is passed. "/*" is tried before "*/" at every place, so in "/*/" after the opener the "/" is passed alone.
+R4 Reading stops as soon as the depth is 0, and the answer is the number of characters passed, the opener included. When the end of rest is reached first, the answer is the length of rest: a block comment that never closes takes everything.
+R5 A line comment that begins with "//" is judged by R2 even when an asterisk follows ("//*").
+PROVENANCE recorded by rdv from cli/words/rust-tokens/rustCommentLength.mjs
+ORACLE value -> oracles/rust_comment_length.json CANONICAL-SHA256 462e9bc7261629300e914446b9f0cc415142272bd36ee9244f68ec5675b2623c
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

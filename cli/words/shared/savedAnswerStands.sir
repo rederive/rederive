@@ -1,0 +1,22 @@
+UNIT saved_answer_stands
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/shared/savedAnswerStands.mjs export savedAnswerStands at git bc0eaeac, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+TYPE FileSeen = record[modified: text, size: i64]
+TYPE SavedAnswer = record[seen: FileSeen, tool: text, clean: bool]
+SIG saved_answer_stands(saved: SavedAnswer | none, seen: FileSeen, tool: text, rescan: bool) -> bool
+ENVELOPE saved is an answer kept from an earlier run, or none when there is none: seen is what the files it was worked out from looked like then, tool names the rdv that worked it out, and clean says whether it found nothing wrong. The second argument, seen, is what those files look like now; tool names the rdv that is running now; rescan is true when the person asked for everything to be worked out again. Any texts, any size that is not negative.
+DEPENDS-ON keptIsCurrent
+DESCRIPTION Whether an answer kept from an earlier run may be used in this one, in place of working it out again.
+BEHAVIOR
+R1 When rescan is true, the answer is false, whatever else is so, and keptIsCurrent is not called: a rescan uses nothing kept.
+R2 Otherwise, when saved is none, the answer is false and keptIsCurrent is not called.
+R3 Otherwise, when the tool of saved is not exactly the text tool, the answer is false and keptIsCurrent is not called: what another rdv worked out is not taken on trust.
+R4 Otherwise, when the clean of saved is false, the answer is false and keptIsCurrent is not called: only an answer that found nothing wrong is kept from run to run, so anything wrong is always looked at afresh.
+R5 Otherwise keptIsCurrent is called once, with the seen of saved and then the seen given as the second argument, and what it answers is the answer.
+PROVENANCE recorded by rdv from cli/words/shared/savedAnswerStands.mjs
+R6 The answer is the whole of what this word says: it means that the saved answer may be used, and nothing about what the caller checks or skips afterwards. Nothing is kept from one call to the next, so the same four things given again give the same answer. What keptIsCurrent throws, if it ever does, is thrown on as it is. EARNED challenge-1 adversaries asked what a true answer lets a caller skip, whether anything is remembered between calls, and what happens when keptIsCurrent throws; the code holds nothing between calls and catches nothing
+ORACLE value -> oracles/saved_answer_stands.json CANONICAL-SHA256 67d42299cb13f84b1dfce1d5e91256c5bcb4921f530a15ef27a19f4a82139262
+NOTE declared working as expected by Lane Thompson on 2026-11-20. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

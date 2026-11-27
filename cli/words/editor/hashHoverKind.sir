@@ -1,0 +1,18 @@
+UNIT hash_hover_kind
+KIND FUNCTIONAL
+ANCHOR cli/words/editor/hashHoverKind.mjs export hashHoverKind at git 4b415e55, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG hash_hover_kind(word: text, holder: text | none, role: text) -> text | none
+ENVELOPE The cursor rests on a word. word is that word; holder is the name of the directive the line belongs to, none when it belongs to none; role is "primary" for a contract and "language" for a language file. Every text may be any text.
+DEPENDS-ON none
+DESCRIPTION Which hash the cursor rests on, for the editor's hover: a language file's binding, a contract's test-file fingerprint, some other SHA-256, or no hash at all.
+BEHAVIOR
+R1 word is a hash when it is exactly sixty-four characters long and each of them is a digit 0 to 9 or a lowercase letter a to f. When word is not a hash (shorter, longer, a capital letter, any other character, a line break at its end) the answer is none.
+R2 When word is a hash, holder is exactly "PRIMARY-SHA256" and role is exactly "language", the answer is "binding".
+R3 When word is a hash and R2 does not apply: the answer is "oracle" when holder is exactly "ORACLE" (whatever role is), and "hash" otherwise, a PRIMARY-SHA256 holder in a file that is not a language file included.
+R4 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PROVENANCE recorded by rdv from cli/words/editor/hashHoverKind.mjs
+ORACLE value -> oracles/hash_hover_kind.json CANONICAL-SHA256 87bb2580929049b2209ba55c684bc3b4d828841274a5a3a31d2d75611ed3c0b8
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

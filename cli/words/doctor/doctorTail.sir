@@ -1,0 +1,19 @@
+UNIT doctor_tail
+KIND FUNCTIONAL
+ANCHOR cli/words/doctor/doctorTail.mjs export doctorTail at git 16eaf1ac, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE RowMark = record[label: text, status: text]
+SIG doctor_tail(rows: list[RowMark]) -> text
+ENVELOPE rows are the rows of rdv doctor's report, in the order they are shown: the label of each part of the judge and its standing (OK, DRIFT, MISSING, STALE-LOCK, LEGACY-LOCK; any text is answered for). Any number of rows, none too.
+DEPENDS-ON none
+DESCRIPTION The end of rdv doctor's one-line report: which parts of the judge drifted, which locks are stale or legacy, or OK.
+BEHAVIOR
+R1 There are up to three parts, in this order. DRIFTED: the labels of the rows whose status is exactly "DRIFT" or exactly "MISSING". STALE: the labels of the rows whose status is exactly "STALE-LOCK". LEGACY: the labels of the rows whose status is exactly "LEGACY-LOCK". Labels are in the order of rows; a row with any other status is in no part.
+R2 A part is there only when it has one label or more. It is written as its heading, a colon, one space, and its labels joined by a comma and one space (", "). The headings are "DRIFT" (for DRIFTED, missing rows included), "STALE-LOCK" and "LEGACY-LOCK".
+R3 The answer is the parts that are there, in order, joined by a semicolon and one space ("; "). When no part is there the answer is "OK".
+R4 Labels are put in exactly as given.
+PROVENANCE recorded by rdv from cli/words/doctor/doctorTail.mjs
+ORACLE value -> oracles/doctor_tail.json CANONICAL-SHA256 f966793760ab170faefa716453ed58fe9ec98e21c148dae3a51f90e76a519151
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

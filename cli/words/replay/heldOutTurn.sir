@@ -1,0 +1,17 @@
+UNIT held_out_turn
+KIND FUNCTIONAL
+ANCHOR cli/words/replay/heldOutTurn.mjs export heldOutTurn at git daefd133, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG held_out_turn(asks: i64 | none, told: bool | none, limit: i64) -> enum[due, spent, silent]
+ENVELOPE asks is how many times the held-out verifier was asked about one word since the last commit, none when never. told says the agent was already told the word's checks are used up, none when not. limit is how many times a word may be asked about between commits. Whole numbers from 0 to 1000.
+DEPENDS-ON none
+DESCRIPTION What the held-out check does for a word that changed again since the last commit: ask about it, say its checks are used up, or say nothing.
+BEHAVIOR
+R1 asks none counts as 0.
+R2 When asks is less than limit the answer is due.
+R3 Otherwise the answer is spent when told is false or none, and silent when told is true.
+PROVENANCE recorded by rdv from cli/words/replay/heldOutTurn.mjs
+ORACLE value -> oracles/held_out_turn.json CANONICAL-SHA256 2b671567bf93b33ee8d1f038d743986041e1c42fbda8036f2a324c50e0a11b9e
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

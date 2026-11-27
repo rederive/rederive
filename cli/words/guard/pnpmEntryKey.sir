@@ -1,0 +1,19 @@
+UNIT pnpm_entry_key
+KIND FUNCTIONAL
+ANCHOR cli/words/guard/pnpmEntryKey.mjs export pnpmEntryKey at git 16eaf1ac, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG pnpm_entry_key(line: text, indent: i64) -> text | none
+ENVELOPE line is one line of a pnpm-lock.yaml file, without its line feed. indent is the depth looked at, a number of spaces from 0 to 20. Any text made of characters at or below U+FFFF that are not surrogates.
+DEPENDS-ON none
+DESCRIPTION The key that a line of a pnpm lockfile opens at exactly one depth of indentation, without its colon and without quotes around it. None when the line opens no key at that depth.
+PINNED charset WS = the code points 0009 000A 000B 000C 000D 0020 00A0 1680 2000 to 200A 2028 2029 202F 205F 3000 FEFF (hexadecimal, 25 members) CITED spec ECMA-262 (ECMAScript Language Specification), the WhiteSpace and LineTerminator productions, which are the characters its String trim removes; written from knowledge of that specification, not fetched
+BEHAVIOR
+R1 The line opens a key at depth indent when all three hold: it begins with indent spaces (U+0020); the character after those spaces is not a space (a line that ends right after them counts as not having a space there); and the line, with the longest run of WS characters at its end removed, ends with a colon (U+003A).
+R2 When the line does not open a key at that depth the answer is none.
+R3 Otherwise the answer is made from the line in three steps, in this order: (a) the longest run of WS characters at its start and the longest run at its end are removed; (b) the one colon at the end of the result is removed; (c) from what remains, one quote character at the very start is removed when there is one, and one quote character at the very end is removed when there is one. A quote character is an apostrophe (U+0027) or a quotation mark (U+0022); the two ends are treated independently, so the kinds need not match, and a text that is one quote character alone becomes the empty text.
+R4 Nothing else is changed: colons and quote characters inside the key stay, and spaces left inside the key after step (b) stay (a line "  a :" at depth 2 gives "a "). The answer may be the empty text.
+PROVENANCE recorded by rdv from cli/words/guard/pnpmEntryKey.mjs
+ORACLE value -> oracles/pnpm_entry_key.json CANONICAL-SHA256 d3df14657fa4825c3ba3eaf256fc745a8240901851918f8da141eb04786ea7ea
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

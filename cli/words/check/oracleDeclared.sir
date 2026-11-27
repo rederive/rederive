@@ -1,0 +1,19 @@
+UNIT oracle_declared
+KIND FUNCTIONAL
+ANCHOR cli/words/check/oracleDeclared.mjs export oracleDeclared at git b8b32285, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG oracle_declared(args: text) -> text | none
+ENVELOPE args is what stands after the word ORACLE on a contract's ORACLE line (the empty text when the contract has no such line), such as "value -> oracles/x.json CANONICAL-SHA256" followed by a digest. Any text made of characters at or below U+FFFF that are not surrogates.
+DEPENDS-ON none
+DESCRIPTION The digest of its vectors that a contract's ORACLE line declares. None when it declares none.
+PINNED charset WS = the code points 0009 000A 000B 000C 000D 0020 00A0 1680 2000 to 200A 2028 2029 202F 205F 3000 FEFF (hexadecimal, 25 members) CITED spec ECMA-262 (ECMAScript Language Specification), the WhiteSpace and LineTerminator productions, which are the characters its \s class matches; written from knowledge of that specification, not fetched
+PINNED charset HEX = the digits 0 to 9 and the lower-case letters a to f CITED assumption coding agent 2026-11-23: the characters rdv writes a SHA-256 digest in, as cli/rdv.mts matched them in primarySig
+BEHAVIOR
+R1 args is searched from its start for the first place where all of this stands, with nothing between the parts: "CANONICAL-SHA256" (upper case, with the hyphen U+002D); one WS character or more; 64 HEX characters.
+R2 When such a place is found the answer is those 64 characters. What stands before the place and after the 64 characters is not looked at: more HEX characters may follow, and then the answer is the first 64.
+R3 When none is found (the words are missing, fewer than 64 HEX characters follow, or a letter of the digest is upper case) the answer is none. A place that fails is passed over and the search goes on.
+PROVENANCE recorded by rdv from cli/words/check/oracleDeclared.mjs
+ORACLE value -> oracles/oracle_declared.json CANONICAL-SHA256 8dd338711b92b08b19ab7bd9275d3a6b044d9715ab2116626b460dfd434026b7
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

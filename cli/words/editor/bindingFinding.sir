@@ -1,0 +1,24 @@
+UNIT binding_finding
+KIND FUNCTIONAL
+ANCHOR cli/words/editor/bindingFinding.mjs export bindingFinding at git 4b415e55, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE BindingSeen = record[status: text, unit: text, bound: text, primary: text, langLine: i64 | none, shaLine: i64]
+TYPE BindingFound = record[code: text, line: i64, message: text, rebind: bool]
+SIG binding_finding(b: BindingSeen) -> BindingFound | none
+ENVELOPE b is what the editor knows about the binding of a language file to its contract (its primary). status is "ok", "no-primary", "unbound", "stale" or "legacy"; any text is answered for. unit is the contract's unit. bound and primary are the hash the file is bound to and the hash of the contract as it is now, each already cut short for showing. langLine is the line of the file's LANG directive, none when it has none; shaLine is the line of its PRIMARY-SHA256 directive. Lines are counted from nought and are whole numbers from 0 to 9007199254740991. Every text may be any text.
+DEPENDS-ON none
+DESCRIPTION What the editor underlines in a language file whose binding to its contract is not in order: the code, the line, the words, and whether a re-bind can be offered.
+BEHAVIOR
+R1 status exactly "no-primary": code "E_NO_PRIMARY", line nought, message "no primary: ", unit, ".sir is not beside this file", rebind false.
+R2 status exactly "unbound": code "E_UNBOUND", line langLine (nought when langLine is none), message the text UNBOUND-SAID, rebind true.
+R3 status exactly "stale": code "E_STALE_BINDING", line shaLine, message "STALE — bound to ", bound, ", the primary is now ", primary, ": review this file against the primary, then re-bind", rebind true. The long dash is U+2014 with one space on each side.
+R4 status exactly "legacy": code "E_LEGACY_BINDING", line shaLine, message the text LEGACY-SAID, rebind true.
+R5 Every other status ("ok" and any other text) gives none.
+R6 Every hyphen in the fixed texts is the hyphen-minus U+002D; the long dash U+2014 is their only character outside ASCII. line is a number, the one handed in or nought, not a text. The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PINNED text UNBOUND-SAID = no PRIMARY-SHA256 binding: a language file names the primary it was written against CITED R2 — the message as cli/lsp/analyze.mjs has always given it
+PINNED text LEGACY-SAID = LEGACY BINDING — bound to the pre-2026-10-26 print hash, which does not cover every character of the primary: re-bind CITED R4 — the message as cli/lsp/analyze.mjs has always given it; its long dash is U+2014
+PROVENANCE recorded by rdv from cli/words/editor/bindingFinding.mjs
+ORACLE value -> oracles/binding_finding.json CANONICAL-SHA256 e17ee0ab7f8e86c758b6a2bdbc6e63e14402823f17aa71657998a81288bc0ca7
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

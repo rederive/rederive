@@ -1,0 +1,18 @@
+UNIT hook_lock_says
+KIND FUNCTIONAL
+ANCHOR cli/words/hook/hookLockSays.mjs export hookLockSays at git 3e3a8c3f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG hook_lock_says(status: i64 | none, rel: text, printed: text, whatNow: text) -> text | none
+ENVELOPE status is the exit status of the check that was run on an edited file's held functions, a whole number from -1000000 to 1000000, or none when the check was stopped before it finished. rel is the file's path from the root of its project. printed is what the check printed, already trimmed. whatNow is the standing advice on what to do when a held function changed. Any texts.
+DEPENDS-ON none
+DESCRIPTION What the edit hook says after checking the held functions of an edited file: the check did not finish, or a held function changed. The answer is none when there is nothing to say.
+BEHAVIOR
+R1 When status is none the answer is "STOP  The check on REL did not finish in 20 seconds. The edit may have made a locked function loop forever or grow without end. Run: rdv" where REL is rel unchanged and two spaces follow STOP. printed and whatNow are not used.
+R2 When status is the number 1 the answer is printed, then two line feed characters, then whatNow, each unchanged.
+R3 For any other status, 0 included, the answer is none.
+R4 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/hook/hookLockSays.mjs
+ORACLE value -> oracles/hook_lock_says.json CANONICAL-SHA256 1c493c2f1d07d930d26e8e172bfaa35769002da6016dba5edacc9aa2bf8c1d0c
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

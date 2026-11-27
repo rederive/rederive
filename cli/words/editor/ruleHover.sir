@@ -1,0 +1,21 @@
+UNIT rule_hover
+KIND FUNCTIONAL
+ANCHOR cli/words/editor/ruleHover.mjs export ruleHover at git 4b415e55, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE RuleSeen = record[line: i64, text: text, cited: list[text]]
+TYPE NamedAt = record[file: text, line: i64]
+SIG rule_hover(name: text, rule: RuleSeen | none, namedBy: list[NamedAt]) -> text
+ENVELOPE The cursor rests on the name of a rule. name is that name ("R2"). rule is the rule as the contract states it, none when the contract has no rule of that name: line is its line counted from nought (a whole number from 0 to 9007199254740990), text its words, cited what it cites, each entry an attribute name, one space, and the rest ("FIDELITY package — why"). namedBy is the other places that name the rule, each a file name and a line counted from nought. Lists of any length, empty included; every text any text.
+DEPENDS-ON none
+DESCRIPTION What the editor shows when the cursor rests on the name of a rule: the rule as the contract states it, what it cites, and where else it is named. The answer is Markdown, its lines joined with line feeds (U+000A).
+BEHAVIOR
+R1 When rule is none the answer is "**", name, "** — not a rule of this unit's primary", whatever namedBy is. The long dash is U+2014 with one space on each side; the apostrophe is U+0027.
+R2 Otherwise the answer begins with three lines: "**", name, "** (primary, line ", the rule's line plus one, ")"; an empty line; the rule's text.
+R3 Then, only when cited has one entry or more, two more lines: an empty line, and the entries of cited each written as CITE, joined in their order with two spaces and a line feed between them. CITE of an entry is a grave accent (U+0060), the part of the entry before its first space, a grave accent, one space, and the part after its first space. For an entry with no space in it both parts are the whole entry. A space here is U+0020 only; a tab or a line break does not cut an entry.
+R4 Then, only when namedBy has one entry or more, two more lines: an empty line, and "Named by: " followed by the entries, each written as its file, a colon and its line plus one, joined in their order with ", " (a comma and a space).
+R5 Lines are joined with one line feed; nothing follows the last. The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PROVENANCE recorded by rdv from cli/words/editor/ruleHover.mjs
+ORACLE value -> oracles/rule_hover.json CANONICAL-SHA256 ba53431b8aa3c04523a9312428c6952fbf50f85852df51e4731ee8dc048180a5
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

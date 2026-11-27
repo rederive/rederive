@@ -1,0 +1,24 @@
+UNIT dart_declaration
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/dart/dartDeclaration.mjs export dartDeclaration at git 2d003077, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG dart_declaration(src: text, symbol: text) -> json
+SCOPE any-json: the answer holds types as dartType answers them, each a tree as deep as the type is nested, which a record of fixed shape cannot say
+ENVELOPE src is Dart source: printable ASCII characters, spaces, tabs, line feeds, vertical tabs, form feeds and carriage returns, possibly empty. symbol names a function: a Dart identifier, or two of them joined by one full stop (a container, which is a class, a mixin, an extension or an enum, then a member of it); identifiers are ASCII letters, digits and underscores and do not begin with a digit.
+DEPENDS-ON dartNoComments, dartNoAnnotations, dartContainerBody, dartFunctionCandidates, dartSplitParams, dartParamOf, dartGetterOf, dartUnwrapFuture, dartType
+DESCRIPTION The declaration of a Dart function as written: what it answers, what it takes, and where it stands. What is not a function this can read is refused by throwing.
+BEHAVIOR
+R1 dartNoComments is called with src, and dartNoAnnotations with what it answers. The text that comes back is the one used from here on.
+R2 symbol is taken apart at its first full stop: the container is what stands before it and the member is everything after it. A symbol with no full stop has no container, and the member is the whole symbol.
+R3 With no container, the body is the whole text and there is no on type. With a container, dartContainerBody is called with the text and the container. When it answers none, this throws with the message "there is no class, mixin, extension or enum " then the container then " in this file". Otherwise the body is the body it answered, and when the on it answered is not none, dartType is called with it and what dartType answers is the on type; if dartType throws there, what it threw is thrown on as it is.
+R4 dartFunctionCandidates is called with the body and the member. Its candidates are taken one at a time, in order. For each, dartUnwrapFuture is called with the candidate's ret, and dartType is called with the type that comes back. If dartType throws, that candidate is passed over and the next one is taken. The first candidate for which dartType answers is the declaration, and no later candidate is looked at.
+R5 For the declaration, dartSplitParams is called with the candidate's inner. Its pieces are taken in order, each finished before the next is begun: dartParamOf is called with symbol (the whole symbol, as given) and the piece's text, and dartType is called with the type it answers. What either throws is thrown on as it is. Each piece gives one parameter: a map with type (what dartType answered), name (the name dartParamOf answered), named and optional (as the piece has them).
+R6 The answer for a declaration is a map with exactly these: ret (what dartType answered for the candidate), isAsync (as dartUnwrapFuture answered it), params (the list of parameters, in order), className (the container, or none when there is no container), onType (the on type, or none when there is none), and isStatic (as the candidate has it).
+R7 When no candidate gave a declaration, dartGetterOf is called with the body and the member. When it answers a getter, dartUnwrapFuture is called with the getter's ret and dartType with the type that comes back. If dartType answers, the answer is a map with exactly these: ret (what dartType answered), isAsync (as dartUnwrapFuture answered it), params (an empty list), className and onType as in R6, isStatic (as the getter has it), and isGetter (true). If dartType throws, it is as if there were no getter.
+R8 When there is no declaration and no getter, this throws with the message "there is no function " then symbol then " in this file with its return type written (a held function says what it answers)".
+R9 What this throws itself is an ordinary error that carries its message and nothing else. Each word is called only as often as the rules say, and no answer is kept for a later call.
+PROVENANCE recorded by rdv from cli/words/dart/dartDeclaration.mjs
+ORACLE value -> oracles/dart_declaration.json CANONICAL-SHA256 840cc85d3556fe06ecac45f7d8912e5642b163c8cb674286e425ae7f64836d04
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

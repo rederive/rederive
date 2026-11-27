@@ -1,0 +1,22 @@
+UNIT dart_sig
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/dart/dartSig.mjs export dartSig at git 2d003077, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG dart_sig(src: text, symbol: text, name: text, world: text) -> text
+ENVELOPE src is the Dart source of one file and world is the source in which classes and enums are looked for (the file itself, with the files of its package that it imports): printable ASCII characters, spaces, tabs, line feeds, vertical tabs, form feeds and carriage returns, possibly empty. symbol names a function: a Dart identifier, or two of them joined by one full stop (a class, a mixin, an extension or an enum, then a member of it). name is the name the signature is to carry: any text of letters, digits and underscores.
+DEPENDS-ON dartDeclaration, dartReceiver, dartTypeTable, dartSirOf
+DESCRIPTION The SIR signature of a Dart function, read from its declaration: what it is called on, what it takes and what it answers, each said in SIR.
+BEHAVIOR
+R1 dartDeclaration is called with src and symbol, and what it answers is the declaration. Then dartReceiver is called with the declaration and world: what it answers is what the function is called on, a type, or none when it is called on nothing. What any word here throws is thrown on as it is.
+R2 The types are gathered into one list: what the function is called on, when that is not none, then the type of each of the declaration's params in order, then the declaration's ret. dartTypeTable is called once, with world and that list.
+R3 dartSirOf is called with each of those types and the table dartTypeTable answered, in the same order: what the function is called on first, when that is not none, then each param's type, then the ret.
+R4 The answer is name, then an opening round bracket, then the arguments separated by a comma and a space, then a closing round bracket, a space, a hyphen, a closing angle bracket, a space, and what dartSirOf said for the ret. The arguments are, in order: the word self, a colon, a space and what dartSirOf said for what the function is called on, when that is not none; then, for each param, its name, a colon, a space and what dartSirOf said for its type. With no arguments the brackets stand empty.
+R5 Each word is called only as often as the rules say, and no answer is kept for a later call. This word throws nothing of its own.
+PROVENANCE recorded by rdv from cli/words/dart/dartSig.mjs
+R6 The shapes this reads, so that nobody has to guess them: the declaration dartDeclaration answers is a map that has params, a list of maps each with a text name and a type, and ret, a type; and dartReceiver answers either a type or none, never anything else. EARNED build-1 two of three composers wrote that the contract did not say how none is given or what the fields of the declaration are called; they had guessed, rightly, and all three builds matched every answer
+R7 Whether a function can be called on its class, and which fields a class holds, is whatever dartReceiver and dartTypeTable answer, and nothing is added to it here: a member of a class built on another class that is declared in world is called on its class, which is said in SIR with the fields it holds from above as well as its own.
+R8 An enum that a type mentions is said by its own name, as dartSirOf says it, wherever it stands: the signature names it, and the values it has are declared elsewhere, once, as a TYPE of that name. This word does not look the values up.
+ORACLE value -> oracles/dart_sig.json CANONICAL-SHA256 664fe3cd55aa6a434f69405065359fbc05f8c1cf69c220fd23204f99a4ce6640
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

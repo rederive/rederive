@@ -1,0 +1,20 @@
+UNIT frame_length
+KIND FUNCTIONAL
+ANCHOR cli/words/server/frameLength.mjs export frameLength at git c91668a4, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG frame_length(header: text) -> i64 | none
+ENVELOPE header is the header lines that stand before one message of the language server protocol, without the empty line that ends them; any text. Every run of digits that follows "Content-Length:" in it is at most fifteen digits long; a header with a longer run is not answered for.
+DEPENDS-ON none
+DESCRIPTION The length of a message's body in bytes, read from the header the language server protocol puts before it.
+BEHAVIOR
+R1 The first place in header is looked for where the fifteen characters "Content-Length:" stand, in any mix of capital and small letters ("content-length:" and "CONTENT-LENGTH:" count), followed by zero or more white-space characters (those of WS, PINNED below) and then at least one digit 0 to 9. A place where they stand but no digit follows the white space is passed over and the search goes on to the right.
+R2 When there is such a place the answer is the number its digits write, all the digits that stand together there, leading zeros not counting ("007" is seven).
+R3 When there is none the answer is none.
+R4 Nothing else is asked of the header: the words may stand anywhere in it, in the middle of a line too, and what follows the digits is not looked at.
+R5 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PINNED charset WS = the code points 0009 000A 000B 000C 000D 0020 00A0 1680 2000 to 200A 2028 2029 202F 205F 3000 FEFF (hexadecimal) CITED spec ECMA-262 (ECMAScript Language Specification), the WhiteSpace and LineTerminator productions, which together are the characters its \s class matches and its trim removes; written from knowledge of that specification, not fetched
+PROVENANCE recorded by rdv from cli/words/server/frameLength.mjs
+ORACLE value -> oracles/frame_length.json CANONICAL-SHA256 accd3e4f4bf4912a92129803aa90829a46db80d164ed1745ebe4bbeb1655934b
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

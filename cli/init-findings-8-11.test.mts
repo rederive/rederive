@@ -47,8 +47,8 @@ function fixtureProfile(opts: { withContractPlaceholder?: boolean } = {}): strin
   mkdirSync(join(pdir, 'contracts'), { recursive: true });
   writeFileSync(join(pdir, 'profile.json'), JSON.stringify({ lang: 'rust', type: 'game', version: '1.0.0' }));
   const contractLine = opts.withContractPlaceholder
-    ? 'tools/typikon contract --spec typikon.yaml --contract contracts/{{contract}}'
-    : 'tools/typikon contract --spec typikon.yaml --contract contracts/game.contract.yaml';
+    ? 'the intent contract is contracts/{{contract}}'
+    : 'the intent contract is contracts/game.contract.yaml';
   writeFileSync(join(pdir, 'CLAUDE.section.md'), [
     '## Hard rules',
     '1. Never type an expected value.',
@@ -97,7 +97,7 @@ test('#9: no pre-existing contract — {{contract}} resolves to the profile\'s o
   const profilesDir = fixtureProfile({ withContractPlaceholder: true });
   await cmdInit(d, { lang: 'rust', type: 'game', profilesDir, yes: true });
   const claude = readFileSync(join(d, 'CLAUDE.md'), 'utf8');
-  assert.match(claude, /--contract contracts\/game\.contract\.yaml/);
+  assert.match(claude, /the intent contract is contracts\/game\.contract\.yaml/);
 });
 
 test('#9: a pre-existing contracts/*.contract.yaml — {{contract}} names THAT file, not the profile\'s skipped default', async () => {
@@ -109,8 +109,8 @@ test('#9: a pre-existing contracts/*.contract.yaml — {{contract}} names THAT f
   assert.match(out, /! contracts\/game\.contract\.yaml \(skipped/, "the profile's own contract file is skipped, as before");
 
   const claude = readFileSync(join(d, 'CLAUDE.md'), 'utf8');
-  assert.match(claude, /--contract contracts\/scene0\.contract\.yaml/, 'names the file that actually exists');
-  assert.doesNotMatch(claude, /--contract contracts\/game\.contract\.yaml/, "never names the profile's skipped default");
+  assert.match(claude, /the intent contract is contracts\/scene0\.contract\.yaml/, 'names the file that actually exists');
+  assert.doesNotMatch(claude, /the intent contract is contracts\/game\.contract\.yaml/, "never names the profile's skipped default");
 });
 
 // ── #10: AGENTS.md mirrors --adopt's kept "## Project rules" ───────────────────────────────
@@ -212,8 +212,8 @@ test('#11: a "github" marketplace source is portable:true, and doctor prints no 
   assert.doesNotMatch(out, /machine-local/);
 });
 
-test('#11 refinement: package.json is 0.5.x (the v0.5 kit; 0.5.1 added check --lang)', () => {
-  assert.match(rdvInfo().version, /^0\.5\.\d+$/);
+test('#11 refinement: package.json is 0.7.x (the line the plugin is on: the package carries the plugin, so the two move together)', () => {
+  assert.match(rdvInfo().version, /^0\.7\.\d+$/);
 });
 
 test('#11 refinement: rdvInfo().commit is null off a non-git checkout (never the string "unknown")', () => {
@@ -232,7 +232,7 @@ test('#11 refinement: doctor never prints a literal "@null" when rdv.commit is n
   writeLock(d, lock);
   const { out } = await captureLog(async () => { cmdDoctor(d, { profilesDir, brief: true }); return 0; });
   assert.doesNotMatch(out, /@null\b/);
-  assert.match(out, /rdv [^\s]+@unknown/, 'renders the same way lab/typikon already do for an unresolvable commit');
+  assert.match(out, /rdv [^\s]+@unknown/, 'renders the same way sir-factory already does for an unresolvable commit');
 });
 
 test('#11 refinement: `rdv --version` (and -v) prints exactly one line and exits 0', () => {
@@ -245,7 +245,7 @@ test('#11 refinement: `rdv --version` (and -v) prints exactly one line and exits
     assert.equal(r.status, 0, flag);
     const lines = r.stdout.trim().split('\n');
     assert.equal(lines.length, 1, flag);
-    assert.match(lines[0], /^rdv 0\.5\.\d+( \([0-9a-f]+\))?$/, flag);
+    assert.match(lines[0], /^rdv 0\.7\.\d+( \([0-9a-f]+\))?$/, flag);
   }
 });
 

@@ -1,0 +1,21 @@
+UNIT enum_declaration
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/defs/enumDeclaration.mjs export enumDeclaration at git 7011e68d, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG enum_declaration(name: text, values: list[text], declared: text | none) -> text | none
+ENVELOPE name is the name of an enum as a program's source writes it and values are the names of its values, in the order declared: each is any text of printable ASCII characters, possibly empty, and values may be an empty list. declared is what the project's definitions already say under that name, as one line of text, or none when they say nothing. A letter is an ASCII letter and a digit is an ASCII digit.
+DEPENDS-ON none
+DESCRIPTION What to write in a project's definitions for an enum found in its source, so that a SIG can name it. None when the same enum is already declared.
+BEHAVIOR
+R1 The checks are made in the order R1, R2, R3, and the first that fails throws; declared is not looked at before all three pass. When name is not a capital letter followed by any number of letters, digits and underscores (and nothing else, an empty name included), it throws. The message is "the enum " then name then " cannot be named in a SIG: the name of a type starts with a capital letter and holds letters, digits and underscores only. Write the SIG yourself (--sig), with enum[…] where it stands" (the character between the square brackets is the single ellipsis character, code 8230).
+R2 When values is empty, it throws. The message is "the enum " then name then " has no values".
+R3 When some value is not a letter or an underscore followed by any number of letters, digits and underscores (an empty value included), it throws, naming the first such value in order. The message is "the enum " then name then " has a value that cannot be written in a SIG (" then that value then "): a value's name is letters, digits and underscores, not beginning with a digit". Whether a value stands twice is not checked.
+R4 The line is name, then " = enum[" (a space, an equals sign, a space, the word enum, an opening square bracket), then the values in order joined by a comma and a space, then a closing square bracket.
+R5 When declared is none, the answer is the line. When declared is exactly the line, character for character, the answer is none.
+R6 Otherwise it throws. The message is name, then " is already declared as  " (two spaces after as), then declared, then "  and the source says  " (two spaces before and and two after says), then the line, then ". Change the definition to match the source (every word that uses it stops until it is recorded again), or write the SIG yourself (--sig)".
+R7 What it throws is an ordinary error that carries the message and nothing else.
+PROVENANCE recorded by rdv from cli/words/defs/enumDeclaration.mjs
+ORACLE value -> oracles/enum_declaration.json CANONICAL-SHA256 d691afea7a6b96ba6781d49e5d40f46a5e7516ddc479c9bcde55c97a3bd29022
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

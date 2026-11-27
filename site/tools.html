@@ -15,14 +15,14 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="rederive tools">
-<meta name="twitter:description" content="The rdv CLI, the GitHub Action, editor support, the factory, the Claude Code plugin and the verified bundles.">
+<meta name="twitter:description" content="rdv setup and locks, functions that talk to a database or an API, the review page, the rdv CLI, the GitHub Action, editor support, the factory, the Claude Code plugin and the verified bundles.">
 <meta name="twitter:image" content="https://rederive.ai/og.png">
 <title>rederive tools — everything in one place</title>
-<meta name="description" content="Everything rederive ships, in one place: the rdv command-line checker, the SIR review GitHub Action, VS Code and editor support, sir-factory, the Claude Code plugin, and the verified bundles.">
+<meta name="description" content="Everything rederive ships, in one place: rdv setup and locks for working code, the review page, the rdv command-line checker, the SIR review GitHub Action, VS Code and editor support, sir-factory, the Claude Code plugin, and the verified bundles.">
 <link rel="canonical" href="https://rederive.ai/tools.html">
 <meta property="og:type" content="website">
 <meta property="og:title" content="rederive tools">
-<meta property="og:description" content="The rdv CLI, the GitHub Action, editor support, the factory, the Claude Code plugin and the verified bundles.">
+<meta property="og:description" content="rdv setup and locks, functions that talk to a database or an API, the review page, the rdv CLI, the GitHub Action, editor support, the factory, the Claude Code plugin and the verified bundles.">
 
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -122,7 +122,8 @@ footer{background:#080a10;color:#b0b0b0;padding:2.2em 24px;font-size:0.85em;bord
   </a>
   <div class="navlinks" id="navlinks">
     <a class="nl" href="/index.html#get-started">Get started</a>
-    <a class="nl" href="/index.html#how">How it works</a>
+    <a class="nl" href="/index.html#lock">How it works</a>
+    <a class="nl" href="/index.html#also">Packages</a>
     <a class="nl" href="/index.html#compliance">Compliance</a>
     <a class="nl active" href="/tools.html">Tools</a>
     <a class="nl" href="/spec.html">SIR Spec</a>
@@ -139,19 +140,82 @@ footer{background:#080a10;color:#b0b0b0;padding:2.2em 24px;font-size:0.85em;bord
   <div class="doc-hero-inner">
     <div class="eyebrow">Everything we ship</div>
     <h1>rederive tools</h1>
-    <p>One checker, and everything around it: a review that runs on your pull requests, editor support, the factory that builds verified code, and the bundles it has built. All free and open source.</p>
-    <div class="toc"><a href="#check">Check what you install</a><a href="#review">Review pull requests</a><a href="#edit">Read and write SIR</a><a href="#build">Build verified code</a><a href="#bundles">Verified bundles</a><a href="#agents">For AI agents</a></div>
+    <p>Locks that keep working code working, and everything around them: the package checker, a review that runs on your pull requests, editor support, the factory that builds verified code, and the bundles it has built. All free and open source.</p>
+    <div class="vbadge">rederive 0.7.2</div>
+    <div class="toc"><a href="#locks">Keep what works working</a><a href="#check">Check what you install</a><a href="#review">Review pull requests</a><a href="#edit">Read and write SIR</a><a href="#build">Build verified code</a><a href="#bundles">Verified bundles</a><a href="#agents">For AI agents</a></div>
   </div>
 </header>
 
 <main id="main" class="wrap">
+
+<section class="s" id="locks">
+  <h2>Keep what works working</h2>
+  <div class="tools">
+    <div class="tool">
+      <h3>rdv setup <span class="chip new">new</span></h3>
+      <p>Sets rederive up once for this machine: one global setting, and the Claude Code plugin installed for every project. It writes nothing into any project. After it, every Claude Code session starts with the method as a short standing instruction: lock before changing working code, reuse what the project already has, and end every report with what is locked, verified and unchecked.</p>
+      <pre>npm i -g rederive
+rdv setup
+rdv setup --status       # what a session here will be told
+rdv setup --mode locks   # stop at locking
+rdv setup --here off     # off in this project</pre>
+      <div class="links"><a href="https://www.npmjs.com/package/rederive">npm</a><a href="/index.html#get-started">Get started</a></div>
+    </div>
+    <div class="tool">
+      <h3>Locks: rdv lock, rdv, rdv relock, rdv show <span class="chip new">new</span></h3>
+      <p>Hold a working function to the answers it gives today. rederive runs it on real inputs and records them; nobody types an expected value. Any later edit that changes an answer is a STOP that shows what it was and what it is now. A change you asked for is recorded with your words as the reason. A lock claims “still does what it did”, never “is right”. Node 22.15 or later; JavaScript and TypeScript, including async functions and class methods (<code>Cart.total</code>).</p>
+      <pre>rdv lock src/money.ts roundTotal --inputs inputs.json
+rdv                      # where the project stands; exit 1 on a STOP
+rdv relock roundTotal --accept --reason "&lt;your words&gt;"
+rdv show roundTotal      # its receipt in plain words</pre>
+      <div class="links"><a href="/index.html#lock">What it looks like</a><a href="https://github.com/rederive/rederive#readme">Docs</a></div>
+    </div>
+    <div class="tool">
+      <h3>rdv lock --outside, --schema, --api <span class="chip new">new</span></h3>
+      <p>A function that talks to a database or an API, locked with the outside stood in for: your code is not changed and the real service is never touched. With <code>--schema</code> the SQL it sends runs on a real PostgreSQL (<code>RDV_PG</code>, a scratch one; every run is rolled back) over database states enumerated from the schema. With <code>--api</code> the replies are enumerated from the OpenAPI document, and a real response that does not fit the document refuses the lock and names the field. The function is locked, not verified.</p>
+      <pre>rdv lock src/report.js topSpenders --inputs args.json --outside ./src/db.js --schema db/schema.sql
+rdv lock src/users.js userStatus --inputs args.json --api openapi.yaml --operation getUser --real captured.json</pre>
+      <div class="links"><a href="/index.html#outside">Functions that talk to the outside</a></div>
+    </div>
+    <div class="tool">
+      <h3>rdv adapt --to react <span class="chip new">new</span></h3>
+      <p>rederive is not for layout. What a component decides goes in a locked function in a plain file, and this writes the React hook around it: a remembered value, state with one action for a function that changes its input, or data/error/loading for an async one. The hook itself is not locked.</p>
+      <pre>rdv adapt &lt;name&gt; --to react</pre>
+    </div>
+    <div class="tool">
+      <h3>rdv accept --page <span class="chip new">review page</span></h3>
+      <p>Only a person declares a function working. This opens a review page in the browser; you rule on each function, and what you write under one you did not accept becomes the brief for it.</p>
+      <pre>rdv accept --page --wait
+rdv accept &lt;name&gt; --by &lt;who&gt; --note "&lt;their words&gt;"</pre>
+    </div>
+    <div class="tool">
+      <h3>rdv replay <span class="chip">self-hosted</span></h3>
+      <p>An outside check the coding agent cannot see into. It compares each held function with its last committed version on cases held on a separate service, and answers yes or no per function; no case comes back. The service is two small AWS Lambda functions you deploy yourself: there is no hosted verifier. Without one, <code>rdv replay</code> runs the same audit on this machine.</p>
+      <pre>rdv setup --verifier &lt;https://…&gt;
+rdv replay</pre>
+      <div class="links"><a href="https://github.com/rederive/rederive#readme">Docs</a></div>
+    </div>
+    <div class="tool">
+      <h3>rdv reach <span class="chip new">new</span></h3>
+      <p>Reads the project’s own JavaScript and TypeScript, runs nothing, and lists the functions that touch credentials, the network, other programs, routes, a database or files. The ones that touch the outside and that nobody holds come first. <code>--strict</code> exits 1 while any is unheld, for CI.</p>
+      <pre>rdv reach
+rdv reach --strict</pre>
+    </div>
+    <div class="tool">
+      <h3>rdv deny <span class="chip new">new</span></h3>
+      <p>A “no” that outlives the session. A correction is written into the project in your own words, with something that checks it: a pattern that must not appear, paths nobody edits, a test that must exist, or a command that must pass. Every Claude Code session is shown the standing denials when it starts, and an edit that breaks one is refused before it lands.</p>
+      <pre>rdv deny "No card numbers in logs" --reason "We leaked them last month." --forbid 'console\.log\(.*card' --in 'src/**'
+rdv denials                        # every denial, checked against the project</pre>
+    </div>
+  </div>
+</section>
 
 <section class="s" id="check">
   <h2>Check what you install</h2>
   <div class="tools">
     <div class="tool">
       <h3>rdv <span class="chip">CLI</span></h3>
-      <p>The checker. It re-runs a package's hidden tests on your machine, offline and free, and confirms nothing was swapped. It also shows how many packages npm really installed.</p>
+      <p>The checker. It re-runs a package's held-back tests on your machine, offline and free, and confirms nothing was swapped. It also shows how many packages npm really installed.</p>
       <pre>npm i -g rederive
 rdv check node_modules/@rederive/colors --lang js
 rdv audit</pre>
@@ -218,13 +282,13 @@ Open VSX: rederive.sir-lang</pre>
   <div class="tools">
     <div class="tool">
       <h3>sir-factory <span class="chip">CLI</span></h3>
-      <p>The factory that turns a package into a verified bundle. It stamps tests from the original, grades independent rebuilds against tests the builders never saw, and packs only what passes.</p>
+      <p>The factory that turns a package into a verified bundle. It stamps tests from the original, grades independent rebuilds against tests the builders never saw, and packs only what passes. Optional: you need it only to build packages yourself.</p>
       <pre>npm i -g sir-factory</pre>
       <div class="links"><a href="https://www.npmjs.com/package/sir-factory">npm</a><a href="https://github.com/rederive/sir-factory">Source</a></div>
     </div>
     <div class="tool">
       <h3>Claude Code plugin <span class="chip">plugin</span></h3>
-      <p>Runs the loop from Claude Code: verify a package, rebuild one from its contract, or check a change before you make it.</p>
+      <p>Runs it all from Claude Code: lock what works, split a large function without changing it, verify a package, rebuild one from its contract, or check a change before you make it. <code>rdv setup</code> installs it for every project; to add it by hand:</p>
       <pre>/plugin marketplace add rederive/rederive
 /plugin install rederive@rederive</pre>
       <div class="links"><a href="https://github.com/rederive/rederive/tree/main/plugins/rederive">Source</a></div>
@@ -237,7 +301,7 @@ Open VSX: rederive.sir-lang</pre>
   <div class="tools">
     <div class="tool">
       <h3>@rederive/colors <span class="chip v">verified</span></h3>
-      <p>The first catalog bundle: <code>strip</code> from colors.js, in JavaScript, TypeScript and Rust, all checked against the same hidden tests.</p>
+      <p>The first catalog bundle: <code>strip</code> from colors.js, in JavaScript, TypeScript and Rust, all checked against the same held-back tests.</p>
       <pre>npm i @rederive/colors</pre>
       <div class="links"><a href="https://www.npmjs.com/package/@rederive/colors">npm</a></div>
     </div>
@@ -254,7 +318,7 @@ Open VSX: rederive.sir-lang</pre>
   <div class="tools">
     <div class="tool">
       <h3>Agent setup prompt <span class="chip">docs</span></h3>
-      <p>The whole workflow, written for an agent: install, a zero-footprint demo, then ask before touching your project.</p>
+      <p>The whole workflow, written for an agent: install, <code>rdv setup</code>, the rules an agent follows with locks, then the package workflow with its zero-footprint demo.</p>
       <div class="links"><a href="/prompt.md">prompt.md</a><a href="/llms.txt">llms.txt</a></div>
     </div>
   </div>

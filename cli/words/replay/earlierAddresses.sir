@@ -1,0 +1,20 @@
+UNIT earlier_addresses
+KIND FUNCTIONAL
+ANCHOR cli/words/replay/earlierAddresses.mjs export earlierAddresses at git 9137b208, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE MoveEntry = record[moved: text, from: text, to: text, at: text | none]
+SIG earlier_addresses(source: text, moves: list[MoveEntry]) -> list[text]
+ENVELOPE source is the path of a word's code now, any text of at most 1000 characters. moves is the moves written in the word's history, oldest first, up to 200 of them; every text in an entry is any text of at most 1000 characters.
+DEPENDS-ON none
+DESCRIPTION Where a word's code may stand in an earlier state of the project: where it is now, then where each move took it from, the latest move first.
+BEHAVIOR
+R1 The answer begins with source.
+R2 Then moves is gone through from its last entry to its first. The from of an entry is put at the end of the answer when the answer does not hold that exact text yet; when it does (it equals source, or the from of an entry already gone through) nothing is added.
+R3 Only from is read: moved, to and at change nothing. Texts are compared character for character, case and all.
+R4 Every text is used exactly as given, and two texts are the same only when they are the same UTF-16 code units in the same order: nothing is trimmed, cut short or collapsed, no letter case is folded, no Unicode form is made the same as another, no path is tidied, a lone surrogate is a code unit like any other, and no character has a special meaning. Where the signature says none, the one absent value is meant that the recorded answers show; a value of another type than the signature names, a missing argument, and a text or number beyond what the envelope allows are not answered for. Nothing handed in is changed.
+R5 Where the envelope gives a length in characters, a character is one UTF-16 code unit, so a character outside the Basic Multilingual Plane counts as two. A field the type of a record does not name is not read: a record that has one is answered exactly as if that field were not there. EARNED challenge-1 adversaries asked how the 1000 characters are counted and whether an entry may carry a field MoveEntry does not name; the code was run on an entry with a fifth field and gave the answer it gives without it; it measures no length
+PROVENANCE recorded by rdv from cli/words/replay/earlierAddresses.mjs
+ORACLE value -> oracles/earlier_addresses.json CANONICAL-SHA256 184c41910f058a99b431703c0e213970605828b53f40c539f64588c157d3122e
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

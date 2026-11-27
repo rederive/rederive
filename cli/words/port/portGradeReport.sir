@@ -1,0 +1,19 @@
+UNIT port_grade_report
+KIND FUNCTIONAL
+ANCHOR cli/words/port/portGradeReport.mjs export portGradeReport at git 66194998, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE PortGradeStep = enum[refuseNotStaged, refuseStale, gradeBuilders, readQuestions, sayBuilders, record, report, sayVerdict, sayUse, sayDiffers, sayTighten, sayAsked, exitByVerdict]
+SIG port_grade_report(verified: bool, asked: i64) -> list[PortGradeStep]
+ENVELOPE verified says whether enough independent builds matched every recorded answer this round. asked is how many points the builders wrote down as unclear, a whole number from 0 to 100000.
+DEPENDS-ON none
+DESCRIPTION What rdv port --grade prints after a round, as an ordered list of steps: the verdict, then how to use the port or where the builds differ, then what the builders asked.
+BEHAVIOR
+R1 The answer always begins with sayVerdict and always ends with exitByVerdict.
+R2 After sayVerdict comes sayUse when verified is true; when verified is false, sayDiffers and then sayTighten come there.
+R3 Then comes sayAsked, only when asked is 1 or more.
+R4 No other step appears, so the answer has three to five steps.
+PROVENANCE recorded by rdv from cli/words/port/portGradeReport.mjs
+ORACLE value -> oracles/port_grade_report.json CANONICAL-SHA256 6e641284e23f01d060b8471b3575791075586328e9c0127f88a6e34e64e98368
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

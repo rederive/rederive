@@ -1,23 +1,85 @@
-# rederive — agent setup & first verified re-derivation
+# rederive — agent setup: locks first, then packages
 
-You are setting up rederive (it replaces npm dependencies with small copies in the user's repo and checks code — rebuilt
-or AI-written — against held-back tests whose answers come from running the original; independent builds must agree,
-and one spec serves JavaScript, TypeScript and Rust; anyone can re-run the check offline with `rdv check`) and running its loop for me.
-Follow these steps in order.
+You are setting up rederive for me, or working in a project where it is set up. rederive keeps code that
+already works from being silently changed: a working function is locked to the answers it gives on real
+inputs, and an edit that changes one of those answers is stopped and shown. Part A below is that workflow,
+and it is the default. Part B is the package workflow (verify or rebuild npm packages against held-back
+tests whose answers come from running the original): use it only when I ask for packages, dependencies, or
+a verified rebuild.
 
-0. Install the CLIs (Node ≥ 18; this installs global tools only, nothing in my project): `npm i -g rederive@^0.5 sir-factory@^0.5`.
-   Verify with `rdv --version` and `sir-factory --version`: BOTH must print 0.5.x. rederive (`rdv`), sir-factory and
-   the Claude Code plugin keep major.minor equal to the SIR spec version they target, so 0.5.x means "builds and checks
-   SIR v0.5 contracts". A 0.4.x on either one is an older release: upgrade it before going on — this document is
-   written for 0.5 and nothing in it applies to 0.4. With no global install, run the verifier as
-   `npx -p rederive rdv <command>` (the npm package named `rdv` is unrelated). Toolchains are mine, not rdv's:
+## Part A: locks (rederive 0.7.2)
+
+A0. **Install** (Node 22.15 or later; Linux, macOS or Windows): `npm i -g rederive`, then check that `rdv --version` prints 0.7.x. This installs a global tool
+    only. With no global install, run it as `npx -p rederive rdv <command>` (the npm package named `rdv` is
+    unrelated).
+
+A1. **Set up once.** Run `rdv setup` and show me what it prints: without a terminal a bare `rdv setup` only
+    prints its plan and writes nothing. Once I agree, run `rdv setup --yes`. It writes one global setting
+    (`~/.rederive/config.json`), installs the Claude Code plugin for every project, and writes nothing into any
+    project. `rdv setup --status` prints what a session started in this directory will be told. `rdv setup
+    --mode locks` stops at locking; `rdv setup --here off` turns it off in one project.
+
+A2. **In Claude Code**, after setup, I just ask in plain words ("this works, don't let it break", "split this
+    up"); the plugin's `lock` and `split` skills and its hooks do the rest, and a STOP arrives after an edit
+    that changed a recorded answer. **Any other agent**, or by hand, uses the same commands:
+    - `rdv lock <file> <function> --inputs <file>` — hold a working function to what it does now. The inputs
+      file is a list of argument lists (`[[2024], [2025]]`), at least five, covering every branch, the
+      boundaries, the awkward cases and a few ordinary calls. You write inputs, never answers: the tool runs the
+      real code. A method of a class is named `Class.method`; an async function is fine.
+    - `rdv` — where the project stands. Exit 1 on a STOP, which lists each changed answer (was / now).
+    - `rdv relock <name>` — show what would change. `rdv relock <name> --accept --reason "<my words>"` records it.
+    - `rdv show <name>` — one function's receipt in plain words. Show it to me exactly as printed.
+
+A3. **Functions that talk to the outside.** The outside is stood in for, so my code is not changed and the real
+    database or service is never touched:
+    - `--outside <./module | package | fetch>` names what is stood in for. Each input is then
+      `{ "args": [...], "outside": { "<what is called>": [<reply>, ...] } }`.
+    - `--schema <schema.sql>` (with `RDV_PG=<url of a scratch PostgreSQL>`; every run is rolled back): the SQL
+      the function sends runs on a real PostgreSQL over database states enumerated from the schema, and the
+      inputs are just the arguments. PostgreSQL only.
+    - `--api <openapi.yaml|json> --operation <id | "GET /path"> [--real <responses.json>]`: the replies are
+      enumerated from the OpenAPI document. A real response that does not fit the document refuses the lock
+      and names the field: report that to me, it means the document or the code is wrong.
+    - Example: `rdv lock src/report.js topSpenders --inputs args.json --outside ./src/db.js --schema db/schema.sql`
+    - Known limits: `--api` gives one reply per run (a second call in the same run gets "no reply was given");
+      a file with JSX is refused (move what the component decides into a plain file, lock it, and run
+      `rdv adapt <name> --to react` for the hook); a function with a stood-in outside is locked, not built
+      from rules or ported.
+
+A4. **The rules. They are not optional.**
+    - Lock a working function before you change it.
+    - A STOP is a finding, not an obstacle. Show me the answers that moved. Record a changed answer
+      (`rdv relock <name> --accept --reason "…"`) only when I asked for that change, and use my words as the
+      reason. A change I did not ask for is a mistake: put the old behaviour back.
+    - Never edit recorded answers or rederive's own files to clear a STOP, and never edit my function just to
+      make it lockable.
+    - Never call a locked function "verified" or "tested". Locked means unchanged, not right. "Verified" is
+      only for a function judged on answers from outside the model: the original code in a migration, a
+      published table, real records. A database or API function is locked, never verified.
+    - Only a person declares a function working. Use `rdv accept --page --wait` to open the review page for me;
+      do not run `rdv accept <name> --by …` on my behalf unless I gave you the ruling in my own words.
+    - End every report with three lists: **Locked**, **Verified**, **Unchecked**. Say "nothing" for an empty one.
+
+## Part B: packages — setup & first verified re-derivation
+
+You are now running rederive's package loop for me (it replaces npm dependencies with small copies in my repo and
+checks code — rebuilt or AI-written — against held-back tests whose answers come from running the original;
+independent builds must agree, and one spec serves JavaScript, TypeScript and Rust; anyone can re-run the check
+offline with `rdv check`). Follow these steps in order.
+
+0. Install the tools (this installs global tools only, nothing in my project). `rdv` comes from Part A
+   (`npm i -g rederive`; `rdv --version` prints 0.7.x and checks SIR v0.5 packages). The package build tool is
+   separate and optional: `npm i -g sir-factory`, and `sir-factory --version` must print 0.5.x (it builds SIR v0.5
+   contracts). A 0.4.x `sir-factory` or `rdv` is an older release: upgrade it before going on — nothing here
+   applies to 0.4. Toolchains are mine, not rdv's:
    TypeScript variants need `typescript` (tsc) and `@types/node` resolvable from the project, Rust variants need
    `cargo` — check with `npx tsc --version` / `cargo --version` and tell me what is missing rather than skipping a
    language. `rdv check` halts with an install hint on a missing toolchain, by design.
-   If you are Claude Code, install the plugin now, before the demo: `/plugin marketplace add rederive/rederive`, then
-   `/plugin install rederive@rederive`. It adds the `tools`, `sir-verify`, `greenfield-quorum` and `preflight` skills
-   and the role agents the loop in step 4 spawns (`sir-decomposer`, `sir-reemitter-cr`, `sir-unit-runner`). If
-   `sir@sir-toolkit` is installed, that is the legacy pre-0.5 plugin: tell me and prefer `rederive@rederive`.
+   If you are Claude Code, `rdv setup` already installed the plugin; without it, add it with
+   `/plugin marketplace add rederive/rederive`, then `/plugin install rederive@rederive`. It adds the `lock`,
+   `split`, `tools`, `sir-verify`, `greenfield-quorum` and `preflight` skills and the role agents the loop in
+   step 4 spawns (`sir-decomposer`, `sir-reemitter-cr`, `sir-unit-runner`). If `sir@sir-toolkit` is installed,
+   that is the legacy pre-0.5 plugin: tell me and prefer `rederive@rederive`.
 
 1. **Zero-footprint demo first — nothing in my project changes.** In a fresh temporary directory (e.g.
    `cd "$(mktemp -d)"`), run `npm i @rederive/colors`, then `rdv check node_modules/@rederive/colors --lang js` and show me
@@ -116,4 +178,4 @@ installed enforce the same rule for this project's contracts: a red check is a f
 
 Never: invent a spec format (SIR exists); hand-author an expected value; edit `rdv` or `sir-factory`; run the legacy
 single-file loop for a v0.5 unit; run `npx rdv` (unrelated package — it is `npx -p rederive rdv`); carry on with a
-0.4.x `rdv` or `sir-factory`.
+0.4.x `rdv` or `sir-factory`; call a locked function verified.

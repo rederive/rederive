@@ -1,0 +1,24 @@
+UNIT attest_refusal
+KIND FUNCTIONAL
+ANCHOR cli/words/config/attestRefusal.mjs export attestRefusal at git b785a5790, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG attest_refusal(name: text, declare_by: text, standing: text, earned: bool, note: text) -> text | none
+ENVELOPE name is the word rdv attest was given, standing the standing rdv gives it, note the reason given with --note: each any text of at most 200 characters, the empty text included. declare_by is the value of the setting declare.by in force, any text of at most 20 characters. earned says whether the word has earned being put to a person (a candidate, a verified or an attested word).
+DEPENDS-ON none
+DESCRIPTION Why rdv attest refuses to record an attestation, as one sentence; none when it may. Only where the project lets the coding agent attest (declare.by agent), only with a note saying why, and only for a word that has earned being put to a person.
+BEHAVIOR
+R1 The first of these that holds gives the answer. They are read in this order.
+R2 When declare_by is not exactly the text agent (five small letters, nothing before or after), the answer is the PERSON text of TABLE REFUSALS.
+R3 Otherwise, when earned is false, the answer is the UNEARNED text.
+R4 Otherwise, when note is empty or holds only spaces, tabs, line feeds and carriage returns, the answer is the NOTE text. Any other character, a no-break space, a form feed, a vertical tab, an ideographic space or a byte order mark included, makes the note not empty. EARNED audit-1 readers found the code took other white space as empty; the code was put right to this rule
+R5 Otherwise the answer is none: the attestation may be recorded.
+R6 In the texts, {name} and {standing} stand for name and standing exactly as handed in; <why> is written as it stands. Each text is the whole cell after the bar and its space, ending with its last full stop; there is no line feed at the end. The quotation marks are the straight U+0022.
+TABLE REFUSALS — the refusals: name | text
+  PERSON | rdv attest: in this project only a person declares a word working as expected (declare.by is person). Nothing was recorded. A person declares {name} with rdv accept; a person who wants the coding agent to attest words instead chooses that with rdv config set declare.by agent.
+  UNEARNED | rdv attest: {name} stands as {standing}, so it cannot be attested. Only a word that could be put to a person (a candidate or a verified word) can be. Nothing was recorded.
+  NOTE | rdv attest: say why the coding agent attests {name}: rdv attest {name} --note "<why>". Nothing was recorded.
+PROVENANCE recorded by rdv from cli/words/config/attestRefusal.mjs
+ORACLE value -> oracles/attest_refusal.json CANONICAL-SHA256 9a371a22aead539c76b92c5469631a9f750ff961f7c6331a47c79540b2e41c35
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

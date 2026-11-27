@@ -1,0 +1,22 @@
+UNIT dart_param_of
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/dart/dartParamOf.mjs export dartParamOf at git f39a5d07, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG dart_param_of(symbol: text, piece: text) -> record[type: text, name: text]
+ENVELOPE piece is one parameter of a Dart function as written: printable ASCII characters, spaces, tabs, line feeds, vertical tabs, form feeds and carriage returns, possibly empty. symbol is the name of the function, used only in the messages: letters, digits, underscores and full stops. Whitespace means space, tab, line feed (code 10), vertical tab (code 11), form feed (code 12) and carriage return (code 13). A word character is an ASCII letter, a digit or an underscore. A name is an ASCII letter, an underscore or a dollar sign followed by any number of word characters and dollar signs. A word stands "as a whole word" when the characters directly before and after it, if any, are not word characters.
+DEPENDS-ON none
+DESCRIPTION What one parameter of a Dart function declares: its type as written and its name. A parameter that is a function, or has no type written, is refused by throwing.
+BEHAVIOR
+R1 Whitespace is removed from both ends of piece. Then, from its start, modifiers are removed for as long as they come: each is one of the words required, final, covariant or late followed by one or more whitespace characters, removed together with that whitespace. One of those words with no whitespace after it is not removed.
+R2 Then, if what is left has an equals sign, everything from its first equals sign to the end is removed, together with any whitespace directly before that equals sign. What is left is called the declaration.
+R3 If the declaration has Function in it as a whole word, it throws. The message is symbol, then " takes a function (", then the first 60 characters of the declaration after every run of whitespace in it has been replaced by one space, then "), and a function is not data. A held function takes and answers plain values: hold the part that decides, and leave the calling back to what uses it".
+R4 Otherwise the name is read from the end of the declaration: the longest run of word characters and dollar signs that the declaration ends with, with any digits at the start of that run left off. The type is everything before the name, with whitespace removed from both ends. If the declaration does not end with such a run, or the run is digits only, there is no name and the type counts as empty.
+R5 A type that is exactly "this." or exactly "super." counts as empty.
+R6 If the type is empty, it throws. The message is: the parameter " then the declaration then " of  then symbol then  has no type written: a held function says what it takes. Written out with its marks, it is the words the parameter, a space, a double quote, the declaration, a double quote, a space, the word of, a space, symbol, and then " has no type written: a held function says what it takes".
+R7 Otherwise the answer has type, the type with every run of whitespace in it replaced by one space, and name.
+PROVENANCE recorded by rdv from cli/words/dart/dartParamOf.mjs
+R8 symbol is put into a message exactly as it was given and decides nothing else. When it is empty, the message has nothing in its place, and an answer is given as for any other symbol. EARNED challenge-1 adversaries asked whether an empty symbol is allowed; the code was run with an empty symbol on "int a", which answered the type int and the name a, and on "x", which threw the message of R6 with nothing where symbol stands
+ORACLE value -> oracles/dart_param_of.json CANONICAL-SHA256 502696b861a1d6ad9d03f0cf5a10c21f4623e1c07c67919bb64d3b528a1a1b80
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

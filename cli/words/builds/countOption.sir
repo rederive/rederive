@@ -1,0 +1,35 @@
+UNIT count_option
+KIND FUNCTIONAL
+ANCHOR cli/words/builds/countOption.mjs export countOption at git 810124cf, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG count_option(given: text | none, usual: i64, least: i64) -> i64
+ENVELOPE given is the text that followed an option such as --n on the command line, or none when the option was not given; any text in which a run of digits read as a number is at most 1000000. usual is the count the command uses when it is told nothing, a whole number from 1 to 1000000. least is the fewest the command allows, a whole number from 0 to 1000000.
+DEPENDS-ON none
+DESCRIPTION The count a command takes from an option such as --n: the whole number the option's text begins with; the usual count when the option was not given, names no number, or names zero; and never less than the least the command allows.
+BEHAVIOR
+R1 When given is none the count is usual.
+R2 Otherwise given is read from its start: any white space (the characters of TABLE WHITE_SPACE) is skipped; then one plus sign or one minus sign may follow; then the longest run of the digits 0 to 9 that follows is the number, read in base ten, negative when a minus sign came before it. Whatever follows the digits is ignored: "3 builders" is 3, "12.9" is 12 and "1e3" is 1.
+R3 When no digit stands at that place (given is empty, or is "x", ".5", "- 3" or "--n") there is no number and the count is usual. When the number is zero, with or without a sign, the count is usual. Otherwise the count is the number, which may be negative.
+R4 The answer is the count, or least when the count is less than least.
+TABLE WHITE_SPACE — the characters that are white space when a text is trimmed or cut into words: code point | what it is
+  U+0009 | character tabulation
+  U+000A | line feed
+  U+000B | line tabulation
+  U+000C | form feed
+  U+000D | carriage return
+  U+0020 | space
+  U+00A0 | no-break space
+  U+1680 | ogham space mark
+  U+2000 through U+200A | the eleven spaces from en quad to hair space
+  U+2028 | line separator
+  U+2029 | paragraph separator
+  U+202F | narrow no-break space
+  U+205F | medium mathematical space
+  U+3000 | ideographic space
+  U+FEFF | zero width no-break space
+PROVENANCE recorded by rdv from cli/words/builds/countOption.mjs
+R5 The plus sign of R2 is the character U+002B and the minus sign the character U+002D, and no other: a text beginning with another sign-like character, such as the minus sign U+2212 or a full-width plus, has no number and gives usual. EARNED an adversary of pass 1 asked which characters are signs; the code was run on texts beginning with U+2212 and with a full-width plus and answered usual
+ORACLE value -> oracles/count_option.json CANONICAL-SHA256 832cab62248a36f7437867878d7fb7e3e880c334e5bbd3cf554b39309edd8d15
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

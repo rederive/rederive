@@ -18,7 +18,10 @@ for (const unit of readdirSync(join(HERE, 'units')).sort()) {
   const dir = join(HERE, 'units', unit); const oraclePath = join(dir, 'oracles', `${unit}.json`); const primaryPath = join(dir, 'sir', `${unit}.sir`);
   const oracle = existsSync(oraclePath) ? JSON.parse(readFileSync(oraclePath, 'utf8')) : null;
   const ready = oracle?.encoding === ENCODING && existsSync(primaryPath);
-  test(`${unit}: the live cli/ reproduces every vector stamped from the pinned authority`, { skip: !ready && `${unit} has no canonical oracle yet` }, async () => {
+  // a unit whose behaviour was changed on purpose is superseded, never quietly dropped: it is skipped only while SUPERSEDED.md
+  // says so AND the word is held again under .rederive/units (recorded through rdv), where `rdv` checks it on every run
+  const moved = existsSync(join(dir, 'SUPERSEDED.md')) && existsSync(join(REPO, '.rederive', 'units', unit, 'lock.json'));
+  test(`${unit}: the live cli/ reproduces every vector stamped from the pinned authority`, { skip: moved ? `${unit} is superseded and held under .rederive/units/${unit}` : !ready && `${unit} has no canonical oracle yet` }, async () => {
     const stage = JSON.parse(readFileSync(join(dir, 'STAGE.json'), 'utf8'));
     const seam = await import(pathToFileURL(join(HERE, stage.seam)).href);
     const fn = seam.make(await import(pathToFileURL(join(REPO, seam.module)).href));   // the LIVE module, not the snapshot

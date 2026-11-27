@@ -1,0 +1,24 @@
+UNIT lang_grade_route
+KIND FUNCTIONAL
+ANCHOR cli/words/check/langGradeRoute.mjs export langGradeRoute at git fd816609, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE GradeFacts = record[lang: text, carried: bool, hasSrc: bool, canonical: bool, oracle: text, canonicalName: text]
+TYPE GradeRoute = record[route: text, note: text | none]
+SIG lang_grade_route(f: GradeFacts) -> GradeRoute
+ENVELOPE f is one language variant of a unit before rdv check grades it. lang: its language (js, ts, rust; any text is answered for). carried: it ships carried data. hasSrc: it ships source (false: it ships only its contract). canonical: the oracle it is graded on is in the canonical encoding. oracle: the path of that oracle as the manifest gives it. canonicalName: the name of the canonical encoding. Any texts.
+DEPENDS-ON none
+DESCRIPTION How rdv check grades one language variant of a unit, or why it refuses to. The route names the way: through the canonical oracle and the language's own driver, as plain JavaScript, through the TypeScript compiler, not at all because there is only a contract, or refused.
+BEHAVIOR
+R1 The rules are tried in order and the first that applies gives the answer. note is none unless the rule gives one.
+R2 When carried is true: route "refuse", note "carried data in lang:", lang, " is not supported by this rdv yet".
+R3 When hasSrc is false: route "spec-only".
+R4 When canonical is true: route "canonical", whatever lang is.
+R5 When lang is exactly "rust": route "refuse", note "lang:rust needs a ", canonicalName, " oracle; ", oracle, " is legacy".
+R6 When lang is exactly "js": route "js". When lang is exactly "ts": route "ts".
+R7 Otherwise (any other language, on an oracle that is not canonical): route "unharnessed".
+R8 Texts are put in exactly as given. The answer is a new record with exactly the two fields route and note.
+PROVENANCE recorded by rdv from cli/words/check/langGradeRoute.mjs
+ORACLE value -> oracles/lang_grade_route.json CANONICAL-SHA256 2de9fa6dc4f0957214eada93c7832b868d8a6f13622e5de80891587e9bfaaf39
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

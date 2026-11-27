@@ -1,0 +1,21 @@
+UNIT builder_line
+KIND FUNCTIONAL
+ANCHOR cli/words/builds/builderLine.mjs export builderLine at git 810124cf, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE BuilderResult = record[i: i64, missing: bool, refused: text | none, broken: text | none, visiblePass: i64, visibleOf: i64, heldPass: i64, heldOf: i64, exact: bool]
+SIG builder_line(f: BuilderResult) -> text
+ENVELOPE f is how one builder's work came out when a build was graded. i is the builder's number, a whole number from 0 to 1000000. missing says it wrote no file. refused is why its file is not a composition, or none. broken is why its file does not load, or none. visiblePass and visibleOf are how many of the answers builders could see it matched and how many there are; heldPass and heldOf the same for the held-back answers; each a whole number from 0 to 1000000. exact says it matched every answer. Any texts and any mix of values.
+DEPENDS-ON none
+DESCRIPTION One builder's line in the report of a graded build: it wrote nothing, it is not a composition, it does not load, or how many visible and held-back answers it matched, marked MISSES when it did not match them all.
+BEHAVIOR
+R1 The answer is two spaces, "builder ", i as a number, a colon and a space, and then the first of these that applies, in this order.
+R2 When missing is true: "wrote nothing".
+R3 When refused is a text that is not empty: "is not a composition and was not run: " and refused unchanged.
+R4 When broken is a text that is not empty: "does not load (" and broken unchanged and a closing round bracket.
+R5 Otherwise: "visible ", visiblePass, a slash, visibleOf, ", held back ", heldPass, a slash, heldOf; and then, only when exact is false, three spaces and "MISSES".
+R6 An empty refused or an empty broken counts as none. The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/builds/builderLine.mjs
+ORACLE value -> oracles/builder_line.json CANONICAL-SHA256 2c5a54c32ab7d38547663ecea129cf5360025528ff3e7d42fc3de103ac614159
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

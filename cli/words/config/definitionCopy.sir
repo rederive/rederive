@@ -1,0 +1,18 @@
+UNIT definition_copy
+KIND FUNCTIONAL
+ANCHOR cli/words/config/definitionCopy.mjs export definitionCopy at git 7f6472afb, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG definition_copy(text: text, name: text, model: text) -> text | none
+ENVELOPE text is the content of a file of at most 20000 characters, any text, the empty text included, with lines separated by a line feed (U+000A) alone. name and model are texts of at most 40 characters with no line feed.
+DEPENDS-ON none
+DESCRIPTION A copy of an agent definition (a Markdown file that opens with a front matter between two lines of three hyphens) under another name and with a given model: the name line and the model line of the front matter are set, every other line is kept exactly. none when the text has no front matter.
+BEHAVIOR
+R1 The lines of text are the parts between line feeds, in order (a text ending in a line feed has an empty last line; the empty text is one empty line). The front matter is there when the first line is exactly --- (three hyphens, nothing else) and some later line is exactly --- too; the first such later line closes it. When there is no front matter the answer is none.
+R2 The lines strictly between the opening and the closing --- are the head. A head line that begins with name: or with model: (those letters, then a colon, at the very start of the line, case included) is left out; every other head line is kept, in order, exactly as it was, so a line such as tools: Read, Write keeps every character.
+R3 The answer is these lines joined with a line feed between each two: ---, then name: followed by one space and name, then the kept head lines in order, then model: followed by one space and model, then the closing --- and every line after it, exactly as they were.
+R4 So the answer ends as text ends (with a line feed when text does), and no line other than the name and model lines differs from text. A second --- line after the closing one belongs to the body and is kept.
+PROVENANCE recorded by rdv from cli/words/config/definitionCopy.mjs
+ORACLE value -> oracles/definition_copy.json CANONICAL-SHA256 ca0916de39b7bee692b9247dcba23a2e3b5d2e040c1423cb73f6dd4e97e87f4f
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

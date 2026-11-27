@@ -1,0 +1,20 @@
+UNIT build_answers_refusal
+KIND FUNCTIONAL
+ANCHOR cli/words/builds/buildAnswersRefusal.mjs export buildAnswersRefusal at git 6e9abb0f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE BuildAnswers = record[name: text, state: text, held: i64, total: i64, all: i64 | none, missing: i64 | none]
+SIG build_answers_refusal(f: BuildAnswers) -> text | none
+ENVELOPE f is what rdv build knows about a word's recorded answers before it stages builders. name is the word's name. state is how the word stands against its recorded answers: ok when it gives them all, rules when only its rules need attention, and any other text when it does not give them. held is how many recorded answers are held back from builders and total how many are recorded, each a whole number from 0 to 1000000. all is how many different inputs the word can be given at all, when that can be counted, and none when it cannot; missing is how many of those are not recorded, and none when all is none; each a whole number from 0 to 1000000.
+DEPENDS-ON none
+DESCRIPTION Why rdv build will not stage builds because of the word's recorded answers: it must still give them, and enough must be held back from builders to judge a build on. A word every one of whose possible inputs is recorded is held completely and has nothing to hold back. The answer is the refusal to print, or none when its answers will do.
+BEHAVIOR
+R1 When state is neither exactly ok nor exactly rules, the answer is "NAME does not match its own recorded answers (run rdv). Fix that before building from them." whatever the rest is. NAME is name of f, unchanged, here and below.
+R2 Otherwise, when held is 5 or more, the answer is none.
+R3 Otherwise (held is 4 or less), when all is not none and missing is 0, the answer is "NAME can be given only ALL different input(s), and every one of them is recorded. There is nothing to hold back from a builder, so a blind build would prove nothing more: it is held completely as it is." where ALL is all as a number.
+R4 Otherwise (held is 4 or less, and all is none or missing is not 0) the answer is "Only HELD of TOTAL recorded answers are held back from builders, which is too few to judge a build on. Record more first (about one in three is held back): rdv lock NAME --inputs <more.json>" where HELD and TOTAL are held and total as numbers.
+R5 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/builds/buildAnswersRefusal.mjs
+ORACLE value -> oracles/build_answers_refusal.json CANONICAL-SHA256 f6bbd3141e8af0333ca5651be53a957fc4e9d3c931b91ee793dfd85fbf92903b
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,20 @@
+UNIT rust_raw_string
+KIND FUNCTIONAL
+ANCHOR cli/words/rust-tokens/rustRawString.mjs export rustRawString at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE RustSpan = record[value: text, length: i64]
+SIG rust_raw_string(rest: text) -> RustSpan | none
+ENVELOPE rest is a Rust source text from the place a raw string begins to its end. It begins with an optional "b", then "r", then from 0 to 29 "#" characters, then a double quote (code 34); a text that does not begin so is not answered for. After that opener it is any text of Unicode characters.
+DEPENDS-ON none
+DESCRIPTION A Rust raw string at the start of a text: what it holds, and how many characters of the text it takes; or none when it never closes.
+BEHAVIOR
+R1 The OPENER is the optional "b", the "r", the run of "#" characters and the double quote. HASHES is how many "#" the opener has.
+R2 The CLOSER is a double quote followed by HASHES "#" characters (a lone double quote when HASHES is 0). The string ends at the first place after the opener where the closer stands; places are tried from left to right, and the closer may begin right after the opener (an empty string).
+R3 When the closer is found, value is every character between the opener and that closer, exactly as written: a backslash is an ordinary character, and so are a line feed and a double quote that is not followed by enough "#". length is the number of characters from the start of rest through the last character of the closer, counted in UTF-16 code units (a character outside the Basic Multilingual Plane counts 2).
+R4 When no closer is found after the opener, the answer is none.
+R5 More "#" after the closer than HASHES are not part of the string: with one "#" in the opener, a double quote and "##" closes at the first "#".
+PROVENANCE recorded by rdv from cli/words/rust-tokens/rustRawString.mjs
+ORACLE value -> oracles/rust_raw_string.json CANONICAL-SHA256 0cf43524db3cdc3acb723abcba8caee81f03380f92817491754e1e55bed8320c
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

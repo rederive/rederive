@@ -1,0 +1,20 @@
+UNIT rust_string_body
+KIND FUNCTIONAL
+ANCHOR cli/words/rust-tokens/rustStringBody.mjs export rustStringBody at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE RustBody = record[body: text, length: i64]
+SIG rust_string_body(rest: text) -> RustBody | none
+ENVELOPE rest is a Rust source text from the place a string literal begins to its end: any text of Unicode characters, the empty text included. It is meant to begin with a double quote (code 34), or with "b" and then a double quote; R5 says what happens when it does not.
+DEPENDS-ON none
+DESCRIPTION A Rust string literal at the start of a text: what stands between its quotes, with escapes left as written, and how many characters of the text it takes; or none when it never closes.
+BEHAVIOR
+R1 Reading starts right after the opening double quote (after the "b" and the quote when there is a "b"), and goes one character at a time, a character being one UTF-16 code unit.
+R2 A backslash (code 92) is skipped together with the one character after it, whatever that character is: a double quote after a backslash does not close the string, and a backslash after a backslash does not escape what follows the pair.
+R3 The first double quote met that was not skipped closes the string. body is everything between the opening quote and that quote, exactly as written, backslashes included. length is the number of UTF-16 code units from the start of rest through the closing quote.
+R4 When the end of rest is reached with no closing quote, the answer is none. That includes a backslash that is the last character, and a backslash whose skipped character is the last one.
+PROVENANCE recorded by rdv from cli/words/rust-tokens/rustStringBody.mjs
+R5 The opening is not checked. When the first character of rest is "b", the first two characters are taken as the opening, whatever the second is; otherwise the first character alone is, whatever it is. Reading by R1 to R4 starts after that opening, and body starts there too: a byte-order mark and then a double quote gives an empty body and length 2; "xabc" and a double quote gives the body "abc" and length 5; "bx" and a double quote gives an empty body and length 3. The empty text, and a text that is all opening, give none. EARNED pass-1 the builds split on a text that began with a byte-order mark; the code was run on these and gave the answers stated
+ORACLE value -> oracles/rust_string_body.json CANONICAL-SHA256 99ca5b47a10e2464a4fbd2ce0658e33ad76265fd5f0793679d02cd269f10a413
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

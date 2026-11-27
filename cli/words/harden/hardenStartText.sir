@@ -1,0 +1,24 @@
+UNIT harden_start_text
+KIND FUNCTIONAL
+ANCHOR cli/words/harden/hardenStartText.mjs export hardenStartText at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE Staffing = record[builders: i64, adversaries: i64, readers: i64, askers: i64]
+SIG harden_start_text(name: text, agents: list[text], staffed: bool, staff: Staffing, typed: bool, attack: bool, audit: bool) -> list[text]
+ENVELOPE name is the name of a held word; any text. agents is one line for each agent rdv harden has just staged, in the order they are to be listed; any texts, and the list may be empty. staffed says whether the builders, adversaries and readers were staged in this run. staff is how the word was staffed; its numbers are whole numbers from -9007199254740991 to 9007199254740991. typed, attack and audit are truth values: attack says whether the project has the adversarial pass on, and audit whether it has the audit on (rdv config).
+DEPENDS-ON none
+DESCRIPTION What rdv harden prints when it has staged agents: which to start, how the word was staffed, and what none of them may be shown. The answer is the lines to print, in order.
+BEHAVIOR
+R1 When agents is empty the answer is the empty list, whatever the rest is.
+R2 Otherwise the answer has one first item, then one item for each agent, then one last item: the number of agents plus two.
+R3 The first item is name, then ": start these ", then the number of agents, then " agents now, all at once. Each reads only the file named for it and the files that file names (a role that can only read and write files, rederive:sir-reemitter-cr):". The word is "agents" also when there is one. When typed is true, the text inside the brackets is "a role that can only read and write files, rederive:sir-reemitter-cr, or the agent named on its line" in place of "a role that can only read and write files, rederive:sir-reemitter-cr".
+R4 The item for an agent is two spaces followed by that agent's text unchanged; they are in the order of agents.
+R5 The last item is, when staffed is true, the staffing sentence of R6 and then the closing of R7; when staffed is false, the closing of R7 alone.
+R6 The staffing sentence is "Staffed with ", then the staffed roles, then " (.rederive/config.json, "effort"; or --effort small|full). " ending in one space, where B, A and R are the builders, adversaries and readers of staff. The staffed roles are "B builders", then "A adversaries" only when attack is true, then "R readers" only when audit is true: three are written "B builders, A adversaries and R readers", two are joined by " and ", one stands alone. Exactly when A is 1 the word is "adversary" and not "adversaries"; exactly when R is 1 the word is "reader" and not "readers"; the word "builders" never changes. The quotation marks around effort are the plain double quote character.
+R7 The closing is "Do not write their files yourself. A builder and an adversary are never shown the code; a reader is never shown the contract." then two line feed characters, then "When they have all finished: rdv harden " and name. Nothing follows name.
+R8 Every number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number. The askers of staff is not used. Nothing handed in is changed.
+R9 With typed false and attack and audit both true every answer is the one it gave before these three were added. typed says some line of agents names its own agent (the project's own definition for a role, or a composer). EARNED Lane Thompson 2026-11-23: "The big gap in adoption is really the velocity, so letting people opt in and out of hardening features makes a lot of sense"
+PROVENANCE recorded by rdv from cli/words/harden/hardenStartText.mjs
+ORACLE value -> oracles/harden_start_text.json CANONICAL-SHA256 2a098c5bbe7cbf8923633bf2c692a2d4e6d7a772b4dfffc6f9b17ae62f68ae72
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

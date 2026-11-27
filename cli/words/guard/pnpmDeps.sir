@@ -1,0 +1,21 @@
+UNIT pnpm_deps
+KIND FUNCTIONAL
+ANCHOR cli/words/guard/pnpmDeps.mjs export pnpmDeps at git 16eaf1ac, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE GDep = record[name: text, version: text, direct: bool, hasInstallScript: bool]
+SIG pnpm_deps(packageKeys: list[text], importerKeys: list[text], onlyBuilt: list[text]) -> list[GDep]
+ENVELOPE packageKeys are the keys of the packages section of a pnpm-lock.yaml, in file order, each a name, an at sign and a version (such as lodash@4.17.21 or @scope/pkg@1.0.0). importerKeys are the keys found three levels deep in its importers section, in file order: the group names (dependencies and the like) and the names of the packages the project lists. onlyBuilt is the names the project's package.json grants the right to run build scripts (pnpm.onlyBuiltDependencies). Any lists, empty ones and repeats too; any texts made of characters at or below U+FFFF that are not surrogates.
+DEPENDS-ON none
+DESCRIPTION The packages a pnpm lockfile installs, for rdv guard: one per name, with which of them the project chose itself and which may run code at install.
+PINNED list GROUPS = dependencies devDependencies optionalDependencies peerDependencies CITED assumption coding agent 2026-11-20: the four group names pnpm writes under an importer, as cli/rdv.mts listed them in guardParsePnpm
+BEHAVIOR
+R1 First the package keys, in order. A key is cut at its LAST at sign (U+0040): the name is what stands before it, the version what stands after it. A key with no at sign, or whose only at sign is its first character, gives nothing. A key whose name was already given by an earlier key gives nothing: the first version met stays. Each other key gives a package with that name and version, direct false and hasInstallScript false.
+R2 Then the importer keys, in order, leaving out every key that is exactly one of GROUPS and every key already handled in this step. For each: when a package of that name exists, its direct becomes true; when none exists, a new package is added at the end with that name, the empty text as version, direct true and hasInstallScript false. Here the name is the whole key; it is not cut at an at sign.
+R3 Then onlyBuilt, in order: for each name that a package has (after R1 and R2), that package's hasInstallScript becomes true. A name no package has does nothing.
+R4 The answer is the packages in the order they were first made: those of R1 in key order, then those added by R2. Names are compared character for character.
+R5 Each package is a new record with exactly the four fields name, version, direct and hasInstallScript. No list given is changed.
+PROVENANCE recorded by rdv from cli/words/guard/pnpmDeps.mjs
+ORACLE value -> oracles/pnpm_deps.json CANONICAL-SHA256 3e8a1f67dfbf8bdb1dfd407ccfa80c66700a10f950437d0b6b551e7e214841fb
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

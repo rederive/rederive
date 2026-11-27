@@ -1,0 +1,30 @@
+UNIT reader_brief
+KIND FUNCTIONAL
+ANCHOR cli/words/audit/readerBrief.mjs export readerBrief at git 4cef55a2, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE CalledWord = record[symbol: text, word: text, description: text | none]
+TYPE ReaderBriefFacts = record[n: i64, code: text, name: text, signature: text, called: list[text], words: list[CalledWord], reading: text]
+SIG reader_brief(f: ReaderBriefFacts) -> text
+ENVELOPE f is what rdv audit knows when it stages one reader of a word's code. n: how many readers are staged, 1 or more. code: the file in the reader's folder that holds the code. name: the function to describe, as the code names it. signature: the file that holds the types it is handed and answers. called: the files in the folder that hold other code of the project the function calls, in order (empty when there are none). words: the held words of the project that it calls, in order (empty when it calls none): the name the code calls each by, the word's own name, and what the word is for (none when its contract has no description). reading: the file the reader writes. Whole numbers up to 9007199254740991; any texts.
+DEPENDS-ON none
+DESCRIPTION What one independent reader of a word's code is told: what to read, what to leave to the words it calls, and what to write down. A reader sees the code and never the contract.
+PINNED text ELLIPSIS = U+2026 HORIZONTAL ELLIPSIS, one character CITED assumption coding agent 2026-11-23: the words cli/locks/locks.mjs gave every reader at this place of its brief when this was part of rdv audit
+PINNED text WORDS-HEAD = "Some of what it calls are WORDS of this project, each with a contract of its own that someone else checks. Do not describe what a word does inside. Name the word, say what is passed to it and what is done with its answer:" CITED assumption coding agent 2026-11-23: the words cli/locks/locks.mjs gave every reader at this place of its brief when this was part of rdv audit
+PINNED text DOES = "Describe what the code DOES, not what it was probably meant to do. Do not judge it and do not fix it. Include:" CITED assumption coding agent 2026-11-23: the words cli/locks/locks.mjs gave every reader at this place of its brief when this was part of rdv audit
+PINNED text ODD = "A reader who misses an odd case is the reader who makes this pass worthless: the odd cases are what it is for." CITED assumption coding agent 2026-11-23: the words cli/locks/locks.mjs gave every reader at this place of its brief when this was part of rdv audit
+BEHAVIOR
+R1 The answer is lines joined by one line feed (U+000A), followed by one more line feed at the very end. A pinned text is used without the quotation marks around it. The lines come in the order of the rules below.
+R2 Line 1: "You are one of ", n in decimal, " independent readers. Read one function and write down exactly what it does. You did not write it, you have not seen any specification for it, and you must not look for one." Line 2 is empty. Line 3: "Read only these files:".
+R3 Line 4: two spaces, code, six spaces, "the code. The function to describe is the exported ", name, "; describe any helper it uses only through what ", name, " does with it." Line 5: two spaces, signature, three spaces, "the types of what it is handed and what it answers".
+R4 Only when called holds one file or more: the line "and the code that ", name, " calls, which is part of what ", name, " does, so describe it in full, as if it were all written in one place:", then one line for each file of called, in order: two spaces and the file.
+R5 Then one empty line, always.
+R6 Only when words holds one word or more: the line WORDS-HEAD; then one line for each word in order: two spaces, its symbol, then, only when its word is not the same text as its symbol, " (the word ", its word, ")", then a colon and one space, then its description, or "no description is written" when its description is none (a description that is the empty text is used as it is); then one empty line.
+R7 Then: "Write ", reading, ": one rule per line, R1, R2, ", ELLIPSIS, ", each one plain sentence saying WHAT the function answers for some class of inputs, never how the code does it. Name no language feature."
+R8 Then DOES, and four lines that each begin with two spaces: "every branch, and the order in which conditions win;" then "what it answers for missing, empty, zero, negative and out-of-range inputs, including answers that look like accidents;" then "every exact text it can produce, quoted character for character;" then "what it leaves untouched and what it ignores."
+R9 Then ODD, and last "Reply with one line: how many rules you wrote."
+R10 Every text of f is put in exactly as given.
+PROVENANCE recorded by rdv from cli/words/audit/readerBrief.mjs
+ORACLE value -> oracles/reader_brief.json CANONICAL-SHA256 aafe1d31cbdd5920a02423fb392162d5daa75dba5357600ff61e3a7559b5b0a7
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

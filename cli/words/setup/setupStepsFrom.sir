@@ -1,0 +1,20 @@
+UNIT setup_steps_from
+KIND FUNCTIONAL
+ANCHOR cli/words/setup/setupStepsFrom.mjs export setupStepsFrom at git d4e9c437, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SetupStep = enum[usage, status, forgetVerifier, refuseVerifier, keepVerifier, refuseHere, writeHere, refuseMode, devNote, plan, dryRun, planOnly, ask, writeConfig, plugin, tools, done]
+SIG setup_steps_from(mode: text, modes: list[text], devRun: bool, gate: SetupStep | none, claude: bool) -> list[SetupStep]
+ENVELOPE mode: the mode asked for (from --mode, else the one recorded, else full). modes: the modes rdv knows, each a text of one character or more, none twice. devRun: this rdv is run from its sources, not its built file. gate: what stands between the plan and doing it, one of dryRun, planOnly, ask, or none. claude: the claude command is on PATH.
+DEPENDS-ON none
+DESCRIPTION The steps rdv setup takes to set the machine up, in order. A step may end the run (refuseMode, dryRun, planOnly always do; ask does when the person does not say yes; done always does).
+BEHAVIOR
+R1 When mode is not one of the entries of modes, exactly, the answer is the one step refuseMode, whatever the rest is.
+R2 Otherwise the list starts with devNote when devRun is true, and then plan; with plan alone when devRun is false.
+R3 When gate is dryRun or planOnly that step follows plan and the list ends there.
+R4 Otherwise ask follows plan when gate is ask (nothing when gate is none), then writeConfig, then plugin when claude is true (nothing when it is false), then tools, then done.
+R5 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed unless a rule says so, and texts are compared code unit for code unit, so letter case counts. The list is an ordinary one its receiver may change.
+PROVENANCE recorded by rdv from cli/words/setup/setupStepsFrom.mjs
+ORACLE value -> oracles/setup_steps_from.json CANONICAL-SHA256 4aed079f5b270a36ad34046ec585e8b14d1737c3e6ceb6c794be112d5def5f58
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

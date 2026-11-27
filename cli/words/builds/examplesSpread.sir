@@ -1,0 +1,19 @@
+UNIT examples_spread
+KIND FUNCTIONAL
+ANCHOR cli/words/builds/examplesSpread.mjs export examplesSpread at git 268d2557, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG examples_spread(lengths: list[i64], first: list[i64], most: i64, chars: i64) -> list[i64]
+ENVELOPE lengths is how long each recorded example is, in characters, in the order the examples stand: at most 2000 whole numbers from 0 to 100000. most is how many examples may be shown, from 0 to 1000, and chars how many characters they may take together, from 0 to 10000000. first is the places already chosen, as examplesShortest answers them for the same lengths, most and chars: the first so many places of ORDER (R1), at most most of them.
+DEPENDS-ON none
+DESCRIPTION The rest of the examples a builder is shown: after the shortest, ones spread evenly over the longer answers, then any that still fit. The answer is the places of all that are shown, in their own order.
+BEHAVIOR
+R1 A place is an example's position in lengths, counted from 0. ORDER is the places with shorter examples first, and examples of the same length by place, lower first. REST is ORDER without its first so many places, as many as first holds. TOTAL starts as the sum of the lengths at the places of first, and TAKEN starts as first.
+R2 WANT is most minus the number of places in first, but 1 when that is 0 or less. STEP is the number of places in REST divided by WANT, rounded down, but 1 when that gives 0.
+R3 The spread: positions in REST are counted from 0, and the positions STEP minus 1, then that plus STEP, and so on, are looked at in turn while they are inside REST and TAKEN holds fewer than most places. A place looked at is added to TAKEN, and its length to TOTAL, unless TOTAL with its length added would be more than chars; then it is passed over and the next position is looked at.
+R4 The fill: the places of REST are then gone through from its start. This ends as soon as TAKEN holds most places. A place already in TAKEN is passed over, and so is one whose length added to TOTAL would be more than chars; any other is added to TAKEN and its length to TOTAL.
+R5 The answer is the places of TAKEN in rising order. A total exactly equal to chars is allowed.
+PROVENANCE recorded by rdv from cli/words/builds/examplesSpread.mjs
+ORACLE value -> oracles/examples_spread.json CANONICAL-SHA256 661b43c16ca6d6c39099b305b880855ac11961eac3860a2595e2298a801294a0
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

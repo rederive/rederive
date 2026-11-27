@@ -1,0 +1,19 @@
+UNIT setup_verifier_step
+KIND FUNCTIONAL
+ANCHOR cli/words/setup/setupVerifierStep.mjs export setupVerifierStep at git d4e9c437, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SetupStep = enum[usage, status, forgetVerifier, refuseVerifier, keepVerifier, refuseHere, writeHere, refuseMode, devNote, plan, dryRun, planOnly, ask, writeConfig, plugin, tools, done]
+SIG setup_verifier_step(given: bool, url: text | none, webAddress: bool) -> SetupStep | none
+ENVELOPE given: --verifier is among the arguments of rdv setup. url: the argument after it, none when it was the last one. webAddress: url reads as an address whose scheme is http or https (the caller finds that out). Any values.
+DEPENDS-ON none
+DESCRIPTION What rdv setup does about --verifier: nothing when it was not given, else forget the held-out verifier, remember it, or refuse the address.
+BEHAVIOR
+R1 When given is false the answer is none, whatever the rest is.
+R2 Otherwise, when url is exactly the three letters off in lower case, the answer is forgetVerifier, whatever webAddress is.
+R3 Otherwise the answer is keepVerifier when webAddress is true and refuseVerifier when it is false; url none, the empty text and "OFF" in capitals are all decided by webAddress alone.
+R4 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed unless a rule says so, and texts are compared code unit for code unit, so letter case counts.
+PROVENANCE recorded by rdv from cli/words/setup/setupVerifierStep.mjs
+ORACLE value -> oracles/setup_verifier_step.json CANONICAL-SHA256 242e7334e950ede2d77a77ae0c339093c570b337cdf00892e03b1b977dc30cfb
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

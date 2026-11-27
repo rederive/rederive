@@ -1,0 +1,22 @@
+UNIT declared_names
+KIND FUNCTIONAL
+ANCHOR cli/words/status/declaredNames.mjs export declaredNames at git b134fdb1, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE StatementFacts = record[kind: text, ownName: text | none, bound: list[text], locals: list[text]]
+SIG declared_names(inner: StatementFacts, outer: StatementFacts) -> list[text] | none
+ENVELOPE outer is what was read off one top-level statement of a module, and inner is what it is read as: the declaration it holds when it is an export that holds one, and otherwise outer itself. Any values of those types.
+DEPENDS-ON none
+DESCRIPTION The names a top-level piece of a module declares, or none for a piece that is no declaration and only runs when the file is loaded.
+BEHAVIOR
+R1 When inner.kind is exactly FunctionDeclaration or exactly ClassDeclaration, the answer is a list holding inner.ownName alone, or the empty list when inner.ownName is none.
+R2 Otherwise, when inner.kind is exactly VariableDeclaration, the answer is inner.bound as it is: the same names in the same order, repeats kept.
+R3 Otherwise, when outer.kind is exactly ImportDeclaration, the answer is outer.locals as it is. It is the kind of outer that is looked at here, not that of inner.
+R4 Otherwise the answer is none.
+R5 Nothing else is read: in R1 the bound and locals of inner do not matter, in R2 its ownName does not, and in R3 nothing of inner does beyond its kind having failed R1 and R2.
+R6 Only the value of the answer is part of this contract. Whether the list given back under R2 or R3 is the very list that was handed in or a copy of it is not, and a caller does not change it. EARNED the asker of 2026-11-20 asked whether the same list or a copy comes back; no answer can tell the two apart
+R7 Nothing that was handed in is changed: neither record, and no list inside either. EARNED an adversary of 2026-11-20 asked whether the lists may be changed in place; the code changes nothing
+PROVENANCE recorded by rdv from cli/words/status/declaredNames.mjs
+ORACLE value -> oracles/declared_names.json CANONICAL-SHA256 54a84d810b4051c668196abf593df2a9860f14a32e5c93853d3a67d7f6d9fdac
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

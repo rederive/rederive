@@ -1,0 +1,19 @@
+UNIT lock_marketplace
+KIND FUNCTIONAL
+ANCHOR cli/words/init/lockMarketplace.mjs export lockMarketplace at git 575cc038, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG lock_marketplace(settings: json, wire: json, described: json) -> json
+ENVELOPE settings: what the project's .claude/settings.json holds, read as JSON; none when the file is missing or cannot be read. It comes from outside rdv, so it may be any JSON value. wire: what rdv init found when it wired the plugin, a map that may hold settingsMarketplace, or none; any JSON value. described: the marketplace as the arguments describe it; any JSON value. Maps here are plain JSON maps; no key of them is ever "__proto__", "constructor", or another name every map answers to.
+SCOPE any-json: settings is a file the project owns and anyone may have written, wire and described are whatever the plugin step and the arguments gave; the value answered is one of them passed on as it is, so nothing narrower than any JSON value is true of them
+DEPENDS-ON none
+DESCRIPTION Where rederive.lock says the plugin comes from: what the project's settings record for the marketplace named rederive, else what rdv init would have hand-written there, else the marketplace as the arguments describe it.
+BEHAVIOR
+R1 When settings is a map that holds the key extraKnownMarketplaces, and the value there is a map that holds the key rederive, the answer is the value there, whatever it is: a map, a text, none.
+R2 Otherwise (settings is none, a bool, a number, a text or a list; or it has no such key; or the value under extraKnownMarketplaces is not a map, or is a map with no key rederive), when wire is a map holding the key settingsMarketplace with a value that is not none, the answer is that value.
+R3 Otherwise the answer is described.
+R4 A list or a text under extraKnownMarketplaces, or as wire, never holds those keys. The answer is the value found, as it is; nothing handed in is changed. Keys are compared code unit for code unit, so letter case counts.
+PROVENANCE recorded by rdv from cli/words/init/lockMarketplace.mjs
+ORACLE value -> oracles/lock_marketplace.json CANONICAL-SHA256 fb6775c61c5ea350b576e798297067131fbf444359022a95e79703a3b4f40be3
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

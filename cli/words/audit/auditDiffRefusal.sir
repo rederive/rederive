@@ -1,0 +1,21 @@
+UNIT audit_diff_refusal
+KIND FUNCTIONAL
+ANCHOR cli/words/audit/auditDiffRefusal.mjs export auditDiffRefusal at git e16f025e, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE AuditGradeFacts = record[name: text, staged: bool, codeSame: bool, contractSame: bool, readings: list[text], read: i64, differStaged: bool, differIn: bool, differPath: text]
+SIG audit_diff_refusal(f: AuditGradeFacts) -> text | none
+ENVELOPE f is what rdv audit --diff finds on disk about one word's audit. name is the word's name. staged says an audit was staged. codeSame says the word's code is the code the readers were given. readings is the path of every reader's reading file, in order, and read is how many of them have been written, a whole number from 0 to 1000000. The other parts of f (contractSame, differStaged, differIn, differPath) are not used here. Every text may be any text and the list may be empty; any mix of values is answered for.
+DEPENDS-ON none
+DESCRIPTION Why rdv audit --diff cannot stage a differ yet: there must be an audit staged, at least one reading written, and the code must be the code the readers were given. A contract that has changed since is no refusal, because the readings are of the code. The answer is the refusal to print, or none.
+BEHAVIOR
+R1 Three checks are made in this order and the first that fails gives the answer. NAME is name of f, unchanged.
+R2 First: when staged is false, "Nothing is staged for an audit of NAME. First: rdv audit NAME".
+R3 Second: when read is 0, "No reader has written a reading yet (LIST)." where LIST is the items of readings in order joined by a comma and a space; for an empty list that is "()".
+R4 Third: when codeSame is false, "NAME has been edited since its readers were staged, so what they read is not what is here. Stage again: rdv audit NAME".
+R5 When no check fails the answer is none, whatever contractSame, differStaged, differIn and differPath are.
+R6 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/audit/auditDiffRefusal.mjs
+ORACLE value -> oracles/audit_diff_refusal.json CANONICAL-SHA256 be74f0ff81fd56d34c570964dbe70cde4fcdef60aff74e7cc81197606a6ca7a7
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

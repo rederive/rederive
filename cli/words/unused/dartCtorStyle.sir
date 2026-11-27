@@ -1,0 +1,19 @@
+UNIT dart_ctor_style
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/unused/dartCtorStyle.mjs export dartCtorStyle at git 2d003077, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG dart_ctor_style(world: text, cls: text) -> text
+ENVELOPE world is Dart source in which curly brackets are balanced: printable ASCII characters, spaces, tabs, line feeds, vertical tabs, form feeds and carriage returns, possibly empty. cls is a Dart identifier: an ASCII letter or underscore followed by ASCII letters, digits and underscores. Whitespace means space, tab, line feed (code 10), vertical tab (code 11), form feed (code 12) and carriage return (code 13).
+DEPENDS-ON none
+DESCRIPTION How a Dart class is made from its fields, read from its own constructor: "named", "positional", or "assign" when it has no constructor that takes anything.
+BEHAVIOR
+R1 The class is looked for in world: the word class (not directly preceded by a letter, digit or underscore), then one or more whitespace characters, then cls (not directly followed by a letter, digit or underscore), then any characters that are not an opening curly bracket, then an opening curly bracket. The first place this is found is used. If it is found nowhere, the answer is "assign".
+R2 The body of the class is everything after that opening curly bracket up to, and not including, the closing curly bracket that matches it, counting curly brackets only.
+R3 The constructor is looked for in the body, and the first place found is used. It is, in this order: the start of the body, or a semicolon, a closing curly bracket or a line feed (the character with code 10, and no other: a carriage return, a vertical tab and a form feed do not count here and are only whitespace); then any whitespace; then, optionally, the word const and one or more whitespace characters; then cls; then any whitespace; then an opening round bracket; then the parameters, which are any characters that are not a closing round bracket; then a closing round bracket; then any whitespace; then a colon, a semicolon or an opening curly bracket.
+R4 If no constructor is found, or its parameters are empty or only whitespace, the answer is "assign".
+R5 Otherwise, if the parameters contain an opening curly bracket, the answer is "named". If they do not, the answer is "positional".
+PROVENANCE recorded by rdv from cli/words/unused/dartCtorStyle.mjs
+ORACLE value -> oracles/dart_ctor_style.json CANONICAL-SHA256 6d947b90df0a79a96e5298d868f5dee33eb941d6f98dd9422b47f94df16f2325
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

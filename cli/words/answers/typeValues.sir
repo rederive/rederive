@@ -1,0 +1,23 @@
+UNIT type_values
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/answers/typeValues.mjs export typeValues at git 7011e68d, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG type_values(t: json, cap: i64) -> list[json] | none
+SCOPE any-json: a type is a tree as deep as it is nested, and its values are lists and maps as deep
+ENVELOPE t is a type tree as parse_type answers it: a map with k, the kind, and what that kind carries (alts for a union, items for a tuple, fields for a record as a list of pairs of a name and a tree, item for a list, key and val for a map, and, on an enum, k "text" with oneOf, a list of names). cap is a whole number, 0 or more, and no more than 100000.
+DEPENDS-ON cartesian
+DESCRIPTION Every value a SIR type has, when they are few enough to list. None when it has more than the cap, or more than can be listed at all.
+BEHAVIOR
+R1 Kind "bool": the values are false, then true. Kind "none": the one value is none. Kind "text" with oneOf that is a list (an enum): the values are the names in oneOf, in order, as they are.
+R2 Kind "union": this word is asked for the values of each of alts, in order, with the same cap. When any of them answers none, the answer is none. Otherwise the values are those of the first alt, then those of the second, and so on, each in the order given, with any value left out that is the same as one already taken. Two values are the same when they are written alike as JSON: the same kind and content, lists item by item, maps entry by entry in the order their entries stand.
+R3 Kind "tuple": this word is asked for the values of each of items, in order, with the same cap. When any answers none, the answer is none. Otherwise cartesian is called once, with the list of those answers, in order, and cap. When it answers none, the answer is none. Otherwise each row it answers is one value, a list, and the values are the rows in the order given.
+R4 Kind "record": the same as R3 over the trees of fields, in order. Each row cartesian answers is made into one value, a map: its entries are the names of the fields, in the order of fields, each with the value at the same place in the row.
+R5 Any other kind is none: text that is not an enum, i64, u64, f64, bytes, json, list, map and any kind not named here. A list or a map is none whatever it holds.
+R6 Last, in every case of R1 to R4: when there are more values than cap, the answer is none. Otherwise the answer is the values.
+R7 Each word is called only as the rules say, and what one throws is thrown on.
+PROVENANCE recorded by rdv from cli/words/answers/typeValues.mjs
+R8 The fields of a record are as the type grammar gives them: each name a letter or an underscore followed by letters, digits and underscores, and no name twice. A record with a name that begins with a digit, or with the same name twice, is outside this contract: nothing is promised of the order or the number of the entries of its values. EARNED audit-1 readers of the code wrote that a name that is a whole number is moved to the front of the map, and that a name given twice is held once; the type grammar never gives either
+ORACLE value -> oracles/type_values.json CANONICAL-SHA256 8e316edf88b47acd88bc90653e7dc7a1d62e77c504f1548a4cbddf863db01f37
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

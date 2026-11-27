@@ -1,0 +1,22 @@
+UNIT rule_name_expected
+KIND FUNCTIONAL
+ANCHOR cli/words/editor/ruleNameExpected.mjs export ruleNameExpected at git 4b415e55, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG rule_name_expected(line: text) -> bool
+ENVELOPE line is the text of one line of a SIR file from its start up to the cursor; any text, the empty text included.
+DEPENDS-ON none
+DESCRIPTION Whether the text before the cursor is waiting for the name of a rule, so that the editor offers the contract's rules: after CITED or EARNED, or where an R is being typed on a line that cites or gives a mechanism.
+BEHAVIOR
+R1 A word character is a character of WORD-CHAR and a white-space character one of WS (both PINNED below). A place in the line is a word edge when exactly one of the character before it and the character after it is a word character; the start and the end of the line count as having no character on that side.
+R2 TAIL is: an optional capital "R", then zero or more digits 0 to 9, reaching exactly to the end of the line. The empty text is a TAIL.
+R3 The answer is true when, somewhere in the line, the word "CITED" or the word "EARNED" stands with a word edge just before its first letter, is followed by one or more white-space characters, and what follows them to the end of the line is either a TAIL, or zero or more characters that are each a word character or a hyphen, then one or more white-space characters, then a TAIL. So "CITED ", "CITED R", "CITED R12", "see EARNED round-2 R", "CITED FIDELITY R2" and "CITED R1 " are true; "CITED", "CITED FIDELITY", "CITED a b 1" and "CITED R1x" are not true by this rule.
+R4 The answer is also true when both of these hold: the line ends with a capital "R" followed by zero or more digits 0 to 9, with a word edge just before that R; and somewhere in the line the word "CITED" or the word "MECHANISM" stands with a word edge just before its first letter and a word edge just after its last. So "MECHANISM uses R" and "CITED-x R3" are true; "MECHANISMS R1" and "MECHANISM xR1" are false.
+R5 In every other case the answer is false. Capitals count: "cited R1" is false.
+R6 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PINNED charset WS = the code points 0009 000A 000B 000C 000D 0020 00A0 1680 2000 to 200A 2028 2029 202F 205F 3000 FEFF (hexadecimal) CITED spec ECMA-262 (ECMAScript Language Specification), the WhiteSpace and LineTerminator productions, which together are the characters its \s class matches; written from knowledge of that specification, not fetched
+PINNED charset WORD-CHAR = the letters A to Z and a to z, the digits 0 to 9, and the underscore (ASCII only) CITED spec ECMA-262 (ECMAScript Language Specification), the \w class without the unicode flag; written from knowledge of that specification, not fetched
+PROVENANCE recorded by rdv from cli/words/editor/ruleNameExpected.mjs
+ORACLE value -> oracles/rule_name_expected.json CANONICAL-SHA256 3542a18cf514985b4692be1979dfc3bb0dcaf79486b70a4e6b12fb5657c94076
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

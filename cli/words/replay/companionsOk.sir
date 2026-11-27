@@ -1,0 +1,19 @@
+UNIT companions_ok
+KIND FUNCTIONAL
+ANCHOR cli/words/replay/companionsOk.mjs export companionsOk at git 08b151a2b, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG companions_ok(path: json, files: json) -> bool
+ENVELOPE path and files are two fields of one word of a request sent to the remote verifier, as they were read from JSON: each any JSON value. Where the request had no such field the caller hands in none; the word itself is always handed a JSON value for each, and anything else is outside this contract.
+DEPENDS-ON none
+DESCRIPTION Are the path and the companion files sent with one word something the remote verifier will write out and run? A word sent on its own has neither. A word that needs other files names where its own file sits (path) and brings the others (files), each with where it sits and its text; all of them are written under one folder, so no path may lead out of it.
+BEHAVIOR
+R1 When path is none and files is none, the answer is true: the word is sent on its own.
+R2 Otherwise the answer is true only when all of these hold: path is a good path (R3); files is a list of at most 300 entries; and every entry of files is a map whose field path is a good path (R3) and whose field text is a text. In every other case the answer is false. So exactly one of the two being none is false; files being a map, a text, a number or a boolean is false; a list of 301 entries is false; an entry that is none, a text, a number, a boolean, or lacks path or text, or whose text is not a text, is false.
+R3 A good path is a text of 1 to 300 UTF-16 code units that, cut at every "/" (U+002F), gives one or more segments each of which: has at least one code unit; is not exactly "." and not exactly ".."; and holds no backslash (U+005C), no colon (U+003A) and no code unit from U+0000 to U+001F. It follows that a good path does not begin or end with "/", and has no "//". Anything that is not a text is not a good path. Every other character is allowed in a segment, spaces, dots, brackets and non-ASCII letters included: "a/b.mjs", "app/[id]/page.mjs", "..a/b", "a/.../b" and "a b/c" are good; "", "/a", "a/", "a//b", "./a", "a/./b", "../a", "a/..", "a\b", "C:/a" and a path holding a tab or a line feed are not.
+R4 An empty list of files with a good path is true. An empty text is a good text for an entry. Other fields of an entry are not looked at, and two entries may name the same path. Nothing handed in is changed.
+PROVENANCE recorded by rdv from cli/words/replay/companionsOk.mjs
+R5 The 300 code units are counted over the whole path, "/" included; a character outside the Basic Multilingual Plane counts as two. Paths are compared as they are written: nothing is decoded, normalised, trimmed or case-folded, so "%2e%2e/a", "a/ /b", "a./b", "CON" and a path holding U+007F or U+0085 are good. The field names are exactly "path" and "text". An entry that is itself a list is not a map and gives false. Nothing is checked between one entry and another, or between path and the entries: the same path twice, the word's own path among the entries, and "a" beside "a/b" are all true. The text of an entry may be any text of any length. EARNED the coding agent ran the code on each of these on 2026-11-24.
+ORACLE value -> oracles/companions_ok.json CANONICAL-SHA256 ead0b18062e4e3232c5d4ec5896c88e503c7893dcadc6d62c4966a0329a09d2c
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

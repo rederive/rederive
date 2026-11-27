@@ -1,0 +1,23 @@
+UNIT lock_plan
+KIND FUNCTIONAL
+ANCHOR cli/words/lock/lockPlan.mjs export lockPlan at git 7f206df7, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE LockStep = enum[moreForLocked, settleContract, lockedAgain, lockNew]
+TYPE LockFacts = record[file: text | none, exp: text | none, usage: text, flagsRefusal: text | none, held: text | none, fileExists: bool, more: bool]
+TYPE LockPlan = record[refusal: text | none, steps: list[LockStep]]
+SIG lock_plan(f: LockFacts) -> LockPlan
+ENVELOPE f is what rdv lock was given. file is its first argument (a file, or the name of a locked function) and exp its second (the function to lock); each any text, or none when it was not given. usage is the command's usage text; any text. flagsRefusal is why its options do not go together, or none; any text or none. held is the unit that file names when file is the name of a function already locked, or none; any text or none. fileExists says a file of that name is on disk. more says something was given to record answers from (--inputs, --from or --anchors). Any mix of values is answered for.
+DEPENDS-ON none
+DESCRIPTION What rdv lock does, in order: the refusal that stops it, or the steps it takes.
+BEHAVIOR
+R1 The answer is a record with exactly refusal and steps. An answer with a refusal has an empty list of steps; an answer with steps has refusal none. The checks are made in the order of the rules below and the first that applies gives the answer.
+R2 When file is none the refusal is usage, unchanged, whatever the rest is.
+R3 Otherwise, when flagsRefusal is not none the refusal is flagsRefusal, unchanged. The empty text is a refusal.
+R4 Otherwise, when exp is none: when held is not none (the empty text is a unit) the steps are moreForLocked alone. When held is none the refusal is usage when fileExists is true, and otherwise "Nothing called FILE is locked here." followed by a line feed and usage, where FILE is file unchanged. more is not looked at when exp is none.
+R5 Otherwise (exp is given): when more is false the refusal is usage. When more is true the steps are, in order: settleContract, lockedAgain, lockNew. held and fileExists are not looked at when exp is given.
+R6 A usage that is the empty text is still the refusal wherever a rule above gives usage: the refusal is then the empty text, not none. The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/lock/lockPlan.mjs
+ORACLE value -> oracles/lock_plan.json CANONICAL-SHA256 9fb914df2fb066f584854c7efc91401be244b8f1d27ef8db85077a0c6503379c
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

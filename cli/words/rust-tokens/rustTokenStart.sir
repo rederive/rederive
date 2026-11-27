@@ -1,0 +1,23 @@
+UNIT rust_token_start
+KIND FUNCTIONAL
+ANCHOR cli/words/rust-tokens/rustTokenStart.mjs export rustTokenStart at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE RustTokenKind = enum[rawString, string, quote, number, word, twoPunct, punct]
+SIG rust_token_start(head: text) -> RustTokenKind
+ENVELOPE head is the next characters of a Rust source text where a token begins: any text of Unicode characters, of any length, the empty text included. rdv hands it 32 characters at most, but a longer head is answered for all the same. White space and comments have been skipped already; a head that begins with them is still answered for, by the rules as written.
+DEPENDS-ON none
+DESCRIPTION Which kind of token begins a piece of Rust source, from its first characters. The first rule that fits gives the answer.
+BEHAVIOR
+R1 "rawString" when head begins with an optional "b", then "r", then any number of "#" (none too), then a double quote (code 34). The double quote must lie within head: an opener of more characters than head holds is not seen.
+R8 The whole of head is read, however long it is: nothing is cut off at 32 characters or anywhere else. "r", 31 "#" and a double quote (33 characters) is rawString, and so is "br" with 40 "#" and a double quote. EARNED pass-1 the builds split on a head of 33 characters, one of them reading only the first 32; the code was run on both heads and answered rawString
+R2 Otherwise "string" when head begins with a double quote, or with "b" followed at once by a double quote.
+R3 Otherwise "quote" when head begins with a single quote (code 39). Whether it is a character literal or a lone quote is not decided here.
+R4 Otherwise "number" when the first character is an ASCII digit, 0 to 9.
+R5 Otherwise "word" when the first character is an ASCII letter (A to Z, a to z) or an underscore. So "r", "b", "br" and "r#" not followed by a quote as R1 asks are words, and so is "b" before a single quote.
+R6 Otherwise "twoPunct" when head begins with one of these four pairs: "=>", "->", "::", "..".
+R7 Otherwise "punct": any other first character, a letter or digit outside ASCII included, and the empty text.
+PROVENANCE recorded by rdv from cli/words/rust-tokens/rustTokenStart.mjs
+ORACLE value -> oracles/rust_token_start.json CANONICAL-SHA256 62d80d1b82040e1be7e1769586a6897f1afb4ed722046107487b4fa09cf4f290
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

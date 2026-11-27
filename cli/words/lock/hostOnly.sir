@@ -1,0 +1,19 @@
+UNIT host_only
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/lock/hostOnly.mjs export hostOnly at git 0d0b3f1, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+TYPE Block = record[name: text, lines: list[text]]
+TYPE HostOnly = record[lang: text, why: text]
+SIG host_only(dirs: list[Block]) -> HostOnly | none
+ENVELOPE dirs is the list of directive blocks of a contract, in the order written; it may be empty, and a block may have no lines. Names and lines are any text of printable ASCII characters and tabs, with no line breaks.
+DESCRIPTION Whether a contract says its word's job is values that only one language has, and which language and why. The author says it on a SCOPE line that begins host-only.
+BEHAVIOR
+R1 The blocks are read in order. Only a block whose name is exactly "SCOPE" and that has at least one line is read, and only its first line. The answer is from the first such block whose first line is a STATEMENT (R2) with a reason that is not empty (R3); when there is none the answer is none.
+R2 A line is a STATEMENT when it is, from its first character to its last: the text "host-only" (lowercase, exactly); then one or more spaces or tabs; then the language, one or more characters each a lowercase letter a to z or a digit; then zero or more spaces or tabs; then a colon; then the rest of the line, which may be empty. The language is the longest such run, so the first colon after it ends it. Nothing may come before "host-only".
+R3 The reason is the rest of the line after that colon with spaces and tabs removed from both of its ends. When it is empty the block is passed over, and later blocks are still read.
+R4 The answer for a block that qualifies is the record with lang the language and why the reason. A colon inside the reason is part of the reason.
+PROVENANCE recorded by rdv from cli/words/lock/hostOnly.mjs
+ORACLE value -> oracles/host_only.json CANONICAL-SHA256 976d4ffbb4837f4924538868f1b9edb2a424883d87a4a82ad3bf28bd8e77038d
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

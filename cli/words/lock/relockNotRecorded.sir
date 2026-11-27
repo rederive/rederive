@@ -1,0 +1,19 @@
+UNIT relock_not_recorded
+KIND FUNCTIONAL
+ANCHOR cli/words/lock/relockNotRecorded.mjs export relockNotRecorded at git 3eeb97e7, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG relock_not_recorded(name: text, ruled: bool, rulesPath: text | none) -> text
+ENVELOPE name is the name of a held word whose recorded answers would change; any text. ruled says whether the word has written rules. rulesPath is the path of its rules file as the lock keeps it, or none when the lock keeps no path; any text.
+DEPENDS-ON none
+DESCRIPTION What rdv relock says when it has shown the answers that would change and was not told to record them.
+BEHAVIOR
+R1 The answer is one text. It begins with one line feed character, then "Nothing recorded. Record it only if EVERY answer above changed because of what the person asked for:", then a line feed, then two spaces and "rdv relock NAME --accept --reason "<their words>"" where NAME is name and the quotation marks around <their words> are plain double quote characters.
+R2 When ruled is true, that line goes on, on the same line, with " --rules " (one space before and one after) and then rulesPath, or the text "<its updated rules file>" when rulesPath is none. An empty rulesPath is not none: it is given, and nothing follows the space. Then comes a line feed and "NAME has written rules: update them to say the new behaviour first. A changed answer means a rule changed, or a rule was missing."
+R3 When ruled is false nothing of R2 is written, whatever rulesPath is.
+R4 The answer ends with a line feed and "If any of them is not explained by their request, ask them first." with no line feed after it.
+R5 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/lock/relockNotRecorded.mjs
+ORACLE value -> oracles/relock_not_recorded.json CANONICAL-SHA256 9ea1992eaf072c9352e639006e09e3322c78d89aafe4097a682d07b027a8218c
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

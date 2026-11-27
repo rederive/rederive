@@ -1,0 +1,21 @@
+UNIT oracle_hover_text
+KIND FUNCTIONAL
+ANCHOR cli/words/editor/oracleHoverText.mjs export oracleHoverText at git 4b415e55, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE OracleCounted = record[status: text, rel: text, frozen: i64, heldout: i64, vectors: text | none]
+SIG oracle_hover_text(o: OracleCounted | none) -> text
+ENVELOPE The cursor rests on the hash of a contract's ORACLE line. o is none when the editor found no oracle for the contract. Otherwise status is how its test file stands ("ok", "missing", "file-sha", "declared-sha", …; any text), rel the file as the line names it, frozen and heldout the number of visible and of held-back tests (whole numbers from 0 to 9007199254740991), and vectors the fingerprint worked out from the tests, none when there is none. Every text may be any text.
+DEPENDS-ON none
+DESCRIPTION What the editor shows when the cursor rests on the hash of a contract's ORACLE line: what the hash is, and whether the test file hashes to it. The answer is Markdown.
+BEHAVIOR
+R1 The answer always begins with the text HEAD, then two line feeds (U+000A U+000A), then one line NOW.
+R2 When o is none, NOW is "✗ no oracle". The cross is U+2717.
+R3 When status is exactly "ok", NOW is "✓ `", rel, "` hashes to this: ", frozen, " frozen + ", heldout, " held-out"; vectors is not used. The tick is U+2713.
+R4 For every other status, NOW is "✗ ", status, and then, only when vectors is a text of one character or more, ": the vectors hash `", vectors, "`". A vectors that is none or the empty text adds nothing.
+R5 Grave accents are U+0060. Nothing follows NOW. The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PINNED text HEAD = **Oracle hash** — SHA-256 of the canonical string of the frozen and held-out vectors (§10x) CITED R1 — the heading as cli/lsp/analyze.mjs has always given it; its long dash is U+2014 and its section sign U+00A7
+PROVENANCE recorded by rdv from cli/words/editor/oracleHoverText.mjs
+ORACLE value -> oracles/oracle_hover_text.json CANONICAL-SHA256 c43e276c6ca71dc337a322ce0b1453bb9c25f25990c58d659413faf72233b7ed
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

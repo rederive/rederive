@@ -1,0 +1,21 @@
+UNIT strength_lines
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/strength/strengthLines.mjs export strengthLines at git 7793937, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+TYPE Slip = record[line: i64, what: text, text: text]
+TYPE StrengthRecord = record[at: text, sourceSha: text, caught: i64, total: i64, hung: i64, missed: list[Slip]]
+SIG strength_lines(s: StrengthRecord | none, name: text) -> list[text]
+ENVELOPE counts are 0 or more; name is any text.
+DESCRIPTION What a receipt says about how well a word's recorded answers catch deliberate breaks to its code.
+BEHAVIOR
+R1 When s is none the answer is the one line "  Strength: not measured since the code last changed (rdv show ", name, " measures it)."
+R2 Otherwise, when total is 0 the answer is the one line "  Strength: nothing in its body to break (it only calls other things)."
+R3 Otherwise the first line is "  Strength: catches ", caught, " of ", total, " deliberate breaks", then when hung is not 0 " (", hung, " by never finishing)", then a full stop.
+R4 Then one line for each entry of missed, in order: six spaces, "slips past, line ", its line, ": ", its what, four spaces, then SHORT of its text. SHORT of a text is the text itself when it has 80 characters or fewer, counting each Unicode code point as one character; otherwise its first 79 characters followed by "…".
+R5 Then, when missed is not empty, one last line: six spaces, "To close these, give it inputs that make those lines matter: rdv lock ", name, " --inputs <file>. One that truly makes no difference is not worth chasing."
+R6 A text with a lone surrogate (text that is not well-formed Unicode) is outside what this contract covers: nothing is promised for it. EARNED pass-1 an adversary asked how malformed text is counted
+PROVENANCE recorded by rdv from cli/words/strength/strengthLines.mjs
+ORACLE value -> oracles/strength_lines.json CANONICAL-SHA256 3ce2cc709b662269e940d6b0c2bf757628ac16d62ccd88dece219b0138bfb5be
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,35 @@
+UNIT builder_question
+KIND FUNCTIONAL
+ANCHOR cli/words/builds/builderQuestion.mjs export builderQuestion at git 810124cf, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG builder_question(line: text) -> text | none
+ENVELOPE line is one line of the questions file a builder wrote; any text with no line feed (U+000A) in it. A text with a line feed in it is not answered for.
+DEPENDS-ON none
+DESCRIPTION One line of a builder's questions file as a question: the line without the white space around it and without the list marker or number it begins with. The answer is none for a line that is empty or only white space.
+BEHAVIOR
+R1 White space here means the characters of TABLE WHITE_SPACE, and no others.
+R2 All white space is removed from the start and the end of line. When nothing is left the answer is none.
+R3 Otherwise the longest run, at the start of what is left, of characters that are each a hyphen (U+002D), an asterisk, a digit 0 to 9, a full stop, a closing round bracket or white space is removed, and the answer is the rest. So "1. Is it so?" and "- Is it so?" and "12) * Is it so?" all give "Is it so?".
+R4 When that run is all there is, the answer is the empty text, not none: "-" and "3." give the empty text.
+R5 Nothing is removed from the middle or the end of the question, and a line that begins with any other character is given as it is after R2.
+TABLE WHITE_SPACE — the characters that are white space when a text is trimmed or cut into words: code point | what it is
+  U+0009 | character tabulation
+  U+000A | line feed
+  U+000B | line tabulation
+  U+000C | form feed
+  U+000D | carriage return
+  U+0020 | space
+  U+00A0 | no-break space
+  U+1680 | ogham space mark
+  U+2000 through U+200A | the eleven spaces from en quad to hair space
+  U+2028 | line separator
+  U+2029 | paragraph separator
+  U+202F | narrow no-break space
+  U+205F | medium mathematical space
+  U+3000 | ideographic space
+  U+FEFF | zero width no-break space
+PROVENANCE recorded by rdv from cli/words/builds/builderQuestion.mjs
+ORACLE value -> oracles/builder_question.json CANONICAL-SHA256 e60785969cf2d376ac8ca5c5ce5795a5bdfc5cb8ec68907f53042421a49bc8ad
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

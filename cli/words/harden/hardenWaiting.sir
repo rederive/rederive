@@ -1,0 +1,19 @@
+UNIT harden_waiting
+KIND FUNCTIONAL
+ANCHOR cli/words/harden/hardenWaiting.mjs export hardenWaiting at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE HardenFacts = record[stage: enum[none, wave, close, done], built: bool, codeChanged: bool, contractChanged: bool, buildersOut: i64, buildersIn: i64, adversariesOut: i64, adversariesIn: i64, readersOut: i64, readersIn: i64, differIn: bool, settling: bool, answersIn: bool]
+SIG harden_waiting(name: text, f: HardenFacts) -> text
+ENVELOPE name is the name of a held word; any text, the empty text included. f is what was found on disk about the word's hardening: any values of its types; each number is a whole number from -9007199254740991 to 9007199254740991.
+DEPENDS-ON none
+DESCRIPTION What rdv harden says when the agents it named have not all finished: who has written their file and who has not.
+BEHAVIOR
+R1 The answer is one text made of three parts in this order, with nothing between them but what is written here: first name followed by ": still waiting for agents. " (a colon, a space, the words, a full stop and one space); then the middle sentence of R2 or R3; then one line feed character followed by "When they have finished: rdv harden " followed by name. There is no line feed at the end.
+R2 When the stage of f is wave, the middle sentence is "Builders A of B, adversaries C of D, readers E of F have written their file." where A is buildersIn, B is buildersOut, C is adversariesIn, D is adversariesOut, E is readersIn and F is readersOut of f. Each number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+R3 When the stage of f is anything else (none, close or done), the middle sentence is "The differ has written its file" when differIn of f is true and "The differ has not written its file" when it is false; then, only when settling of f is true, ", and the settler has" when answersIn of f is true and ", and the settler has not" when answersIn is false; then a full stop. When settling is false nothing is said of the settler, whatever answersIn is.
+R4 built, codeChanged and contractChanged of f are not used. name is put in as it is, unchanged, both times.
+PROVENANCE recorded by rdv from cli/words/harden/hardenWaiting.mjs
+ORACLE value -> oracles/harden_waiting.json CANONICAL-SHA256 c74e63d89074a4316da7898ab323e0fb091ad431cebd302d2c63d88325816887
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

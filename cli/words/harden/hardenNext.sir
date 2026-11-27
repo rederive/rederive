@@ -1,0 +1,23 @@
+UNIT harden_next
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/harden/hardenNext.mjs export hardenNext at git 1cdc64b0, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+TYPE HardenStep = enum[stageBuild, stageAttack, stageReaders, wait, gradeBuild, gradeAttack, stageDiffer, stageSettler, gradeAudit, recordAnswers, show]
+SIG harden_next(stage: enum[none, wave, close, done], restart: bool, allIn: bool, settling: bool, attack: bool, audit: bool) -> list[HardenStep]
+ENVELOPE stage is one of none, wave, close and done, written so. restart says it must start again; allIn says every agent staged for this stage has written its file; settling says a settler was staged; attack says whether the project has the adversarial pass on, and audit whether it has the audit on (rdv config). Each of the five is true or false; any other value is not answered for.
+DEPENDS-ON none
+DESCRIPTION The steps rdv harden takes now for one word, in order.
+BEHAVIOR
+R1 When restart is true, the answer is stageBuild, then stageAttack unless attack is false, then stageReaders unless audit is false, in that order, whatever the rest is.
+R2 Otherwise, when allIn is false, the answer is the one step wait.
+R3 Otherwise, when stage is wave, the answer is gradeBuild, then gradeAttack unless attack is false, then stageDiffer unless audit is false, then stageSettler, in that order.
+R4 Otherwise, when stage is close, the answer is gradeAudit unless audit is false, then recordAnswers only when settling is true, then show, in that order.
+R5 Otherwise (stage is none or done) the answer is the one step show.
+R6 Each answer is a new list, made for that call.
+R8 With attack and audit both true every answer is the one R1 to R5 gave before the two switches were added. A step the project turned off is left out and nothing takes its place. EARNED Lane Thompson 2026-11-23: "The big gap in adoption is really the velocity, so letting people opt in and out of hardening features makes a lot of sense"
+PROVENANCE recorded by rdv from cli/words/harden/hardenNext.mjs
+R9 A step is left out only when its switch is exactly false. EARNED audit-1 readers read the code as keeping a step unless its switch is false; within the SIG (true or false) this is the same as R1 to R4 said before
+ORACLE value -> oracles/harden_next.json CANONICAL-SHA256 cb307b2b8d927a098144e1990142320d8e0c4afde38699ece7460bd3f3dd75d8
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

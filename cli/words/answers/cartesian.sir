@@ -1,0 +1,21 @@
+UNIT cartesian
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/answers/cartesian.mjs export cartesian at git 7011e68d, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG cartesian(lists: list[list[json]], cap: i64) -> list[list[json]] | none
+ENVELOPE lists is a list of lists of JSON values; it may be empty, and so may any list in it. cap is a whole number, 0 or more, and no more than 100000.
+DEPENDS-ON none
+DESCRIPTION Every way of taking one value from each of several lists, as rows. None when there would be more rows than the cap allows.
+BEHAVIOR
+R1 When any list in lists is empty, the answer is an empty list, whatever cap is.
+R2 Otherwise, when lists is not empty, the count is the lengths of the lists multiplied together, and when the count is more than cap, the answer is none. When lists is empty nothing is counted and cap is not looked at: the answer is one empty row even when cap is 0. EARNED round-1 cartesian([], 0): the code answers one empty row, and two of three builders, reading a count of 1 against a cap of 0, answered none
+R3 Otherwise the answer is every row there is, each exactly once for each way of choosing. A row is a list as long as lists: its first value is taken from the first list, its second from the second, and so on. With lists empty there is one row, and it is empty (R2).
+R4 The rows stand in this order: all the rows that begin with the first value of the first list come before all that begin with its second value, and so on; among rows that begin alike, the same holds for the second list, and so on down. So the last list changes fastest.
+R5 A value is put in a row as it is, whatever it is. A value that stands twice in a list is chosen twice, and gives its rows twice.
+PROVENANCE recorded by rdv from cli/words/answers/cartesian.mjs
+R6 A value in a row is the very value that stood in its list, not a copy of it: a list or a map handed over is the same one in every row it stands in. The rows, and the list of rows, are new. EARNED challenge-1 adversaries asked whether a row holds the value or a copy; the code was read and run on [[[1]], [0, 0]], and both rows hold the one list handed over
+R7 Nothing is promised about time or room beyond this: when the count is more than cap no row is made at all. EARNED challenge-1 an adversary asked whether a limit is part of the contract; the code counts before it makes any row
+ORACLE value -> oracles/cartesian.json CANONICAL-SHA256 642675471ce574f4401eed4820301995b7caa9a1db5f55b604aab204f5f8b5ed
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

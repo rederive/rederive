@@ -1,0 +1,30 @@
+UNIT audit_lines
+KIND FUNCTIONAL
+ANCHOR cli/words/depaudit/auditLines.mjs export auditLines at git fd816609, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE Seg = record[tone: enum[plain, good, bad, dim, bold, warn, goodBold, badBold, warnBold], text: text]
+TYPE AuditShown = record[name: text, version: text, source: text, deps: i64, dev: i64, delivered: i64, runtime: i64, devOnly: i64, hooks: i64, shown: text, verified: i64, splitKnown: bool]
+SIG audit_lines(a: AuditShown) -> list[list[Seg]]
+ENVELOPE a is what rdv audit found in a project. name and version: the project's. source: where the list of installed packages was read from. deps and dev: how many dependencies and development dependencies the project lists itself. delivered: how many packages are really installed; runtime and devOnly: how many of them are needed at run time and how many for development only. hooks: how many carry an install script; shown: a short list of their names. verified: how many ship a verifiable contract. splitKnown: whether the run-time and development split is known. The numbers are whole numbers from 0 to 9007199254740991; they need not add up. Any texts.
+DEPENDS-ON none
+DESCRIPTION What rdv audit prints: what the project chose against what npm delivered, what can run code at install, and what ships a verifiable contract. Each line is a list of pieces, each piece a text and the tone it is shown in.
+PINNED text MID = U+00B7 MIDDLE DOT, one character CITED assumption coding agent 2026-11-21: the mark cli/rdv.mts printed in these lines when this was part of cmdAudit
+PINNED text ARROW = U+2192 RIGHTWARDS ARROW, one character CITED assumption coding agent 2026-11-21: the arrow cli/rdv.mts printed before the names of packages with install hooks when this was part of cmdAudit
+PINNED text DASH = U+2014 EM DASH, one character CITED assumption coding agent 2026-11-21: the dash cli/rdv.mts printed in the closing lines when this was part of cmdAudit
+BEHAVIOR
+R1 The answer is a list of lines in the order of the rules below; a line is a list of pieces in order, and a piece is written here as its tone, a colon, and its text. Numbers are written in decimal.
+R2 Line 1, three pieces: bold: "rdv audit". plain: two spaces, name, an at sign (U+0040), version, three spaces. dim: source.
+R3 Line 2, four pieces: plain: two spaces, "you chose", seventeen spaces. bold: deps. plain: " dependency " when deps is exactly 1 and " dependencies " for every other number, each with one space before and one after. dim: "(+ ", dev, " dev)".
+R4 Line 3: plain: two spaces, "npm delivered", thirteen spaces. warnBold: delivered. plain: " packages". Then, only when splitKnown is true, two more pieces: plain: three spaces. dim: "(", runtime, " runtime ", MID, one space, devOnly, " dev-only)".
+R5 Line 4, four pieces: plain: two spaces, "install-time code rights", two spaces. Then badBold: hooks when hooks is not 0, or good: "0" when it is 0. plain: one space. dim: "packages carry preinstall/install/postinstall hooks".
+R6 Only when hooks is not 0, a line of two pieces follows: plain: two spaces. dim: two spaces, ARROW, one space, shown.
+R7 Next line, four pieces: plain: two spaces, "ship a verifiable contract", one space. Then goodBold: verified when verified is not 0, or bad: "0" when it is 0. plain: one space. dim: "of ", delivered.
+R8 Next an empty line: a list of no pieces.
+R9 Only when splitKnown is false, a line of one piece, dim: two spaces, "tip: `npm i --package-lock-only --package-lock=true` writes the exact tree (runtime/dev split) without installing." with grave accents (U+0060) around the command.
+R10 Then two lines of one piece each. dim: two spaces, "the verify leg needs none of this: `rdv check` runs offline ", DASH, " node + the in-repo bundles, no install." with grave accents around rdv check. dim: two spaces, "shrink the surface: https://rederive.ai/prompt.md", two spaces, "(verify ", MID, " re-derive ", MID, " de-dependency)".
+R11 Texts are put in exactly as given. Every piece is a new record with exactly the two fields tone and text; a is not changed.
+PROVENANCE recorded by rdv from cli/words/depaudit/auditLines.mjs
+ORACLE value -> oracles/audit_lines.json CANONICAL-SHA256 5083aeb5c1e5f74a0b7f0c6bddfcbbaefcdc57a3df1ab70de2b198211991869e
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

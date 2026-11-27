@@ -1,0 +1,23 @@
+UNIT variant_label
+KIND FUNCTIONAL
+ANCHOR cli/words/check/variantLabel.mjs export variantLabel at git fd816609, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE Seg = record[tone: enum[plain, good, bad, dim, bold, warn, goodBold, badBold, warnBold], text: text]
+SIG variant_label(single: bool, good: bool, variant: text, anchorKind: text | none, anchorRef: text | none) -> list[Seg]
+ENVELOPE One variant of a unit as rdv check shows it. single: the unit has only the one plain package variant, which is shown without a label. good: the variant passed. variant: its name (package, spec, lang:js and the like). anchorKind: the kind of thing the variant is anchored to (none when it has no anchor). anchorRef: what exactly it is anchored to (none or the empty text when the anchor names nothing more). Any texts.
+DEPENDS-ON none
+DESCRIPTION How rdv check names one variant of a unit at the start of its line: a mark, the variant, and what it is anchored to. Nothing for a unit with the one plain variant.
+PINNED text CHECK = U+2713 CHECK MARK, one character CITED assumption coding agent 2026-11-21: the mark cli/rdv.mts printed for a variant that passed when this was part of cmdCheck
+PINNED text CROSS = U+2717 BALLOT X, one character CITED assumption coding agent 2026-11-21: the mark cli/rdv.mts printed for a variant that failed when this was part of cmdCheck
+PINNED text PERP = U+27C2 PERPENDICULAR, one character CITED assumption coding agent 2026-11-21: the sign cli/rdv.mts printed before a variant's anchor when this was part of cmdCheck
+BEHAVIOR
+R1 When single is true the answer is the empty list, whatever the rest is.
+R2 Otherwise the answer is a list of pieces in order; a piece is written here as its tone, a colon, and its text. First good: CHECK and one space when good is true, or bad: CROSS and one space when good is false. Then bold: variant.
+R3 Then, only when anchorKind is a text (the empty text too), dim: one space, PERP, one space, anchorKind, and then, only when anchorRef is a text of one or more characters, a colon followed directly by anchorRef. When anchorKind is none there is no such piece and anchorRef is not looked at.
+R4 Last, always, plain: two spaces.
+R5 Texts are put in exactly as given. Every piece is a new record with exactly the two fields tone and text.
+PROVENANCE recorded by rdv from cli/words/check/variantLabel.mjs
+ORACLE value -> oracles/variant_label.json CANONICAL-SHA256 ca362a3ae430f48a22f5d6d6ab88d7bd5b4a32502fc5f7906f6292c701eabae2
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

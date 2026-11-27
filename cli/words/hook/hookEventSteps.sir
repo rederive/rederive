@@ -1,0 +1,21 @@
+UNIT hook_event_steps
+KIND FUNCTIONAL
+ANCHOR cli/words/hook/hookEventSteps.mjs export hookEventSteps at git e70dcbbf, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE HookStep = enum[findRdv, shapeStart, sayStart, heldOutAlone, locksChanged, shapeWorse, handPort, heldOut, sayStop, handPortEdit, heldFile, dupes]
+TYPE HookEvent = record[event: text | none, mode: text | none, builds: bool, active: bool]
+SIG hook_event_steps(f: HookEvent) -> list[HookStep] | none
+ENVELOPE f is what the hook was called for. event is the name of the event as the caller gave it, or none when it gave no name; any text. mode is the project's mode as its configuration gives it, or none when none is set; any text or none. builds says the project is in a mode that builds. active says the turn has already been stopped once by this hook. Any mix of values is answered for, also one the hook never makes (mode off with builds true).
+DEPENDS-ON none
+DESCRIPTION What rdv's hook does, in order, when a session starts or a turn ends: the steps to take, or none when the event is neither.
+BEHAVIOR
+R1 event is compared exactly, with case: only "SessionStart" and "Stop" are known. For any other event, and for none, the answer is none, whatever the rest is.
+R2 For SessionStart: when mode is exactly "off" (a mode of none is not off) the answer is an empty list, whatever builds is. Otherwise it is findRdv, shapeStart, sayStart when builds is true, and findRdv, sayStart when it is false. active is not looked at.
+R3 For Stop when active is true: heldOutAlone alone when builds is true, and an empty list when it is false. mode is not looked at for Stop.
+R4 For Stop when active is false: locksChanged, shapeWorse, handPort, heldOut, sayStop when builds is true, and locksChanged, sayStop when it is false.
+R5 The steps are in the order written here. An empty list is not none: it says the event is known and nothing is to be done. The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/hook/hookEventSteps.mjs
+ORACLE value -> oracles/hook_event_steps.json CANONICAL-SHA256 74866a1302460a439b64ed9e2da0e67dfef7f944771d488e1603f3dde6fd98ab
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

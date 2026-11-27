@@ -1,0 +1,20 @@
+UNIT lock_answers_refusal
+KIND FUNCTIONAL
+ANCHOR cli/words/lock/lockAnswersRefusal.mjs export lockAnswersRefusal at git ee098405, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE FitFacts = record[name: text, sigInferred: bool, hostHere: bool, shared: i64, ext: i64, reserved: i64, total: i64, why: text | none, lang: text]
+TYPE FewFacts = record[name: text, recorded: i64, all: i64 | none, missing: list[text], asideWhy: text | none]
+TYPE LockAnswersFacts = record[name: text, fits: enum[none, here, elsewhere], hostLang: text, lang: text, fit: FitFacts, few: FewFacts, aside: i64, recorded: i64, total: i64, asideWhy: text]
+SIG lock_answers_refusal(f: LockAnswersFacts) -> text | none
+ENVELOPE f is what rdv lock knows of a function once its answers have been captured: its name, how its contract's host-only language stands to its own, the facts lockFitRefusal judges whether the inputs fit the signature by, the facts lockFewRefusal judges whether there are enough answers by, and how many inputs were set aside, recorded and given, with why the first was set aside. Values as the four words called answer for.
+DEPENDS-ON hostRefusal, lockFitRefusal, lockFewRefusal, asideRefusal
+DESCRIPTION Why a function cannot be locked on the answers captured for it: the first of four refusals that applies, in the order rdv lock tries them. None when none does.
+BEHAVIOR
+R1 Four words are each called once, whatever the others answer: hostRefusal with the name, the fits, the hostLang and the lang of f; lockFitRefusal with the fit of f; lockFewRefusal with the few of f; asideRefusal with the name, the aside, the recorded, the total and the asideWhy of f.
+R2 The answer is the first of their four answers, in that order, that is a text (the empty text too). When all four answer none the answer is none.
+R3 The one thing this word decides itself is that none is answered when no word refuses.
+PROVENANCE recorded by rdv from cli/words/lock/lockAnswersRefusal.mjs
+ORACLE value -> oracles/lock_answers_refusal.json CANONICAL-SHA256 bcc487657a0b1ce79d444ea8086a05eeb49e26578811fb15a9ac2a9b92f7bc22
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,22 @@
+UNIT setup_status_lines
+KIND FUNCTIONAL
+ANCHOR cli/words/setup/setupStatusLines.mjs export setupStatusLines at git 16eaf1ac, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SetupRecord = record[setupAt: text, mode: text, rdvPath: text, rdvMissing: bool]
+TYPE VerifierShown = record[url: text, hasToken: bool, tokenFile: text | none]
+TYPE SetupStatus = record[setup: SetupRecord | none, here: text | none, verifier: VerifierShown | none]
+SIG setup_status_lines(s: SetupStatus) -> list[text]
+ENVELOPE s is what rdv setup --status found. setup: what rdv setup wrote for this machine (none when it never ran): the day, the mode, the path of the rdv it recorded, and rdvMissing, true when no file is at that path now. here: the mode this project sets for itself (none, or the empty text, when it sets none). verifier: the held-out verifier in use (none when there is none): its address, whether a token for it was found, and the file the token is read from (none when no file is named). Any texts.
+DEPENDS-ON none
+DESCRIPTION What rdv setup --status says about this machine and this project: when it was set up and with what, what the project says for itself, and the held-out verifier.
+BEHAVIOR
+R1 The answer is a list of one, two or three lines, in the order of the rules below.
+R2 The first line is always there. When setup is none it is "Not set up yet. Run: rdv setup". When setup is a record it is: "Set up on ", setupAt, ": mode ", mode, ", rdv at ", rdvPath, and then, only when rdvMissing is true, two spaces and "(MISSING: run rdv setup again)".
+R3 When here is a text of one or more characters, the line "This project says: " followed by here comes next. When here is none or the empty text there is no such line.
+R4 When verifier is a record, this line comes last: "Held-out verifier: ", url, and then, only when hasToken is false: three spaces, "(NO TOKEN: ", then tokenFile when it is a text (the empty text too) or the words "set RDV_VERIFIER_TOKEN" when tokenFile is none, then " is missing or empty)". When verifier is none there is no such line.
+R5 Every text of s is put in exactly as given. The answer is a new list; s is not changed.
+PROVENANCE recorded by rdv from cli/words/setup/setupStatusLines.mjs
+ORACLE value -> oracles/setup_status_lines.json CANONICAL-SHA256 9d2bb2dd7d42a0ef394ca402fc7e5a6bdff22ca25e3c626c3ffa594deeb52cd6
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

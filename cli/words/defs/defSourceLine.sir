@@ -1,0 +1,20 @@
+UNIT def_source_line
+KIND FUNCTIONAL
+ANCHOR cli/words/defs/defSourceLine.mjs export defSourceLine at git b7120a1d, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE DefSource = record[state: text, name: text, what: text, asOf: text, asOfShort: text, now: text]
+SIG def_source_line(s: DefSource) -> text | none
+ENVELOPE s is what rdv defs knows of the source one definition cites: state, one of same, changed, unstamped or none, though any text is answered for; name, the definition's name; what, what the source is; asOf, the fingerprint it was cited at, and asOfShort, the same cut shorter; now, the fingerprint it has now. Each text is printable ASCII (codes 32 to 126), the empty text included.
+DEPENDS-ON none
+DESCRIPTION What rdv defs says of the source a definition cites: unchanged since it was cited, changed, or not fingerprinted yet; none when there is nothing to say.
+BEHAVIOR
+R1 When state is exactly "same" the answer is four spaces, "as of ", asOf, ": ", what, " has not changed since it was cited".
+R2 When state is exactly "changed" the answer is four spaces, "CHANGED SOURCE: ", what, " is no longer what was cited (cited as of ", asOfShort, "; it is now ", now, "). Read it again; if ", name, " still follows it: rdv defs --restamp ", name.
+R3 When state is exactly "unstamped" the answer is four spaces, "NO FINGERPRINT: ", what, " is here and can be fingerprinted. Run: rdv defs --stamp".
+R4 For any other state, "none" included, the answer is none. Case matters.
+R5 Only the fields a rule names are read: asOf in R1 alone, asOfShort and now in R2 alone.
+PROVENANCE recorded by rdv from cli/words/defs/defSourceLine.mjs
+ORACLE value -> oracles/def_source_line.json CANONICAL-SHA256 ca0893e5932dabbf1da90545a4417099c8ef66514544ba41a63bbf5a3c81ae9a
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

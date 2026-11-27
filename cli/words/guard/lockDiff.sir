@@ -1,0 +1,22 @@
+UNIT lock_diff
+KIND FUNCTIONAL
+ANCHOR cli/words/guard/lockDiff.mjs export lockDiff at git 16eaf1ac, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE GDep = record[name: text, version: text, direct: bool, hasInstallScript: bool]
+TYPE BumpedDep = record[name: text, version: text, direct: bool, hasInstallScript: bool, from: text]
+TYPE LockDiff = record[added: list[GDep], bumped: list[BumpedDep]]
+SIG lock_diff(base: list[GDep], head: list[GDep]) -> LockDiff
+ENVELOPE base is the packages the lockfile installed before a change, head the packages it installs after it. Within each list no two packages have the same name. Any number of packages, none too; any texts.
+DEPENDS-ON none
+DESCRIPTION What a change of lockfile adds and bumps, for rdv guard: the packages only the new lockfile has, and those whose version differs. Packages that were removed are not reported.
+BEHAVIOR
+R1 Each package of head is looked up in base by its name (the same text, character for character).
+R2 A package of head whose name no package of base has is added: it is put in added exactly as it is, with its four fields.
+R3 A package of head whose name a package of base has, with a different version (not the same text, character for character), is bumped: it is put in bumped with its four fields as they are in head and a fifth field from, the version it has in base.
+R4 A package of head with the same name and the same version as in base is in neither list, whatever its direct and hasInstallScript are in the two lists. A package of base that head does not have is in neither list.
+R5 added and bumped are each in the order of head. The answer is a new record with exactly the two fields added and bumped; neither list given is changed.
+PROVENANCE recorded by rdv from cli/words/guard/lockDiff.mjs
+ORACLE value -> oracles/lock_diff.json CANONICAL-SHA256 a88c880312619623808f8fcce369f1f112fc451dd942b0270e68700e3cfe9392
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

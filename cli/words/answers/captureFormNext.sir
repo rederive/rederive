@@ -1,0 +1,23 @@
+UNIT capture_form_next
+KIND FUNCTIONAL
+ANCHOR cli/words/answers/captureFormNext.mjs export captureFormNext at git 936c7c50, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE CaptureForm = record[encoded: bool, encodeError: text | none, canon: bool, canonError: text | none, argsBack: bool, stateful: bool, orderSame: bool | none]
+TYPE CaptureFormNext = record[step: enum[neutral, js, runReordered], why: text | none]
+SIG capture_form_next(f: CaptureForm) -> CaptureFormNext
+ENVELOPE f is what was found when one recorded call was written in the language-neutral form. encoded says its arguments and answer could be written in that form, and encodeError is the message of what went wrong when they could not, or none; canon says what was written has a canonical text, and canonError is the message of what went wrong when it has not, or none; each message any text or none, whatever the truth value beside it. argsBack says the arguments read back from that form are the arguments the function was run on. stateful says the function changes one of its arguments in place. orderSame says whether the function, run on the arguments as that form hands them back, gave the same answer, or none when that run has not been made. Any mix of values is answered for.
+DEPENDS-ON none
+DESCRIPTION In which form one recorded call is held: the language-neutral form, or the JavaScript form with the reason the neutral form cannot hold it, or first one more run.
+BEHAVIOR
+R1 The answer is a record with exactly step and why. The checks are made in the order of the rules below and the first that applies gives the answer.
+R2 When encoded is false: step js, why encodeError unchanged (none when it is none). canonError is not looked at.
+R3 When canon is false: step js, why canonError unchanged (none when it is none).
+R4 When argsBack is false: step js, why "an argument is a reserved shape (a tag or a throw marker) that the language-neutral form reads as the value it stands for".
+R5 When stateful is true: step neutral, why none, whatever orderSame is.
+R6 Otherwise by orderSame: none gives step runReordered, why none; true gives step neutral, why none; false gives step js, why "its answer depends on the order of a map's keys, which the language-neutral form does not keep". The apostrophe is the plain one (U+0027).
+R7 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/answers/captureFormNext.mjs
+ORACLE value -> oracles/capture_form_next.json CANONICAL-SHA256 87af702d48c60e355f8618a0296af72bed7045152616f58529d21274b823866c
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

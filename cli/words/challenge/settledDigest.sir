@@ -1,0 +1,20 @@
+UNIT settled_digest
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/challenge/settledDigest.mjs export settledDigest at git 1cdc64b0, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+TYPE Point = record[id: i64, from: text, text: text, by: text | none, answer: text | none, decided: text | none]
+SIG settled_digest(points: list[Point], most: i64) -> list[text]
+ENVELOPE points is the points raised about a word, in the order they were raised; it may be empty. most is how many lines are wanted at most; any whole number.
+DEPENDS-ON none
+DESCRIPTION What an adversary is told has already been answered about a word, so that it does not ask again: one line for each different answer that the contract's own rules do not already show.
+BEHAVIOR
+R1 The points are gone through in order. A point is left out when its by is none, when its answer is none, or when its by is the capital letter R followed by one or more of the ASCII digits 0 to 9 and nothing else (it was settled by a rule, and the rule is in the contract).
+R2 Every other point gives one line: its by, then a colon and one space, then its answer, with nothing changed in either.
+R3 A line that is exactly the same as a line already given is not given again. The lines are in the order their first points came.
+R4 The answer is the first most of those lines, all of them when there are fewer, and none when most is zero or less.
+R5 The list handed in is not changed.
+PROVENANCE recorded by rdv from cli/words/challenge/settledDigest.mjs
+ORACLE value -> oracles/settled_digest.json CANONICAL-SHA256 a63a8cb1040eab320dc9d8f38e83e337ecadd3957546a53359dc198f7b34d4b7
+NOTE declared working as expected by Lane Thompson on 2026-11-20. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

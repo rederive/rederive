@@ -1,0 +1,32 @@
+UNIT rdv_route
+KIND FUNCTIONAL
+ANCHOR cli/words/main/rdvRoute.mjs export rdvRoute at git 16eaf1ac, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG rdv_route(cmd: text | none, ready: bool, lockCommands: list[text]) -> text
+ENVELOPE cmd is the first argument given to rdv (none when there is none). ready says this Node can run the lock commands. lockCommands is the names of the lock commands (lock, relock, show and the rest); it holds none of "--version", "-v" and "setup", and a list that does is not answered for. Any texts otherwise.
+DEPENDS-ON none
+DESCRIPTION Which command rdv runs for its first argument.
+BEHAVIOR
+TABLE ROUTES — first argument | route
+  --version | version
+  -v        | version
+  setup     | setup
+  init      | init
+  doctor    | doctor
+  claude    | claude
+  check     | check
+  review    | review
+  lsp       | lsp
+  vis       | vis
+  audit     | audit
+  resynth   | resynth
+  guard     | guard
+R1 When cmd is none or the empty text, the answer is "status" when ready is true and "help" when it is false.
+R2 Otherwise, when cmd is an entry of lockCommands (the same text, character for character), the answer is "lock". This comes before the table: a name that is both a lock command and in ROUTES, as audit may be, goes to lock.
+R3 Otherwise, when cmd is exactly a first argument of ROUTES, the answer is its route.
+R4 Otherwise the answer is "help": for --help, -h, help and every unknown text alike. Upper and lower case differ, and nothing is trimmed.
+PROVENANCE recorded by rdv from cli/words/main/rdvRoute.mjs
+ORACLE value -> oracles/rdv_route.json CANONICAL-SHA256 4a746768091169adf19a56f2812ea6d404920b7c81e4da08aa1ab906fdc1e564
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,28 @@
+UNIT agent_writes
+KIND FUNCTIONAL
+ANCHOR cli/words/config/agentWrites.mjs export agentWrites at git 7f6472afb, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE AgentWrite = record[role: text, model: text]
+SIG agent_writes(key: text, said: text) -> list[AgentWrite]
+ENVELOPE key is any text of at most 60 characters, the empty text included; said is a model as typed, any text of at most 20 characters.
+DEPENDS-ON none
+DESCRIPTION Which agent definitions a model setting writes, as the role and the model of each: agents.<role>.model writes that role's, agents.all.model every role's, in the order of the roles. Nothing for any other key.
+BEHAVIOR
+R1 When key is exactly agents.all.model the answer is one record for each role of TABLE ROLES, in the order of the table, each with that role and model said.
+R2 When key is agents., then a role of TABLE ROLES written exactly, then .model, and nothing else, the answer is a list of one record: that role, and model said.
+R3 For any other key the answer is the empty list: agents.<role>.type, a role not in the table (agents.porterx.model, agents.Builder.model), a key with anything before or after, or the empty text.
+R4 said is put in exactly as handed in. Each record has exactly role and model, and the list is new on every call.
+TABLE ROLES — the roles rdv names agents for, in order: role
+  builder
+  composer
+  adversary
+  reader
+  asker
+  differ
+  settler
+  porter
+PROVENANCE recorded by rdv from cli/words/config/agentWrites.mjs
+ORACLE value -> oracles/agent_writes.json CANONICAL-SHA256 573ee4808205de5a21546c5b8c896c4aad5e763fbd06d4249596fe64c8bebbf4
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

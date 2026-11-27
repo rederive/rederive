@@ -1,0 +1,20 @@
+UNIT oracle_findings
+KIND FUNCTIONAL
+ANCHOR cli/words/validate/oracleFindings.mjs export oracleFindings at git b26ee662, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE OracleFinding = record[tier: enum[error, warn], code: text, where: enum[oracle, primary], msg: text]
+SIG oracle_findings(fileSha: text, vectorsSha: text, declared: text | none) -> list[OracleFinding]
+ENVELOPE fileSha is the hash an oracle file says its recorded answers have, vectorsSha is the hash those answers really have, and declared is the hash the contract declares, or none. Each text is any text of printable ASCII (codes 32 to 126), the empty text included.
+DEPENDS-ON none
+DESCRIPTION What is wrong with a typed oracle file's hashes: the file against its own recorded answers, and the contract's declaration against them.
+BEHAVIOR
+R1 SHORT(x) is the first twelve characters of x, or all of x when it has fewer.
+R2 When vectorsSha is not exactly fileSha, the answer holds a finding with tier "error", code "E_ORACLE_FILE_SHA", where "oracle", and msg "file says ", SHORT(fileSha), ", vectors hash ", SHORT(vectorsSha).
+R3 When declared is none, the answer holds a finding with tier "warn", code "W_ORACLE_UNDECLARED", where "primary", and an empty msg.
+R4 When declared is a text and is not exactly vectorsSha, the answer holds a finding with tier "error", code "E_ORACLE_DECLARED_SHA", where "primary", and msg "declares ", SHORT(declared), ", vectors hash ", SHORT(vectorsSha).
+R5 R2 is judged apart from R3 and R4, and its finding comes first. At most one of R3 and R4 gives a finding. When nothing is wrong the answer is the empty list. An empty declared is a text, judged by R4.
+PROVENANCE recorded by rdv from cli/words/validate/oracleFindings.mjs
+ORACLE value -> oracles/oracle_findings.json CANONICAL-SHA256 0fa98bc5108b9183fb80cc51008ba958c06ad6fe0edd03894d9d985631bb057a
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

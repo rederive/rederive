@@ -1,0 +1,19 @@
+UNIT locks_plan
+KIND FUNCTIONAL
+ANCHOR cli/words/status/locksPlan.mjs export locksPlan at git 268d2557, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE LocksStep = enum[refuseRequire, grade, refuseUnder, printJson, exitByStops, exitOk, sayNothingLocked, printStops, printRows, printTally]
+TYPE LocksFacts = record[units: i64, held: i64, stops: i64, under: text | none, file: text | none, json: bool, quiet: bool]
+SIG locks_plan(f: LocksFacts) -> list[LocksStep]
+ENVELOPE f is what rdv locks knows once every held function is graded: units, how many functions it set out to grade; held, how many of them are left after --under; stops, how many of those no longer match (each from 0 to 100000); under, the path given to --under, never empty, or none; file, the file given to --file, never empty, or none; json and quiet, whether those flags were given. Each text is printable ASCII (codes 32 to 126).
+DEPENDS-ON locksShortcut, locksReport
+DESCRIPTION What rdv locks does once everything is graded, as an ordered list of steps: an early end when there is one, otherwise the full report.
+BEHAVIOR
+R1 locksShortcut is called once with f. When it answers a list of steps, that list is the answer and locksReport is not called.
+R2 When locksShortcut answers none, locksReport is called once with f and what it answers is the answer.
+R3 This word decides nothing else and changes nothing it is given.
+PROVENANCE recorded by rdv from cli/words/status/locksPlan.mjs
+ORACLE value -> oracles/locks_plan.json CANONICAL-SHA256 5e82f64143c1f00fa58246848c294a635ebee03359e8b307f9a40618913d18c3
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,22 @@
+UNIT spelling_fix
+KIND FUNCTIONAL
+ANCHOR cli/words/editor/spellingFix.mjs export spellingFix at git 4b415e55, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE Position = record[line: i64, character: i64]
+TYPE Span = record[start: Position, end: Position]
+TYPE QuickFix = record[title: text, range: Span, newText: text]
+SIG spelling_fix(code: text, line: i64, text: text) -> QuickFix | none
+ENVELOPE One finding the editor showed: code is its code, line the line it is on, counted from nought, a whole number from 0 to 9007199254740991, and text the text of that line. Every text may be any text.
+DEPENDS-ON none
+DESCRIPTION The editor's quick fix for two legacy spellings: a directive written with a colon after its name, and a comment line. A fix is a title, the span of the file to replace, and the text to put there. A span runs from its start up to, not including, its end; characters are counted from nought in UTF-16 code units; both ends are on the finding's line.
+BEHAVIOR
+R1 When code is exactly "E_LEGACY_COLON" or exactly "W_LEGACY_COLON": NAME is looked for at the very start of text: a capital letter A to Z, then as many capital letters, digits 0 to 9 and hyphens as follow, and straight after them a colon. When text does not start that way the answer is none. Otherwise title is "Write ", NAME, " without the colon"; the span is the colon alone (from the length of NAME to one more); newText is the empty text.
+R2 When code is exactly "E_COMMENT" and text begins with a number sign "#": title is "Turn the comment into a NOTE"; the span is the whole line (from nought to the length of text); newText is "NOTE " followed by text without its leading number signs (all of them) and without the spaces (U+0020) and tabs (U+0009) that follow those straight away. Other white space is kept. This is done once: after the number signs at the start and the spaces and tabs straight after them, nothing more is removed, so "# # a" gives "NOTE # a", and "#" alone gives "NOTE " with its space.
+R3 In every fix both ends of the span carry the given line as their line. A letter, digit, hyphen, colon or number sign here is the ASCII character only (A to Z, 0 to 9, U+002D, U+003A, U+0023); text is taken as one text whatever it holds, a line break included, and lengths are counted in UTF-16 code units.
+R4 When code is "E_COMMENT" and text does not begin with a number sign, and for every other code, the answer is none.
+R5 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PROVENANCE recorded by rdv from cli/words/editor/spellingFix.mjs
+ORACLE value -> oracles/spelling_fix.json CANONICAL-SHA256 d0f083d96efb43bafcd3b7c5a73c4d71c8bd0f2aead17060ec9d2d6b1e8c1889
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

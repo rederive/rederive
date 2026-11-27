@@ -1,0 +1,24 @@
+UNIT rule_refs
+KIND FUNCTIONAL
+ANCHOR cli/words/editor/ruleRefs.mjs export ruleRefs at git 4b415e55, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE RuleRef = record[name: text, start: i64, end: i64, single: bool]
+SIG rule_refs(line: text) -> list[RuleRef]
+ENVELOPE line is one line of a SIR file; any text. Every run of digits that follows an R in it is at most fifteen digits long; a line with a longer run is not answered for.
+DEPENDS-ON none
+DESCRIPTION Every rule a line names: a single rule ("R2"), and each rule inside a range ("R1-R4", "R1–R4", "R1-4"), with the span of the line that names it. start and end are counted from nought in UTF-16 code units; end is the place just after the last character of the mention.
+BEHAVIOR
+R1 A word character is a character of WORD-CHAR and a white-space character one of WS (both PINNED below). A place in the line is a word edge when exactly one of the character before it and the character after it is a word character; the start and the end of the line count as having no character on that side.
+R2 The line is read from left to right for MENTIONS. A MENTION begins at a capital "R" that has a word edge just before it and one or more digits 0 to 9 straight after it; FIRST is all the digits that follow. It is a mention only when a word edge follows what it takes, as R3 says.
+R3 After FIRST the mention goes on with a RANGE when it can: zero or more white-space characters, one hyphen-minus (U+002D) or one en dash (U+2013), zero or more white-space characters, an optional capital "R", and one or more digits, SECOND, as many as follow, with a word edge just after SECOND. When that does not fit (no dash, no digits, or a word character straight after SECOND) there is no RANGE: the mention is the R and FIRST alone, and then a word edge must follow FIRST, else there is no mention at that R at all. "R1x" and "R1_" hold no mention; "R1-4x" holds the mention "R1" alone.
+R4 After a mention, reading goes on from the character after it, so mentions never overlap: "R1-R4-R6" holds the mention "R1-R4" and then the mention "R6".
+R5 A is the number FIRST writes and B the number SECOND writes; leading zeros do not count ("R007" is rule seven). A mention with no RANGE gives one entry: name "R" and A, single true. A mention with a RANGE gives, when B is A or more and B minus A is less than two hundred, one entry for each whole number from A to B in rising order, each with name "R" and that number, and single true only when A and B are the same number, else false. When B is less than A, or B minus A is two hundred or more, it gives one entry: name "R" and A, single true.
+R6 Every entry of a mention has the same start (where its R stands) and the same end (just after its last character, the RANGE included). The answer is the entries of all mentions, in the order of the mentions. A line with no mention gives the empty list. A lowercase "r" never begins a mention.
+R7 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PINNED charset WS = the code points 0009 000A 000B 000C 000D 0020 00A0 1680 2000 to 200A 2028 2029 202F 205F 3000 FEFF (hexadecimal) CITED spec ECMA-262 (ECMAScript Language Specification), the WhiteSpace and LineTerminator productions, which together are the characters its \s class matches; written from knowledge of that specification, not fetched
+PINNED charset WORD-CHAR = the letters A to Z and a to z, the digits 0 to 9, and the underscore (ASCII only) CITED spec ECMA-262 (ECMAScript Language Specification), the \w class without the unicode flag; written from knowledge of that specification, not fetched
+PROVENANCE recorded by rdv from cli/words/editor/ruleRefs.mjs
+ORACLE value -> oracles/rule_refs.json CANONICAL-SHA256 0aeacdd0a36338ee6f83b251322ffc28515f8b4346a50b423c1f4c645fc7820c
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

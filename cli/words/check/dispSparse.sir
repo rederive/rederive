@@ -1,0 +1,19 @@
+UNIT disp_sparse
+KIND FUNCTIONAL
+ANCHOR cli/words/check/dispSparse.mjs export dispSparse at git b8b32285, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SparseEntry = record[index: i64, shown: text]
+SIG disp_sparse(entries: list[SparseEntry], length: i64) -> text
+ENVELOPE A list with holes, as an oracle records one: entries are its filled places in rising order of index, each with its place (0 for the first) and its value already written out as text; length is how many places the list has, filled or not. Indexes and length are whole numbers from 0 to 9007199254740991; the indexes rise strictly. A length smaller than an index is answered for too. Any texts.
+DEPENDS-ON none
+DESCRIPTION How a list with holes is written out for a person in a worked example: its filled places in order, with each run of empty places counted.
+BEHAVIOR
+R1 The answer is "[", then the PARTS joined by a comma and one space (", "), then "]". With no parts it is "[]".
+R2 The parts are made by going through entries in order, keeping NEXT, the place expected next, which starts at 0. For each entry: when its index is greater than NEXT, a part "<", the index minus NEXT in decimal, " empty>" comes first; then the entry's shown is a part, exactly as given; then NEXT becomes the index plus 1.
+R3 After the last entry, when length is greater than NEXT, a last part "<", length minus NEXT in decimal, " empty>" is added. When length is NEXT or less nothing is added.
+R4 A run of one empty place is written "<1 empty>", with the same word.
+PROVENANCE recorded by rdv from cli/words/check/dispSparse.mjs
+ORACLE value -> oracles/disp_sparse.json CANONICAL-SHA256 23bf2e5d3b86d423c26b6dc043c088d8baf8c0d78fee2c89e3e349b69704d161
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

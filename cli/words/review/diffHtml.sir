@@ -1,0 +1,20 @@
+UNIT diff_html
+KIND FUNCTIONAL
+ANCHOR cli/words/review/diffHtml.mjs export diffHtml at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE DiffPart = record[op: text, text: text]
+SIG diff_html(parts: list[DiffPart]) -> text
+ENVELOPE parts is a word diff as the word wordDiff gives it: for each part, op is "=" for text that was kept, "+" for text that is new and "-" for text that was removed, and text is the text of the part. A list of any length, empty included; op and text may be any text.
+DEPENDS-ON htmlEscape
+DESCRIPTION A word diff as the review shows it in a GitHub comment: kept text plain, new text underlined and bold, removed text struck out.
+BEHAVIOR
+R1 Each part becomes OPEN, then what htmlEscape answers for the part's text, then CLOSE. htmlEscape is called once for each part, with that part's text, in the order of the parts.
+R2 When op is exactly "=", OPEN and CLOSE are both empty. When op is exactly "+", OPEN is "<ins><b>" and CLOSE is "</b></ins>". For every other op ("-", the empty text, "==", and any other text) OPEN is "<del>" and CLOSE is "</del>".
+R3 The answer is what the parts became, joined in their order with nothing between them. An empty list gives the empty text. A part whose text is empty still gives its OPEN and CLOSE ("<del></del>").
+R4 This word decides only which OPEN and CLOSE to use. What is thrown by htmlEscape is thrown on as it is.
+PROVENANCE recorded by rdv from cli/words/review/diffHtml.mjs
+R5 The list given as parts and its entries are left exactly as they were; nothing is kept between one call and the next, so the same parts always give the same answer. EARNED an adversary asked in pass 1 whether the list may be changed; the code was read on 2026-11-20: it reads each part once and writes to nothing it was given
+ORACLE value -> oracles/diff_html.json CANONICAL-SHA256 0f9c5791d2633faa4232f8551eced52a45f4f4f7ce5085796eefceaedfadbeed
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

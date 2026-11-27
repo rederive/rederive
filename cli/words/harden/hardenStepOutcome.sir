@@ -1,0 +1,20 @@
+UNIT harden_step_outcome
+KIND FUNCTIONAL
+ANCHOR cli/words/harden/hardenStepOutcome.mjs export hardenStepOutcome at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE StepOutcome = record[failed: bool, shown: bool]
+TYPE HardenStep = enum[stageBuild, stageAttack, stageReaders, wait, gradeBuild, gradeAttack, stageDiffer, stageSettler, gradeAudit, recordAnswers, show]
+SIG harden_step_outcome(step: HardenStep, status: i64 | none) -> StepOutcome
+ENVELOPE step is the step of rdv harden that was just run as a command; any HardenStep. status is the exit status that command ended with, a whole number from -9007199254740991 to 9007199254740991, or none when it ended without one (it was stopped by a signal).
+DEPENDS-ON none
+DESCRIPTION What rdv harden makes of one step it ran: whether the hardening stops there, and whether what the step said is shown.
+BEHAVIOR
+R1 failed is true when both of these hold: status is not the number 0 (none is not 0), and step is one of stageBuild, gradeBuild, stageAttack, stageReaders, stageDiffer. Otherwise failed is false.
+R2 shown is true when failed is true. It is also true when step is not one of stageBuild, stageAttack, stageReaders, stageDiffer, stageSettler, whatever status is. Otherwise shown is false.
+R3 The answer is a record with exactly failed and shown.
+PROVENANCE recorded by rdv from cli/words/harden/hardenStepOutcome.mjs
+R4 The answer is a new value made for each call: it is not one handed in, not part of one, and not an answer given before, so changing it afterwards changes nothing else. EARNED an adversary of pass 1 asked whether the answer may be shared between calls; the code was read: it makes the answer anew on every call
+ORACLE value -> oracles/harden_step_outcome.json CANONICAL-SHA256 94bb7686c1d11b119bd72d51bce4975d92330596a741a78a904ce7144a752d5e
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,18 @@
+UNIT build_rules_refusal
+KIND FUNCTIONAL
+ANCHOR cli/words/builds/buildRulesRefusal.mjs export buildRulesRefusal at git 4b550d46, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE BuildRulesFacts = record[name: text, keep: bool, intoGiven: bool, rulesGiven: bool, heldRules: i64, usage: text]
+SIG build_rules_refusal(f: BuildRulesFacts) -> text | none
+ENVELOPE f is what rdv build was given. name is the word's name and usage is the command's usage text; each any text. keep says the word's code is already here and no --into was given, so it is built where it stands. intoGiven says --into was given and rulesGiven says --rules was given. heldRules is how many written rules the word already has, a whole number from 0 to 1000000. Any mix of values is answered for, also a mix the command never makes (keep true with intoGiven true).
+DEPENDS-ON none
+DESCRIPTION Why rdv build cannot stage builders for want of rules or of a place to build. The answer is the refusal to print, or none.
+BEHAVIOR
+R1 When keep is true: the answer is "NAME has no written rules yet. Give them: rdv build NAME --rules <rules.txt>" when rulesGiven is false and heldRules is 0, and none otherwise. intoGiven is not looked at. NAME is name of f unchanged.
+R2 When keep is false: the answer is usage of f, unchanged, when intoGiven is false or rulesGiven is false (or both), and none when both are true. heldRules is not looked at. A usage that is the empty text is answered as the empty text, which is a refusal and not none.
+R3 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/builds/buildRulesRefusal.mjs
+ORACLE value -> oracles/build_rules_refusal.json CANONICAL-SHA256 46f00f8d331932c666f56be0e4a60d7e1f8ed24a3b33cbe0c5ef579774b08715
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

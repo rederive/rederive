@@ -5,9 +5,10 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { canonicalSha, parse, get, sirLines, splitTrailingComment, splitAttributes, isDirectiveName, DIRECTIVES, ATTR_ONLY, quotedSpans, glued, INVISIBLE_LEAD } from './sir-parse.mjs';
-import { legacyPrintSha } from './legacy-print.mjs';
+import { legacyPrintSha } from './legacy-print.mjs'; import { familyBound } from '../words/validate/familyBound.mjs';
 import { parseType, encode } from './canon.mjs';
 import { languageRegistry, detectFeatures } from '../features.mjs';
+import { rustTriviaStart } from '../words/rust-tokens/rustTriviaStart.mjs'; import { rustTokenStart } from '../words/rust-tokens/rustTokenStart.mjs'; import { rustRawString } from '../words/rust-tokens/rustRawString.mjs'; import { rustStringBody } from '../words/rust-tokens/rustStringBody.mjs'; import { rustCommentLength } from '../words/rust-tokens/rustCommentLength.mjs'; import { rustWordToken } from '../words/rust-tokens/rustWordToken.mjs';
 
 /** The closed language registry (versioned, like §7's domain set). A file suffix outside it is an ERROR. */
 export const LANGS = languageRegistry();
@@ -78,7 +79,7 @@ export function divergenceOf(round, artifacts) {
   const attempted = artifacts.filter((a) => !a.control);
   if (!attempted.length) return null;
   const graded = attempted.filter((a) => !hasError(a));
-  if (!graded.length) return { round, quorum: '0/0', verdict: 'no-quorum', heldoutDisagree: [] };
+  if (!graded.length) return { round, quorum: '0/0', verdict: 'no-quorum', heldoutDisagree: [], frozenMissed: null };   // v0.6: a record is exact, so "no frozen misses" is said (none), never left out
   for (const a of graded) {
     if (!Array.isArray(a.rungs)) throw new Error(`divergence: artifact ${a.artifact} has no rungs list`);
     for (const m of a._misses || []) if (m === null || typeof m !== 'object' || (m.slice !== undefined && m.slice !== null && m.slice !== 'frozen' && m.slice !== 'heldout')) throw new Error(`divergence: artifact ${a.artifact} has a miss with slice ${JSON.stringify(m?.slice)} (frozen or heldout)`);
@@ -94,7 +95,7 @@ export function divergenceOf(round, artifacts) {
     return [...byName.values()].map((v) => ({ ...v, passedBy: graded.length - v.failedBy.length, of: graded.length }));
   };
   const heldoutDisagree = tally('heldout'), frozenMissed = tally('frozen');
-  return { round, quorum: `${full}/${graded.length}`, verdict: full >= 2 ? 'quorum' : 'no-quorum', heldoutDisagree, ...(frozenMissed.length ? { frozenMissed } : {}) };
+  return { round, quorum: `${full}/${graded.length}`, verdict: full >= 2 ? 'quorum' : 'no-quorum', heldoutDisagree, frozenMissed: frozenMissed.length ? frozenMissed : null };
 }
 
 /** A language file's binding, read through the PARSER (review-system selfhost, binding_of): the first PRIMARY-SHA256 directive,
@@ -119,14 +120,11 @@ export function family(sirDir, unit) {
     const bytes = readFileSync(join(sirDir, f)); const text = bytes.toString('utf8');
     const bound = boundSha(text);
     const declared = directive(text, 'LANG');
-    const legacyBinding = bound !== null && bound !== primarySha && bound === legacySha;
-    const entry = { lang, path: join(sirDir, f), text, sha: sha256(bytes), bound, stale: bound !== primarySha && !legacyBinding, legacyBinding, declared };
-    if (!bound) errors.push(`${f}: no PRIMARY-SHA256 binding`);
     // round 5 (selfhost legacy_print_sha): a legacy binding is an ERROR — the old hash cannot see comment lines, ` # ` tails, prose
     // before the first directive or an overwritten CITED, so an edit there after binding was reported as "legacy", never STALE
-    else if (legacyBinding) errors.push(`${f}: LEGACY BINDING — bound to the pre-2026-10-26 print hash, which does not cover every character of the primary (an edit there after binding is invisible to it); re-bind it`);
-    else if (entry.stale) errors.push(`${f}: STALE — bound to ${bound.slice(0, 12)}…, primary is ${primarySha.slice(0, 12)}… (declared, not a claim)`);
-    if (declared !== lang) errors.push(`${f}: LANG ${declared} ≠ filename language ${lang}`);
+    const found = familyBound({ file: f, lang, bound, primarySha, legacySha, declared });   // the word familyBound: stale, a legacy binding, and what to report
+    const entry = { lang, path: join(sirDir, f), text, sha: sha256(bytes), bound, stale: found.stale, legacyBinding: found.legacyBinding, declared };
+    errors.push(...found.errors);
     langs[lang] = entry;
   }
   return { unit, primaryPath, primary, primarySha, langs, errors, warnings, features: featuresOf(langs) };
@@ -334,23 +332,17 @@ export function rustTokens(src, file = 'rust') {   // → [{ t: str|chr|num|bool
   const push = (t, v) => toks.push({ t, v, line });
   const advance = (to) => { for (let k = i; k < to; k++) if (src[k] === '\n') line++; i = to; };
   while (i < n) {
-    const c = src[i];
-    if (c === ' ' || c === '\t' || c === '\r' || c === '\n') { advance(i + 1); continue; }
-    if (c === '/' && src[i + 1] === '/') { const e = src.indexOf('\n', i); advance(e < 0 ? n : e); continue; }
-    if (c === '/' && src[i + 1] === '*') { let d = 1, j = i + 2; while (j < n && d) { if (src.startsWith('/*', j)) { d++; j += 2; } else if (src.startsWith('*/', j)) { d--; j += 2; } else j++; } advance(j); continue; }
-    const raw = /^b?r(#*)"/.exec(src.slice(i, i + 32));
-    if (raw) { const start = i + raw[0].length, close = '"' + raw[1], e = src.indexOf(close, start); if (e < 0) throw new Error(`${file}:${line} unterminated raw string`); push('str', src.slice(start, e)); advance(e + close.length); continue; }
-    if (c === '"' || (c === 'b' && src[i + 1] === '"')) {
-      let j = i + (c === 'b' ? 2 : 1); const start = j;
-      while (j < n && src[j] !== '"') j += src[j] === '\\' ? 2 : 1;
-      if (j >= n) throw new Error(`${file}:${line} unterminated string literal`);
-      push('str', rustUnescape(src.slice(start, j), file, line)); advance(j + 1); continue;
-    }
-    if (c === "'") { const m = RUST_CHAR.exec(src.slice(i, i + 16)); if (m) { push('chr', rustUnescape(m[0].slice(1, -1), file, line)); advance(i + m[0].length); } else { push('p', "'"); advance(i + 1); } continue; }
-    if (c >= '0' && c <= '9') { const m = RUST_NUM.exec(src.slice(i, i + 64)); const r = rustNumber(m[0]); toks.push({ t: 'num', v: r.n, inexact: r.inexact, lit: m[0], line }); advance(i + m[0].length); continue; }
-    if (/[A-Za-z_]/.test(c)) { let j = i + 1; while (j < n && /[A-Za-z0-9_]/.test(src[j])) j++; const w = src.slice(i, j); if (w === 'true' || w === 'false') push('bool', w === 'true'); else push('id', w); advance(j); continue; }
-    const two = src.slice(i, i + 2); if (two === '=>' || two === '->' || two === '::' || two === '..') { push('p', two); advance(i + 2); continue; }
-    push('p', c); advance(i + 1);
+    const head = src.slice(i, i + 32); const trivia = rustTriviaStart(head);
+    if (trivia === 'space') { advance(i + 1); continue; }
+    if (trivia !== 'none') { advance(i + rustCommentLength(src.slice(i))); continue; }
+    const kind = rustTokenStart(head);
+    if (kind === 'rawString') { const r = rustRawString(src.slice(i)); if (r === null) throw new Error(`${file}:${line} unterminated raw string`); push('str', r.value); advance(i + r.length); continue; }
+    if (kind === 'string') { const s = rustStringBody(src.slice(i)); if (s === null) throw new Error(`${file}:${line} unterminated string literal`); push('str', rustUnescape(s.body, file, line)); advance(i + s.length); continue; }
+    if (kind === 'quote') { const m = RUST_CHAR.exec(src.slice(i, i + 16)); if (m) { push('chr', rustUnescape(m[0].slice(1, -1), file, line)); advance(i + m[0].length); } else { push('p', "'"); advance(i + 1); } continue; }
+    if (kind === 'number') { const m = RUST_NUM.exec(src.slice(i, i + 64)); const r = rustNumber(m[0]); toks.push({ t: 'num', v: r.n, inexact: r.inexact, lit: m[0], line }); advance(i + m[0].length); continue; }
+    if (kind === 'word') { let j = i + 1; while (j < n && /[A-Za-z0-9_]/.test(src[j])) j++; const tok = rustWordToken(src.slice(i, j)); push(tok.t, tok.v); advance(j); continue; }
+    if (kind === 'twoPunct') { push('p', head.slice(0, 2)); advance(i + 2); continue; }
+    push('p', src[i]); advance(i + 1);
   }
   return toks;
 }
@@ -362,7 +354,8 @@ const castOf = (toks, i, v) => {
   if (!(toks[i]?.t === 'id' && toks[i].v === 'as')) return { v, next: i };
   const ty = toks[i + 1]?.t === 'id' ? toks[i + 1].v : null; const where = `rust carried table: line ${toks[i].line}: \`${v} as ${ty}\``;
   if (ty === 'f64' || ty === 'f32') { if (ty === 'f32' && Math.fround(v) !== v) throw new Error(`${where} changes the value`); return { v, next: i + 2 }; }
-  const r = INT_RANGE[ty] ?? (/^(?:u64|usize|u128)$/.test(ty) ? [0, 2 ** 53] : /^(?:i64|isize|i128)$/.test(ty) ? [-(2 ** 53), 2 ** 53] : null);   // #121: exactness reaches 2^53
+  // an OWN entry only: `1 as constructor` found the object's inherited constructor here and was let through with no range (audit of rederive's own rustCarriedTable)
+  const r = (Object.hasOwn(INT_RANGE, ty) ? INT_RANGE[ty] : null) ?? (/^(?:u64|usize|u128)$/.test(ty) ? [0, 2 ** 53] : /^(?:i64|isize|i128)$/.test(ty) ? [-(2 ** 53), 2 ** 53] : null);   // #121: exactness reaches 2^53
   if (!r) throw new Error(`${where} is not a numeric cast this reader applies`);
   if (!Number.isInteger(v) || v < r[0] || v > r[1]) throw new Error(`${where} changes the value — write the value itself`);
   return { v: v === 0 ? 0 : v, next: i + 2 };   // an integer has no -0 (#121)

@@ -1,0 +1,22 @@
+UNIT tested_change_note
+KIND FUNCTIONAL
+ANCHOR cli/words/review/testedChangeNote.mjs export testedChangeNote at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE TestedChange = record[unit: text, label: text, labelHtml: text, chip: text, path: text, line: i64, testsMoved: bool, shown: text, stale: list[text], message: text]
+TYPE LineFinding = record[level: text, path: text, line: i64, title: text, message: text]
+TYPE LineNote = record[body: text, finding: LineFinding]
+SIG tested_change_note(n: TestedChange) -> LineNote
+ENVELOPE n is one part of a contract that tests hold and that a pull request changed or added. unit is the contract's unit; label is the name of the part ("Rule 2") and labelHtml the same name made safe for a comment; chip is the mark that says tests hold the part; path is the contract's file and line the changed line the note goes on, a whole number from 1 to 9007199254740991; testsMoved is false when the pull request is known to have left the contract's test file untouched, true otherwise; shown is the change as shown in a comment; stale is the languages whose files are still bound to the old contract, any length, empty included; message is the part's new text in plain words. Every text may be any text.
+DEPENDS-ON none
+DESCRIPTION What the review says on the line of one changed, tested part of a contract: body is the note under the line, finding is the annotation on the check for the same line.
+BEHAVIOR
+R1 HEAD is "**", labelHtml, "** changed · ", chip. " · " is a space, a middle dot U+00B7 and a space.
+R2 BOUND is empty when stale is empty. Otherwise it is two line feeds (U+000A U+000A), "🔗 Still bound to the old version: ", the entries of stale joined with ", " (a comma and a space) in their given order, and a full stop. The link sign is U+1F517.
+R3 When testsMoved is true: body is HEAD, two line feeds, shown, BOUND. finding has level "notice", path and line as given, title unit, ": ", label, " changed", and message as given.
+R4 When testsMoved is false: body is HEAD, two line feeds, "🛑 **No test changed in this PR.** The hidden tests still expect the old behavior, so nothing proves this one.", two line feeds, shown, BOUND. The stop sign is U+1F6D1. finding has level "error", path and line as given, title unit, ": ", label, " changed, no test did", and the message "The hidden tests still expect the old behavior, so nothing in this PR proves the new one."; the given message is not used.
+R5 body uses labelHtml and the title uses label. Every text is put in exactly as given. body does not end with a line break unless its last piece brought one. finding has exactly the five entries level, path, line, title and message.
+PROVENANCE recorded by rdv from cli/words/review/testedChangeNote.mjs
+ORACLE value -> oracles/tested_change_note.json CANONICAL-SHA256 eb5cbef455a3cca661d1cdd6026c06e453ec34052154a983aa009cf511b60e80
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

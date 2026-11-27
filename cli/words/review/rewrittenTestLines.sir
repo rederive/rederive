@@ -1,0 +1,22 @@
+UNIT rewritten_test_lines
+KIND FUNCTIONAL
+ANCHOR cli/words/review/rewrittenTestLines.mjs export rewrittenTestLines at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE RewrittenTest = record[name: text, hidden: bool, input: text, from: text, to: text]
+TYPE InputChangedTest = record[name: text, hidden: bool, from: text, to: text]
+SIG rewritten_test_lines(rewritten: list[RewrittenTest], inputsChanged: list[InputChangedTest]) -> list[text]
+ENVELOPE rewritten is the tests of a test file whose expected answer a pull request changed: name is the test's name, hidden is true when the test is hidden from builders, input is its input as shown, from and to are the old and the new expected answer as shown. inputsChanged is the tests whose input changed: from and to are the old and the new input as shown. Every text is already made safe for a comment and may be any text. Both lists may have any length, empty included.
+DEPENDS-ON none
+DESCRIPTION The review's lines, in its Tests part, for tests whose expected answer was rewritten and tests whose input changed. One line for each test.
+BEHAVIOR
+R1 WHO is "🙈 Hidden" (U+1F648, a space, Hidden) when the test's hidden is true and "👀 Visible" (U+1F440, a space, Visible) when it is false.
+R2 Each entry of rewritten gives the line: "- ", WHO, " test `", name, "`: for input ", input, ", the expected answer was **rewritten** from <del>", from, "</del> to <ins><b>", to, "</b></ins>". The name stands between two grave accents (U+0060).
+R3 Each entry of inputsChanged gives the line: "- ", WHO, " test `", name, "`: its input changed from ", from, " to ", to.
+R4 The answer is the lines of rewritten in the order of its entries, then the lines of inputsChanged in the order of its entries. Two empty lists give the empty list. A test that is in both lists gets both lines.
+R5 Nothing is added after the last piece of a line: no full stop and no line break. Every text of an entry is put in exactly as given and nothing is trimmed, so a line ends the way its last text ends (a to that ends with a full stop or a line feed gives a line that ends with it).
+R6 The two lists and their entries are left as they were; the answer is a new list. EARNED an adversary asked in pass 1 whether the inputs may be changed; the code was run on 2026-11-20 and the lists were the same after the call
+PROVENANCE recorded by rdv from cli/words/review/rewrittenTestLines.mjs
+ORACLE value -> oracles/rewritten_test_lines.json CANONICAL-SHA256 c0fb6226d1eba529a6e295f721237cb00f7fbd9c3758c827fb200d9b27524f36
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -17,7 +17,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
-      - name: read rederive.lock (sir-factory version, typikon commit — absent is fine, defaults apply)
+      - name: read rederive.lock (sir-factory version — absent is fine, defaults apply)
         id: lock
         run: |
           if [ -f rederive.lock ]; then
@@ -27,7 +27,6 @@ jobs:
               // a lock from before sir-factory (a legacy \`lab\` key, @rederive/lab) pins nothing here: that package is retired
               const v = l.factory && l.factory.version || '';
               require('fs').appendFileSync(out, 'factory_version=' + (/^\d+\.\d+\.\d+/.test(v) ? v : '') + '\n');
-              require('fs').appendFileSync(out, 'typikon_commit=' + (l.typikon && l.typikon.commit || '') + '\n');
             "
           else
             echo "no rederive.lock — verifying against sir-factory@^0.4.0 (run \`rdv init --lang rust --type game\` to pin one)"
@@ -55,27 +54,3 @@ jobs:
             echo "== sir-factory validate $u"
             sir-factory validate "units/$u"
           done
-
-      # typikon is not (yet) a published package — this step is BEST-EFFORT and ADVISORY: it never fails the
-      # job. Set the TYPIKON_GIT repo variable (owner/repo or a full git URL) to enable it; without one, or if
-      # `uv` is unavailable, or the contract check itself fails, this step reports and moves on.
-      - name: tools/typikon contract (advisory, best-effort)
-        continue-on-error: true
-        run: |
-          if [ ! -x tools/typikon ]; then
-            echo "no tools/typikon in this repo — skipping (advisory)"
-            exit 0
-          fi
-          if ! command -v uv >/dev/null 2>&1; then
-            echo "uv not available on this runner — skipping typikon install (advisory, best-effort only)"
-            exit 0
-          fi
-          ref="${{ steps.lock.outputs.typikon_commit }}"
-          src="${TYPIKON_GIT:-}"
-          if [ -z "$src" ]; then
-            echo "no TYPIKON_GIT repo variable set — skipping typikon install (advisory, best-effort only)"
-            exit 0
-          fi
-          uv tool install "git+https://github.com/${src}@${ref:-main}" || { echo "typikon install failed (advisory) — skipping"; exit 0; }
-          tools/typikon contract --spec typikon.yaml --contract contracts/game.contract.yaml \
-            || echo "typikon contract check failed (advisory) — not blocking the build"

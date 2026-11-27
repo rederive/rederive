@@ -1,0 +1,41 @@
+UNIT diff_line_of
+KIND FUNCTIONAL
+ANCHOR cli/words/audit/diffLineOf.mjs export diffLineOf at git 3eeb97e7, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE DiffLine = record[none: bool, kind: text | none, text: text | none, throws: bool, key: text | none, value: text | none]
+SIG diff_line_of(l: text) -> DiffLine
+ENVELOPE l is one line of a differ's file after it has been trimmed: any text that is not empty, has no line feed (U+000A) in it, and neither begins nor ends with a white space character. A text that is empty, holds a line feed, or begins or ends with white space is not answered for.
+DEPENDS-ON none
+DESCRIPTION One line of a differ's file (audit/differences.txt), read for what it is: the line NONE, the start of a difference with its sentence, the contract refusing, or a line of a case to run with what follows its key. A line may be more than one of these, so each is answered separately.
+BEHAVIOR
+R1 White space here means the characters of TABLE WHITE_SPACE, and no others. Every name below is matched exactly, in capitals as written, at the very start of l.
+R2 none is true when l is exactly NONE, and false otherwise.
+R3 kind and text: when l begins with one of CODE-ONLY, CONTRACT-ONLY or DISAGREE, followed by any white space (or none), then a colon, then at least one more character, kind is that name and text is everything after the colon with the white space directly after the colon left out. text runs to the end of l and may itself hold colons and white space. Otherwise kind and text are both none: so they are none when no colon follows the name (apart from white space between), and when nothing follows the colon.
+R4 throws is true when l is exactly EXPECT-THROW, or when l is EXPECT, then any white space (or none), then a colon, then any white space (or none), then EXPECT-THROW and nothing more. Otherwise it is false.
+R5 key and value: when l begins with one of INPUT, EXPECT, SAME-AS or DIFFERENT-FROM and goes on in one of the two ways of R6, key is that name and value is everything after it as R6 says, to the end of l. Otherwise key and value are both none.
+R6 The first way: any white space (or none), then a colon, then at least one more character; value is everything after the colon with the white space directly after the colon left out. The second way, for a line with no colon at that place: one or more white space characters and then something that begins as a JSON value does, namely with one of the characters [ { " - or a digit 0 to 9, or with the small letters t-r-u-e, f-a-l-s-e or n-u-l-l written together as one word (more letters may follow them); value is everything after that white space. Anything else directly after the name (a letter, a hyphen, the end of the line, white space followed by some other character) is neither way.
+R7 So "EXPECT: EXPECT-THROW" has throws true and also key EXPECT with value "EXPECT-THROW"; "EXPECT-THROW" alone has throws true and key none; "INPUT [1]" and "INPUT: [1]" both have key INPUT and value "[1]"; "INPUTS: 1" has key none; "EXPECT yes" has key none.
+R8 The answer is a record with exactly none, kind, text, throws, key and value.
+R9 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+TABLE WHITE_SPACE — the characters that are white space when a text is trimmed or cut into words: code point | what it is
+  U+0009 | character tabulation
+  U+000A | line feed
+  U+000B | line tabulation
+  U+000C | form feed
+  U+000D | carriage return
+  U+0020 | space
+  U+00A0 | no-break space
+  U+1680 | ogham space mark
+  U+2000 through U+200A | the eleven spaces from en quad to hair space
+  U+2028 | line separator
+  U+2029 | paragraph separator
+  U+202F | narrow no-break space
+  U+205F | medium mathematical space
+  U+3000 | ideographic space
+  U+FEFF | zero width no-break space
+R10 Where a rule leaves out the white space directly after a colon, all of it is left out, however many white space characters there are and whichever of them they are; the same holds for the white space before the colon and for the white space of the second way of R6. EARNED the asker asked how much white space is dropped; the code was run on "CODE-ONLY  :  x y" and on "INPUT  [1]" and answered the text "x y" and the value "[1]"
+PROVENANCE recorded by rdv from cli/words/audit/diffLineOf.mjs
+ORACLE value -> oracles/diff_line_of.json CANONICAL-SHA256 5e7cecaad7ae5e9587621a6988090e6bd4439f0de0836070110637c3f559fcc8
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,22 @@
+UNIT gate_why
+KIND FUNCTIONAL
+ANCHOR cli/words/check/gateWhy.mjs export gateWhy at git d31394af, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE GateFacts = record[missing: list[text], languages: list[text], toolchains: list[text], hints: list[text], implemented: list[text], harnessed: list[text]]
+SIG gate_why(g: GateFacts) -> text
+ENVELOPE g is what rdv check found a bundle to need that is lacking. missing: the features the bundle declares that this rdv does not implement. languages: the languages it carries that this rdv has no harness for. toolchains: the languages it carries whose toolchain is not on this machine. hints: for each of those toolchains, in the same order, how to get it. implemented: the features this rdv implements. harnessed: the languages this rdv harnesses. Any lists of any texts, empty lists too; hints need not be as long as toolchains.
+DEPENDS-ON none
+DESCRIPTION What a bundle asks for that this rdv or this machine lacks, as one clause for the line on which rdv check halts. The empty text when it lacks nothing.
+PINNED text SEP = a comma and one space (", ") CITED assumption coding agent 2026-11-20: how cli/rdv.mts joined names in this line when it was part of cmdCheck
+BEHAVIOR
+R1 There are up to three parts, in this order: FEATURES, LANGUAGES, TOOLCHAINS. A part is there only when its list (missing, languages, toolchains in that order) holds one entry or more.
+R2 FEATURES is: "requires ", the entries of missing joined by SEP, "; this rdv implements ", the entries of implemented joined by SEP.
+R3 LANGUAGES is: "carries ", the entries of languages each with "lang:" before it and joined by SEP, "; this rdv harnesses ", the entries of harnessed joined by SEP.
+R4 TOOLCHAINS is: "carries ", the entries of toolchains each with "lang:" before it and joined by SEP, ", whose toolchain is not on this machine (", the entries of hints joined by a semicolon and one space ("; "), ")".
+R5 The answer is the parts that are there, in order, joined by a semicolon and one space ("; "). With no part the answer is the empty text.
+R6 An empty list joined gives the empty text, so a part may end in "implements " or hold "()" when implemented, harnessed or hints is empty. Entries are put in exactly as given, the empty text too. g is not changed.
+PROVENANCE recorded by rdv from cli/words/check/gateWhy.mjs
+ORACLE value -> oracles/gate_why.json CANONICAL-SHA256 4a6d1cdadf3eb0ad5312c8ca8aedda9cab640397da964ba09845a903bd723862
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

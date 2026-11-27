@@ -1,0 +1,18 @@
+UNIT rules_unmoved
+KIND FUNCTIONAL
+ANCHOR cli/words/lock/rulesUnmoved.mjs export rulesUnmoved at git 3eeb97e7, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG rules_unmoved(now: list[text], old: list[text], nowDigest: text, oldDigest: text | none) -> bool
+ENVELOPE now is the rules read from the file handed to rdv relock, in order; old is the rules the word has, in order. nowDigest is the digest of the file's text; oldDigest is the digest kept when the word's rules were last recorded, or none when none was kept. Any lists of any texts, and any texts.
+DEPENDS-ON none
+DESCRIPTION Whether a rules file handed to rdv relock holds only the rules the word already has. A changed answer needs a changed rule, so such a file records nothing.
+BEHAVIOR
+R1 When now is empty the answer is true, whatever the rest is.
+R2 Otherwise, when oldDigest is a text that is not empty, the answer is true when nowDigest is the same text as oldDigest and false when it is not; old and the items of now are not looked at.
+R3 Otherwise (oldDigest is none or the empty text) the answer is true when now and old have the same number of items and each item of now is the same text as the item of old in the same place; it is false otherwise. nowDigest is not looked at.
+R4 Two texts are the same when they have the same code units in the same order; nothing is trimmed and case matters.
+PROVENANCE recorded by rdv from cli/words/lock/rulesUnmoved.mjs
+ORACLE value -> oracles/rules_unmoved.json CANONICAL-SHA256 e3baf3649e3327e2abde24c04518e4b8557e7591ec1de703398f916a2932f48c
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

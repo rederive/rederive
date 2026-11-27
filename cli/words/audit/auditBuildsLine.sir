@@ -1,0 +1,19 @@
+UNIT audit_builds_line
+KIND FUNCTIONAL
+ANCHOR cli/words/audit/auditBuildsLine.mjs export auditBuildsLine at git 9137b208, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE AuditBuildsNote = record[round: i64, cleared: i64, builds: i64]
+SIG audit_builds_line(audits: i64, noted: AuditBuildsNote | none) -> text | none
+ENVELOPE audits is how many audits the word's record holds now, a whole number from 0 to 100000. noted is what was kept when an audit was last graded, or none when nothing was kept: round is which audit that was, counted from 1; cleared is how many claimed differences that audit set aside because the code answered as the independent builds did; builds is how many builds there were. round, cleared and builds are whole numbers from 0 to 100000.
+DEPENDS-ON none
+DESCRIPTION The line of a word's receipt that says its last audit set claimed differences aside on the weaker ground: the code answering as the independent builds do, with no answer written out from the contract to check. Where that did not happen, or what was kept is not about the last audit, there is no line.
+BEHAVIOR
+R1 The answer is none when noted is none.
+R2 The answer is none when noted.round is not equal to audits: what was kept is about an audit that is no longer the last one.
+R3 The answer is none when noted.cleared is 0.
+R4 In every other case the answer is one text: two spaces, then "Of the claimed difference(s) its last audit ran and set aside, ", cleared in decimal digits, " were set aside because the code answers as the ", builds in decimal digits, " independent builds do on that input. No answer written out from the contract was checked for them: this is agreement among builds made from the same rules, which is weaker than a checked answer." The wording does not change with the numbers: it is "were" and "builds" for 1 as for any other number.
+PROVENANCE recorded by rdv from cli/words/audit/auditBuildsLine.mjs
+ORACLE value -> oracles/audit_builds_line.json CANONICAL-SHA256 cf81f46415881fe13cbb4c28035623e85fec60c74ed595e35dc68ee3361e837c
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

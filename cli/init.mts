@@ -32,6 +32,29 @@ import { defaultProfilesDir, listProfiles } from './lib/judge.mts';
 import { wirePlugin, PluginWireResult } from './lib/plugin.mts';
 import { buildLock, writeLock, readLock } from './lock.mts';
 import { cmdDoctor } from './doctor.mts';
+import { markerMerge as mergeAtMarkers } from './words/init/markerMerge.mjs';
+import { initGate } from './words/init/initGate.mjs';
+import { initWriteStep } from './words/init/initWriteStep.mjs';
+import { adoptDecision } from './words/init/adoptDecision.mjs';
+import { adoptLines } from './words/init/adoptLines.mjs';
+import { mirrorRules } from './words/init/mirrorRules.mjs';
+import { markerLine } from './words/init/markerLine.mjs';
+import { staleAgents } from './words/init/staleAgents.mjs';
+import { refreshAction } from './words/init/refreshAction.mjs';
+import { refreshLine } from './words/init/refreshLine.mjs';
+import { precommitSeal } from './words/init/precommitSeal.mjs';
+import { initOutcome } from './words/init/initOutcome.mjs';
+import { initNextSteps } from './words/init/initNextSteps.mjs';
+import { managedSection } from './words/init/managedSection.mjs';
+import { profileMissingLines } from './words/init/profileMissingLines.mjs';
+import { contractName } from './words/init/contractName.mjs';
+import { marketplaceShorthand } from './words/init/marketplaceShorthand.mjs';
+import { marketplaceAddArg as marketplaceAddArgOf } from './words/init/marketplaceAddArg.mjs';
+import { initSteps } from './words/init/initSteps.mjs';
+import { refreshWrite } from './words/init/refreshWrite.mjs';
+import { initWriteDo } from './words/init/initWriteDo.mjs';
+import { frameFile } from './words/init/frameFile.mjs';
+import { lockMarketplace } from './words/init/lockMarketplace.mjs';
 
 export const MARK_BEGIN = '<!-- rederive:begin (managed by `rdv init` — edits between markers are overwritten on re-init) -->';
 export const MARK_END = '<!-- rederive:end -->';
@@ -109,10 +132,10 @@ function parseMarketplaceArg(value?: string): unknown {
   if (!value) return DEFAULT;
   const v = value.trim();
   if (v.startsWith('{')) { try { return JSON.parse(v); } catch { /* not JSON — fall through to the shorthands below */ } }
-  if (v.startsWith('file://')) return { source: 'directory', path: v.slice('file://'.length) };
-  if (v.startsWith('.') || v.startsWith('/') || v.startsWith('~')) return { source: 'directory', path: resolve(expandHome(v)) };
-  if (/^[\w.-]+\/[\w.-]+$/.test(v)) return { source: 'github', repo: v };
-  return { source: v };
+  const short = marketplaceShorthand(v);
+  if (short.kind === 'file') return { source: 'directory', path: short.value };
+  if (short.kind === 'local') return { source: 'directory', path: resolve(expandHome(v)) };
+  return short.kind === 'github' ? { source: 'github', repo: v } : { source: v };
 }
 
 /** The `{{contract}}` template's actual value: the CLAUDE.section.md Commands block used to
@@ -130,9 +153,7 @@ function firstContractFile(dir: string): string | null {
   } catch { return null; }
 }
 function resolveContractName(root: string, profileDir: string | null, type: string | undefined): string {
-  return (profileDir && firstContractFile(root))
-    || (profileDir && firstContractFile(profileDir))
-    || `${type ?? 'default'}.contract.yaml`;
+  return contractName(profileDir ? firstContractFile(root) : null, profileDir ? firstContractFile(profileDir) : null, type ?? null);
 }
 
 /** `--refresh <path>` targets, expanded to concrete profile-relative FILE paths: a file
@@ -158,13 +179,7 @@ function expandRefreshTargets(profileDir: string, targets: string[]): Set<string
 /** The string a person would actually type into `/plugin marketplace add …` for a given
  * parsed marketplace value — used in the post-init "next:" guidance. */
 function marketplaceAddArg(m: unknown): string {
-  if (m && typeof m === 'object') {
-    const o = m as any;
-    if (typeof o.repo === 'string') return o.repo;
-    if (typeof o.path === 'string') return o.path;
-    if (typeof o.source === 'string') return o.source;
-  }
-  return String(m);
+  return marketplaceAddArgOf(m);
 }
 
 // ── prompt layer ────────────────────────────────────────────────────────────
@@ -388,10 +403,7 @@ const PRECOMMIT_GENERIC_BODY = 'node "$(git rev-parse --show-toplevel)/.rederive
 // ── writers ─────────────────────────────────────────────────────────────────
 
 function markerMerge(existing: string, section: string): string {
-  const b = existing.indexOf(MARK_BEGIN);
-  const e = existing.indexOf(MARK_END);
-  if (b >= 0 && e > b) return existing.slice(0, b) + section.trimEnd() + existing.slice(e + MARK_END.length);
-  return (existing.trimEnd() + '\n\n' + section).trimStart();
+  return mergeAtMarkers(existing, section, MARK_BEGIN, MARK_END);
 }
 
 function hookEntry(matcher: string | null, script: string) {
@@ -405,7 +417,6 @@ interface ProfileSettings {
    * keys correctly; leave them alone," so this never clobbers what `claude plugin install`
    * itself produced. */
   marketplace?: unknown;
-  hasTypikonYaml: boolean;
 }
 
 function mergeSettings(existing: any, profile?: ProfileSettings): any {
@@ -427,361 +438,297 @@ function mergeSettings(existing: any, profile?: ProfileSettings): any {
       s.enabledPlugins = s.enabledPlugins || {};
       if (s.enabledPlugins['rederive@rederive'] === undefined) s.enabledPlugins['rederive@rederive'] = true;
     }
-    if (profile.hasTypikonYaml) {
-      const cmd = '"$CLAUDE_PROJECT_DIR/tools/typikon" stop-hook --spec typikon.yaml --repo "$CLAUDE_PROJECT_DIR"';
-      ensure('Stop', { hooks: [{ type: 'command', command: cmd }] });
-    }
   }
   return s;
 }
 
-export async function cmdInit(targetDir: string, opts: InitOptions = {}): Promise<number> {
-  const root = resolve(targetDir);
-  const out: string[] = [];
+/** What a run of rdv init carries from step to step: where it works, what was asked, what it found, and the report it builds. */
+interface InitCtx {
+  root: string; opts: InitOptions; out: string[];
+  /** plan only: nothing is written */
+  dryRun: boolean;
+  /** the person was asked and did not say yes */
+  declined: boolean;
+  useProfile: boolean; profilesDir: string; profileDir: string | null;
+  refreshTargets: Set<string>; priorLock: ReturnType<typeof readLock>;
+  applied: ReturnType<typeof applyProfile> | null;
+  marketplaceDescriptor: unknown; pluginWire: PluginWireResult | null;
+}
+type InitStepFn = (c: InitCtx) => number | undefined | Promise<number | undefined>;
 
-  // --lang/--type profile scaffolding (ECOSYSTEM_KIT.md v0.2) — resolved up front so a
-  // missing profile halts before anything is written, and so its CLAUDE.section.md (if
-  // any) can supersede the generic FRAME_SECTION below.
-  if ((opts.lang || opts.type) && !(opts.lang && opts.type)) {
-    console.error('rdv init: --lang and --type must both be given');
+/** Put one file of the frame in place (or, in a plan, say what would happen) and report the line. */
+function initWrite(c: InitCtx, rel: string, content: string, { exec = false, skipIfExists = false, label = null }: { exec?: boolean; skipIfExists?: boolean; label?: string | null } = {}): void {
+  const p = join(c.root, rel);
+  const exists = existsSync(p);
+  // a file that is to be left alone when it is there is never read
+  const same = exists && !skipIfExists && readFileSync(p, 'utf8') === content;
+  const step = initWriteStep({ rel, label, skipIfExists, exists, same });
+  const todo = initWriteDo(step.write, rel, c.dryRun, exec);
+  if (todo.write) { mkdirSync(join(c.root, todo.dir), { recursive: true }); writeFileSync(p, content); }
+  if (todo.exec) chmodSync(p, 0o755);
+  c.out.push(step.line);
+}
+
+/** One of CLAUDE.md / AGENTS.md: adopt an unmanaged copy of the section, or merge the section at its markers.
+ *  Answers the lines an adopt kept, for the next file to mirror. */
+function initSectionFile(c: InitCtx, f: string, section: string, sharedKeptLines: string[]): string[] {
+  const p = join(c.root, f);
+  const prev = existsSync(p) ? readFileSync(p, 'utf8') : '';
+  // Duplication guard: only relevant before a marker block exists here — once one does,
+  // this IS the managed section and the normal update-in-place merge below is correct.
+  const dup = !prev.includes(MARK_BEGIN) ? findUnmanagedDuplicate(prev, section) : null;
+  if (dup) {
+    // --adopt must never SILENTLY drop content: a genericized profile section rewrites
+    // almost every sentence, so replacing the unmanaged block wholesale would steamroll
+    // whatever project-specific substance (a rule the profile no longer has, a citation
+    // into the project's own design doc) the managed section doesn't represent. Compute
+    // what would be lost regardless of whether --adopt was even passed, so a plain plan
+    // shows it too — the trunc60/quote/list formatting is shared by both message shapes.
+    const unmanagedText = prev.split('\n').slice(dup.startLine, dup.endLine).join('\n');
+    const keptLines = extractKeptContent(unmanagedText, section);
+    const todo = adoptDecision(!!c.opts.adopt, !!c.opts.forceAdopt, c.dryRun, keptLines, sharedKeptLines);
+    if (todo.write) writeFileSync(p, replaceUnmanagedBlock(prev, dup, section, todo.kept));
+    c.out.push(...adoptLines(todo.mode, f, dup.heading, keptLines, !c.dryRun));
+    return todo.shared;
+  }
+  const merged = mirrorRules(markerMerge(prev, section), sharedKeptLines, !!c.opts.adopt, !!c.opts.forceAdopt);
+  const next = merged.text;
+  if (prev !== next && !c.dryRun) writeFileSync(p, next);
+  c.out.push(markerLine(f, !!prev, prev.includes(MARK_BEGIN), merged.mirrored, prev !== next));
+  return sharedKeptLines;
+}
+
+/** --refresh for one file the profile ships: decide, report, and do what the word refreshWrite says. */
+function initRefreshOne(c: InitCtx, rel: string): void {
+  const src = join(c.profileDir!, rel);
+  const profileContent = readFileSync(src);
+  const profileSha = sha256(profileContent);
+  const dest = join(c.root, rel);
+  const existingContent = existsSync(dest) ? readFileSync(dest) : null;
+  const existingSha = existingContent ? sha256(existingContent) : null;
+  const action = refreshAction(existingSha, profileSha, c.priorLock?.profileFiles?.[rel] ?? null, !!c.opts.force);
+  c.out.push(refreshLine(action, rel, existingContent ? diffHint(existingContent, profileContent) : ''));
+  // a refused file gets NO baseline recorded: this run's normal applyProfile walk also
+  // skips this path (it's a refresh target), so if the existing digest were recorded now,
+  // the VERY NEXT --refresh attempt — even with nothing else touching the file in
+  // between — would see "unchanged since [this now-updated] init" and silently
+  // succeed, legitimizing the refusal it just gave. Leaving it unrecorded means the
+  // next attempt sees no baseline at all, which correctly refuses again too, keeping
+  // the refusal stable until either --force is used or a NORMAL (non-refresh) init
+  // re-confirms the file's current state as the new trusted baseline.
+  const todo = refreshWrite(action, rel, c.dryRun);
+  if (todo.write) { mkdirSync(dirname(dest), { recursive: true }); writeFileSync(dest, profileContent); }
+  if (todo.exec === 'must') chmodSync(dest, 0o755);
+  if (todo.exec === 'try') { try { chmodSync(dest, 0o755); } catch { /* best-effort */ } }
+  if (todo.baseline) c.applied!.profileFileShas[rel] = profileSha; // what is on disk after this decision (or would be, post-dry-run)
+}
+
+/** The text of a file as the profile ships it; none when there is no profile or it does not ship the file. */
+function profileText(profileDir: string | null, relPath: string): string | null {
+  const shipped = profileDir ? readProfileFile(profileDir, relPath) : null;
+  return shipped ? shipped.toString('utf8') : null;
+}
+
+/** Every step rdv init can take, by the name the word initSteps gives it. A step that answers a number ends the run with that exit code. */
+const INIT_STEPS: Record<string, InitStepFn> = {
+  refuseArgs: () => { console.error('rdv init: --lang and --type must both be given'); return 1; },
+  noProfile: (c) => {
+    const available = listProfiles(c.profilesDir);
+    console.error(`rdv init: no profile '${c.opts.lang}-${c.opts.type}' in ${c.profilesDir}`);
+    console.error(available.length ? `  available: ${available.join(', ')}` : '  (no profiles found there)');
     return 1;
-  }
-  const useProfile = !!(opts.lang && opts.type);
-  const profilesDir = opts.profilesDir ? resolve(opts.profilesDir) : defaultProfilesDir();
-  let profileDir: string | null = null;
-  if (useProfile) {
-    profileDir = findProfileDir(profilesDir, opts.lang!, opts.type!);
-    if (!profileDir) {
-      const available = listProfiles(profilesDir);
-      console.error(`rdv init: no profile '${opts.lang}-${opts.type}' in ${profilesDir}`);
-      console.error(available.length ? `  available: ${available.join(', ')}` : '  (no profiles found there)');
-      return 1;
-    }
-  }
-
+  },
   // SAFETY GATE (2026-09-28 incident): a bare `rdv init` — no --lang/--type — is a blind,
   // opinionated mutation of whatever directory happens to be cwd. `init --help` printed no
   // help and instead silently wrote the generic npm-flavored frame into a Rust repo. --dry-run
-  // always wins (plan only, exit 0, either path). --lang/--type is EXEMPT from the gate below
+  // always wins (plan only, exit 0, either path). --lang/--type is EXEMPT from the gate
   // — choosing a profile is itself the explicit ask, same as before this fix.
-  let dryRun = !!opts.dryRun;
-  let confirmationDeclined = false;
-  if (!dryRun && !useProfile && !opts.yes) {
-    if (process.stdin.isTTY && process.stdout.isTTY) {
-      const proceed = await confirmYesNo(
-        'rdv init will write the generic rederive frame into this directory (CLAUDE.md/AGENTS.md ' +
-        'section, .rederive/* hooks, a Stop + PreToolUse hook in .claude/settings.json, a git ' +
-        'pre-commit hook). Proceed? [y/N] ');
-      if (!proceed) { dryRun = true; confirmationDeclined = true; }
-    } else {
-      dryRun = true; // non-interactive (a script, an agent, CI) and no --yes: plan, don't touch
-    }
-  }
-
-  const write = (rel: string, content: string, wopts: { exec?: boolean; skipIfExists?: boolean; label?: string } = {}) => {
-    const p = join(root, rel);
-    const tag = wopts.label ? ` [${wopts.label}]` : '';
-    if (wopts.skipIfExists && existsSync(p)) { out.push(`  = ${rel} (exists, left alone)`); return; }
-    const prev = existsSync(p) ? readFileSync(p, 'utf8') : null;
-    if (prev === content) { out.push(`  = ${rel} (unchanged)${tag}`); return; }
-    if (!dryRun) {
-      mkdirSync(join(root, rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '.'), { recursive: true });
-      writeFileSync(p, content);
-      if (wopts.exec) chmodSync(p, 0o755);
-    }
-    out.push(`  ${prev === null ? '+' : '~'} ${rel}${tag}`);
-  };
-
+  confirm: async (c) => {
+    const proceed = await confirmYesNo(
+      'rdv init will write the generic rederive frame into this directory (CLAUDE.md/AGENTS.md ' +
+      'section, .rederive/* hooks, a Stop + PreToolUse hook in .claude/settings.json, a git ' +
+      'pre-commit hook). Proceed? [y/N] ');
+    if (!proceed) { c.dryRun = true; c.declined = true; }
+    return undefined;
+  },
+  // non-interactive (a script, an agent, CI) and no --yes: plan, don't touch
+  planOnly: (c) => { c.dryRun = true; return undefined; },
   // --refresh: resolve targets and read the PRIOR lock (the baseline for the local-edit
   // check) before anything below touches the filesystem or the lock.
-  const refreshTargets = (useProfile && profileDir && opts.refresh?.length) ? expandRefreshTargets(profileDir, opts.refresh) : new Set<string>();
-  const priorLock = refreshTargets.size ? readLock(root) : null;
-
-  const applied = profileDir ? applyProfile(root, profileDir, dryRun, refreshTargets.size ? refreshTargets : undefined) : null;
-
+  profileFiles: (c) => {
+    c.refreshTargets = c.opts.refresh?.length ? expandRefreshTargets(c.profileDir!, c.opts.refresh) : new Set<string>();
+    c.priorLock = c.refreshTargets.size ? readLock(c.root) : null;
+    c.applied = applyProfile(c.root, c.profileDir!, c.dryRun, c.refreshTargets.size ? c.refreshTargets : undefined);
+    return undefined;
+  },
   // prompt layer — a profile's CLAUDE.section.md, if shipped, IS the marker-managed
   // section (it supersedes the generic FRAME_SECTION; it is profile-specific by design).
   // `{{contract}}` names whichever contract file init actually left in place — never a
   // profile default that a pre-existing contract caused applyProfile to skip.
-  const contractName = useProfile ? resolveContractName(root, profileDir, opts.type) : '';
-  const claudeSectionResolved = applied?.claudeSection?.replaceAll('{{contract}}', contractName) ?? null;
-  const section = claudeSectionResolved
-    ? (claudeSectionResolved.includes(MARK_BEGIN) ? claudeSectionResolved : `${MARK_BEGIN}\n${claudeSectionResolved.trim()}\n${MARK_END}\n`)
-    : FRAME_SECTION;
   // AGENTS.md mirrors only the managed block by default — a non-Claude agent reading it would
   // never see a Project-rules line CLAUDE.md's own --adopt kept, since AGENTS.md rarely has
   // the SAME unmanaged duplicate to detect on its own. Whatever CLAUDE.md's adopt (processed
-  // first, below) keeps is mirrored into AGENTS.md's normal marker-merge too — mirroring is
+  // first) keeps is mirrored into AGENTS.md's normal marker-merge too — mirroring is
   // cheap, and a pointer-only line would be one more place for the two files to drift apart.
-  let sharedKeptLines: string[] = [];
-  for (const f of ['CLAUDE.md', 'AGENTS.md']) {
-    const p = join(root, f);
-    const prev = existsSync(p) ? readFileSync(p, 'utf8') : '';
-    // Duplication guard: only relevant before a marker block exists here — once one does,
-    // this IS the managed section and the normal update-in-place merge below is correct.
-    const dup = !prev.includes(MARK_BEGIN) ? findUnmanagedDuplicate(prev, section) : null;
-    if (dup) {
-      // --adopt must never SILENTLY drop content: a genericized profile section rewrites
-      // almost every sentence, so replacing the unmanaged block wholesale would steamroll
-      // whatever project-specific substance (a rule the profile no longer has, a citation
-      // into the project's own design doc) the managed section doesn't represent. Compute
-      // what would be lost regardless of whether --adopt was even passed, so a plain plan
-      // shows it too — the trunc60/quote/list formatting is shared by both message shapes.
-      const unmanagedText = prev.split('\n').slice(dup.startLine, dup.endLine).join('\n');
-      const keptLines = extractKeptContent(unmanagedText, section);
-      const trunc60 = (s: string) => (s.length > 60 ? s.slice(0, 60) + '…' : s);
-      const quoted = keptLines.map((k) => `"${trunc60(k)}"`).join(', ');
-      const adopting = !!opts.adopt || !!opts.forceAdopt;
-
-      if (adopting) {
-        const applying = !dryRun;
-        if (opts.forceAdopt) {
-          if (!dryRun) writeFileSync(p, replaceUnmanagedBlock(prev, dup, section));
-          out.push(`  ~ ${f} (--force-adopt: replaced the unmanaged '${dup.heading}' block with the managed section)`);
-          if (keptLines.length) out.push(`  ! --force-adopt ${applying ? 'dropped' : 'would drop'} ${keptLines.length} project-specific line(s): ${quoted}`);
-        } else {
-          if (!dryRun) writeFileSync(p, replaceUnmanagedBlock(prev, dup, section, keptLines));
-          out.push(`  ~ ${f} (--adopt: replaced the unmanaged '${dup.heading}' block with the managed section${keptLines.length ? ' + a Project rules section' : ''})`);
-          if (keptLines.length) out.push(`  ! --adopt ${applying ? 'kept' : 'would keep'} ${keptLines.length} project-specific line(s) in "## Project rules": ${quoted}`);
-          sharedKeptLines = keptLines;
-        }
-      } else {
-        out.push(`  ! ${f} already carries this section unmanaged — not duplicated; use --adopt to replace the unmanaged block with the managed one`);
-        if (keptLines.length) out.push(`  ! --adopt would keep ${keptLines.length} project-specific line(s) in "## Project rules": ${quoted}`);
-      }
-      continue;
-    }
-    let next = markerMerge(prev, section);
-    const mirroring = !!opts.adopt && !opts.forceAdopt && sharedKeptLines.length > 0 && !next.includes('## Project rules');
-    if (mirroring) {
-      const projectRules = `## Project rules (kept by \`rdv init --adopt\` — review and merge)\n\n${sharedKeptLines.join('\n\n')}`;
-      next = next.trim() + '\n\n' + projectRules + '\n';
-    }
-    if (prev !== next) {
-      if (!dryRun) writeFileSync(p, next);
-      out.push(`  ${prev ? '~' : '+'} ${f} (marker section ${prev.includes(MARK_BEGIN) ? 'updated' : 'added'}${mirroring ? ' + mirrored Project rules' : ''})`);
-    } else out.push(`  = ${f} (unchanged)`);
-  }
-  // Legacy per-project agent roster. NO-profile path: write the generic Write-only re-
-  // emitters exactly as before. --lang/--type path: the plugin ships the current v0.5
+  sections: (c) => {
+    const contract = c.useProfile ? resolveContractName(c.root, c.profileDir, c.opts.type) : '';
+    const claudeSectionResolved = c.applied?.claudeSection?.replaceAll('{{contract}}', contract) ?? null;
+    const section = managedSection(claudeSectionResolved, FRAME_SECTION, MARK_BEGIN, MARK_END);
+    let sharedKeptLines: string[] = [];
+    for (const f of ['CLAUDE.md', 'AGENTS.md']) sharedKeptLines = initSectionFile(c, f, section, sharedKeptLines);
+    return undefined;
+  },
+  // Legacy per-project agent roster. --lang/--type path: the plugin ships the current v0.5
   // roster as rederive:sir-*, so NOTHING here is written — but any `sir-*.md` ALREADY
   // present (files or symlinks; ours from a prior no-profile init, or anyone's) shadows or
   // drifts from the plugin's roster and is flagged, never silently deleted, unless the
   // consumer explicitly asked for that with --prune-agents.
-  if (useProfile) {
-    const agentsDir = join(root, '.claude/agents');
-    const staleAgents = existsSync(agentsDir) ? readdirSync(agentsDir).filter((f) => /^sir-.*\.md$/.test(f)).sort() : [];
-    for (const f of staleAgents) {
-      const rel = `.claude/agents/${f}`;
-      const abs = join(root, rel);
-      if (opts.pruneAgents) {
-        const st = lstatSync(abs);
-        if (st.isFile() || st.isSymbolicLink()) {
-          if (!dryRun) unlinkSync(abs);
-          out.push(`  - ${rel} (--prune-agents: removed — the plugin's rederive:sir-* roster is authoritative)`);
-        } else {
-          out.push(`  ! ${rel} is a directory — --prune-agents only removes files/symlinks, left alone`);
-        }
-      } else {
-        out.push(`  ! ${rel} present — the plugin's rederive:sir-* roster is authoritative; remove with --prune-agents`);
-      }
-    }
-    if (!staleAgents.length) out.push('  - .claude/agents/sir-*.md (skipped — the rederive plugin ships this roster as rederive:sir-*)');
-  } else {
-    write('.claude/agents/sir-reemitter.md', AGENT_REEMITTER, { skipIfExists: true });
-    write('.claude/agents/sir-reemitter-cr.md', AGENT_REEMITTER_CR, { skipIfExists: true });
-  }
-
+  staleAgents: (c) => {
+    const agentsDir = join(c.root, '.claude/agents');
+    const found = existsSync(agentsDir) ? readdirSync(agentsDir).filter((f) => /^sir-.*\.md$/.test(f)).sort() : [];
+    const stale = staleAgents(found.map((name) => {
+      const st = lstatSync(join(agentsDir, name));
+      return { name, plain: st.isFile() || st.isSymbolicLink() };
+    }), !!c.opts.pruneAgents);
+    if (!c.dryRun) for (const rel of stale.remove) unlinkSync(join(c.root, rel));
+    c.out.push(...stale.lines);
+    return undefined;
+  },
+  // NO-profile path: write the generic Write-only re-emitters exactly as before.
+  genericAgents: (c) => {
+    initWrite(c, '.claude/agents/sir-reemitter.md', AGENT_REEMITTER, { skipIfExists: true });
+    initWrite(c, '.claude/agents/sir-reemitter-cr.md', AGENT_REEMITTER_CR, { skipIfExists: true });
+    return undefined;
+  },
   // profile scaffolding: everything except CLAUDE.section.md/profile.json, write-only-if-absent
-  if (applied) {
-    out.push(...applied.lines);
+  profileLines: (c) => {
+    if (!c.applied) return undefined;
+    c.out.push(...c.applied.lines);
     // git can't carry empty dirs, so the profile's own file list never creates units/,
-    // observer/, .typikon/rulings/ — do it here, once, only when they're not already there.
-    out.push(...ensureScaffoldDirs(root, undefined, dryRun));
-  }
-
+    // observer/ — do it here, once, only when they're not already there.
+    c.out.push(...ensureScaffoldDirs(c.root, undefined, c.dryRun));
+    return undefined;
+  },
   // --refresh: force-sync specific profile-shipped paths init's normal write-only-if-absent
   // rule would otherwise never touch again. applyProfile skipped these paths entirely (no
   // line, no write) above — this is the ONLY place that decides and reports on them, using
   // the PRIOR lock's profileFiles as the "unchanged since last init" baseline.
-  if ((refreshTargets.size || opts.refresh?.length) && applied) {
-    for (const raw of opts.refresh ?? []) {
+  refresh: (c) => {
+    if (!c.applied) return undefined;
+    for (const raw of c.opts.refresh ?? []) {
       const rel = raw.replace(/\/+$/, '');
-      if (!profileDir || !existsSync(join(profileDir, rel))) {
-        out.push(`  ! --refresh ${raw}: not shipped by this profile`);
-      }
+      if (!c.profileDir || !existsSync(join(c.profileDir, rel))) c.out.push(`  ! --refresh ${raw}: not shipped by this profile`);
     }
     // profileFileShas here records what's ACTUALLY on disk after THIS decision, same
     // discipline as applyProfile — never the profile's bytes unconditionally, or the very
     // next profile update would make an untouched file look "locally edited" on its own.
-    for (const rel of [...refreshTargets].sort()) {
-      const src = join(profileDir!, rel);
-      const profileContent = readFileSync(src);
-      const profileSha = sha256(profileContent);
-      const dest = join(root, rel);
-      const isTool = rel.startsWith('tools/');
-      if (!existsSync(dest)) {
-        if (!dryRun) { mkdirSync(dirname(dest), { recursive: true }); writeFileSync(dest, profileContent); if (isTool) chmodSync(dest, 0o755); }
-        out.push(`  + ${rel} (created via --refresh)`);
-        applied.profileFileShas[rel] = profileSha;
-        continue;
-      }
-      const existingContent = readFileSync(dest);
-      const existingSha = sha256(existingContent);
-      if (existingSha === profileSha) {
-        if (isTool && !dryRun) { try { chmodSync(dest, 0o755); } catch { /* best-effort */ } }
-        out.push(`  = ${rel} (already the current profile version)`);
-        applied.profileFileShas[rel] = existingSha;
-        continue;
-      }
-      const recordedSha = priorLock?.profileFiles?.[rel];
-      const unchangedSinceInit = recordedSha !== undefined && existingSha === recordedSha;
-      if (!unchangedSinceInit && !opts.force) {
-        out.push(`  ! ${rel} (local edits since last init — refusing to refresh; use --refresh --force to overwrite and lose them)`);
-        // deliberately do NOT record a baseline here: this run's normal applyProfile walk
-        // also skips this path (it's a refresh target), so if we recorded existingSha now,
-        // the VERY NEXT --refresh attempt — even with nothing else touching the file in
-        // between — would see "unchanged since [this now-updated] init" and silently
-        // succeed, legitimizing the refusal it just gave. Leaving it unrecorded means the
-        // next attempt sees no baseline at all, which correctly refuses again too, keeping
-        // the refusal stable until either --force is used or a NORMAL (non-refresh) init
-        // re-confirms the file's current state as the new trusted baseline.
-        continue;
-      }
-      const hint = diffHint(existingContent, profileContent);
-      if (!dryRun) { writeFileSync(dest, profileContent); if (isTool) chmodSync(dest, 0o755); }
-      out.push(unchangedSinceInit
-        ? `  ~ ${rel} (refreshed from profile; was: ${hint})`
-        : `  ! ${rel} (--refresh --force: overwrote local edits; was: ${hint})`);
-      applied.profileFileShas[rel] = profileSha; // now the profile's version (or would be, post-dry-run)
-    }
-  }
-
+    for (const rel of [...c.refreshTargets].sort()) initRefreshOne(c, rel);
+    return undefined;
+  },
   // hook layer — a profile's OWN guard-contracts.mjs/verify-changed.mjs, when it ships one,
   // installs INSTEAD of the generic npm-era frame scripts (which look for sir.manifest.json
   // and run `rdv check` — i.e. enforce nothing on a v0.5 Rust repo that has neither).
   // applyProfile excludes these paths from its own walk so they are resolved exactly once,
   // here, never copied-then-immediately-overwritten by the generic template.
-  const hookSource = (relPath: string, generic: string): { content: string; fromProfile: boolean } => {
-    const fromProfile = profileDir ? readProfileFile(profileDir, relPath) : null;
-    return fromProfile ? { content: fromProfile.toString('utf8'), fromProfile: true } : { content: generic, fromProfile: false };
-  };
-  const guardHook = hookSource('.rederive/guard-contracts.mjs', GUARD_SCRIPT);
-  const verifyHook = hookSource('.rederive/verify-changed.mjs', VERIFY_SCRIPT);
-  write('.rederive/guard-contracts.mjs', guardHook.content, { exec: true, label: guardHook.fromProfile ? 'profile hook' : 'generic frame' });
-  write('.rederive/verify-changed.mjs', verifyHook.content, { exec: true, label: verifyHook.fromProfile ? 'profile hook' : 'generic frame' });
-
+  hooks: (c) => {
+    const guardHook = frameFile(profileText(c.profileDir, '.rederive/guard-contracts.mjs'), GUARD_SCRIPT);
+    const verifyHook = frameFile(profileText(c.profileDir, '.rederive/verify-changed.mjs'), VERIFY_SCRIPT);
+    initWrite(c, '.rederive/guard-contracts.mjs', guardHook.content, { exec: true, label: guardHook.label });
+    initWrite(c, '.rederive/verify-changed.mjs', verifyHook.content, { exec: true, label: verifyHook.label });
+    return undefined;
+  },
   // Plugin wiring: measured live that hand-writing extraKnownMarketplaces/enabledPlugins
   // does NOT install a plugin — a fresh session saw no rederive:* agents. The real
   // mechanism is the `claude` CLI itself, run at PROJECT scope (never touches the user's
   // global install). Falls back to a best-effort settings.json write only when `claude`
   // isn't on PATH or the commands fail. In dry-run, never invokes `claude` at all — even
   // `marketplace add` mutates real state, so there is no side-effect-free way to "preview" it.
-  const marketplaceDescriptor = useProfile ? parseMarketplaceArg(opts.marketplace) : undefined;
-  let pluginWire: PluginWireResult | null = null;
-  if (useProfile) {
-    pluginWire = wirePlugin(root, marketplaceDescriptor, marketplaceAddArg(marketplaceDescriptor), dryRun);
-    out.push(...pluginWire.lines);
-  }
-
-  const settingsPath = join(root, '.claude/settings.json');
-  let settings = {};
-  if (existsSync(settingsPath)) { try { settings = JSON.parse(readFileSync(settingsPath, 'utf8')); } catch { console.error(`  ! .claude/settings.json is not valid JSON — hooks NOT installed; fix it and re-run`); settings = null as any; } }
-  if (settings !== null) {
-    const merged = JSON.stringify(mergeSettings(settings, useProfile ? { marketplace: pluginWire?.settingsMarketplace, hasTypikonYaml: !!applied?.hasTypikonYaml } : undefined), null, 2) + '\n';
-    write('.claude/settings.json', merged);
-  }
-
+  plugin: (c) => {
+    c.marketplaceDescriptor = parseMarketplaceArg(c.opts.marketplace);
+    c.pluginWire = wirePlugin(c.root, c.marketplaceDescriptor, marketplaceAddArg(c.marketplaceDescriptor), c.dryRun);
+    c.out.push(...c.pluginWire.lines);
+    return undefined;
+  },
+  settings: (c) => {
+    const settingsPath = join(c.root, '.claude/settings.json');
+    let settings = {};
+    if (existsSync(settingsPath)) { try { settings = JSON.parse(readFileSync(settingsPath, 'utf8')); } catch { console.error(`  ! .claude/settings.json is not valid JSON — hooks NOT installed; fix it and re-run`); settings = null as any; } }
+    if (settings !== null) {
+      const merged = JSON.stringify(mergeSettings(settings, c.useProfile ? { marketplace: c.pluginWire?.settingsMarketplace } : undefined), null, 2) + '\n';
+      initWrite(c, '.claude/settings.json', merged);
+    }
+    return undefined;
+  },
   // seal layer — same profile-vs-generic resolution as the hook layer, for the same reason.
-  const ghAction = hookSource('.github/workflows/rederive-verify.yml', GH_ACTION);
-  write('.github/workflows/rederive-verify.yml', ghAction.content, { label: ghAction.fromProfile ? 'profile hook' : 'generic frame' });
-
+  ghAction: (c) => {
+    const ghAction = frameFile(profileText(c.profileDir, '.github/workflows/rederive-verify.yml'), GH_ACTION);
+    initWrite(c, '.github/workflows/rederive-verify.yml', ghAction.content, { label: ghAction.label });
+    return undefined;
+  },
   // the pre-commit BODY (what actually runs) comes from the profile's .rederive/pre-commit
   // when shipped; that source file is also copied into the repo as a tracked reference,
   // exactly like guard-contracts.mjs/verify-changed.mjs, so it's reviewable and committed —
   // not just a black box inside .git/. PRECOMMIT_MARK is always OUR wrapper's own header
   // line (never the body's), so "already wired" detection works regardless of body source.
-  const precommitProfileBuf = profileDir ? readProfileFile(profileDir, '.rederive/pre-commit') : null;
-  if (precommitProfileBuf) write('.rederive/pre-commit', precommitProfileBuf.toString('utf8'), { exec: true, label: 'profile hook' });
-  // a profile's .rederive/pre-commit is a COMPLETE, self-contained script (its own shebang,
-  // its own "managed by rdv init" comment) — install it verbatim. The generic body is just
-  // the action line, so it still needs our shebang + mark wrapped around it. Either way
-  // PRECOMMIT_MARK appears as a substring somewhere near the top, so "already wired"
-  // detection below works unchanged regardless of which source this came from.
-  const precommitContent = precommitProfileBuf
-    ? precommitProfileBuf.toString('utf8')
-    : `#!/bin/sh\n${PRECOMMIT_MARK}\n${PRECOMMIT_GENERIC_BODY}`;
-  const hookPath = join(root, '.git/hooks/pre-commit');
-  if (existsSync(join(root, '.git'))) {
-    if (!existsSync(hookPath)) write('.git/hooks/pre-commit', precommitContent, { exec: true, label: precommitProfileBuf ? 'profile hook' : 'generic frame' });
-    else if (readFileSync(hookPath, 'utf8').includes(PRECOMMIT_MARK)) out.push('  = .git/hooks/pre-commit (already wired)');
-    else out.push(`  ! .git/hooks/pre-commit exists and is not ours — add this line yourself:\n      node "$(git rev-parse --show-toplevel)/.rederive/verify-changed.mjs" --precommit`);
-  } else out.push('  ! no .git here — pre-commit seal skipped (CI workflow still written)');
-
+  precommit: (c) => {
+    const precommit = frameFile(profileText(c.profileDir, '.rederive/pre-commit'), `#!/bin/sh\n${PRECOMMIT_MARK}\n${PRECOMMIT_GENERIC_BODY}`);
+    if (precommit.fromProfile) initWrite(c, '.rederive/pre-commit', precommit.content, { exec: true, label: 'profile hook' });
+    // a profile's .rederive/pre-commit is a COMPLETE, self-contained script (its own shebang,
+    // its own "managed by rdv init" comment) — install it verbatim. The generic body is just
+    // the action line, so it still needs our shebang + mark wrapped around it. Either way
+    // PRECOMMIT_MARK appears as a substring somewhere near the top, so "already wired"
+    // detection below works unchanged regardless of which source this came from.
+    const hookPath = join(c.root, '.git/hooks/pre-commit');
+    const hasGit = existsSync(join(c.root, '.git'));
+    // without .git there is no hook file either, so the hook's text alone says whether one is there
+    const hook = existsSync(hookPath) ? readFileSync(hookPath, 'utf8') : null;
+    const seal = precommitSeal(hasGit, hook, PRECOMMIT_MARK);
+    if (seal.write) initWrite(c, '.git/hooks/pre-commit', precommit.content, { exec: true, label: precommit.label });
+    if (seal.line !== null) c.out.push(seal.line);
+    return undefined;
+  },
   // judge lockfile — only when a profile was requested; a plain `rdv init` (no --lang/--type)
-  // has no judge (lab/typikon/plugin) to lock, so it stays exactly as before. plugin.version
+  // has no judge (lab/plugin) to lock, so it stays exactly as before. plugin.version
   // is a LIVE `claude plugin list --json` check (probeInstalledPlugin), not a manifest read —
   // marketplace is re-read from the settings.json (a plain read, safe even in dry-run) just
   // written, so the lock records exactly what's on disk whether the CLI wrote it or we did.
-  if (useProfile) {
-    const hadLock = existsSync(join(root, 'rederive.lock'));
-    let marketplaceForLock: unknown = pluginWire?.settingsMarketplace ?? marketplaceDescriptor;
-    try {
-      const s = JSON.parse(readFileSync(join(root, '.claude/settings.json'), 'utf8'));
-      if (s?.extraKnownMarketplaces?.rederive !== undefined) marketplaceForLock = s.extraKnownMarketplaces.rederive;
-    } catch { /* keep the computed fallback above */ }
-    const lock = buildLock({ root, lang: opts.lang!, type: opts.type!, profilesDir, marketplace: marketplaceForLock, profileFiles: applied?.profileFileShas });
-    if (!dryRun) writeLock(root, lock);
-    out.push(`  ${hadLock ? '~' : '+'} rederive.lock${dryRun ? ' (would be re-locked to the current judge)' : ' (re-locked to the current judge)'}`);
-  }
+  lock: (c) => {
+    const hadLock = existsSync(join(c.root, 'rederive.lock'));
+    let settings: unknown = null;
+    try { settings = JSON.parse(readFileSync(join(c.root, '.claude/settings.json'), 'utf8')); } catch { /* no settings to read: the word falls back */ }
+    const marketplaceForLock: unknown = lockMarketplace(settings, c.pluginWire, c.marketplaceDescriptor);
+    const lock = buildLock({ root: c.root, lang: c.opts.lang!, type: c.opts.type!, profilesDir: c.profilesDir, marketplace: marketplaceForLock, profileFiles: c.applied?.profileFileShas });
+    if (!c.dryRun) writeLock(c.root, lock);
+    c.out.push(`  ${hadLock ? '~' : '+'} rederive.lock${c.dryRun ? ' (would be re-locked to the current judge)' : ' (re-locked to the current judge)'}`);
+    return undefined;
+  },
+  report: (c) => {
+    const outcome = initOutcome(c.dryRun, !!c.opts.dryRun, c.declined, c.out);
+    for (const l of outcome.lines) console.log(l);
+    return outcome.done ? outcome.code : undefined;
+  },
+  nextSteps: (c) => { console.log(initNextSteps(c.useProfile, !!c.pluginWire?.installed, c.useProfile ? marketplaceAddArg(c.marketplaceDescriptor) : '')); return undefined; },
+  doctor: (c) => { console.log(''); cmdDoctor(c.root, { profilesDir: c.profilesDir }); return undefined; },
+};
 
-  console.log(dryRun ? 'rdv init — PLAN (nothing written yet):' : 'rederive init — the frame is installed (prompt / hook / seal):');
-  for (const l of out) console.log(l);
-
-  if (dryRun) {
-    console.log('');
-    if (opts.dryRun) { console.log('DRY RUN — nothing was written.'); return 0; }
-    console.log(confirmationDeclined
-      ? 'Declined — nothing was written. Re-run and answer y, or pass --yes, to apply.'
-      : 'PLAN ONLY — nothing was written (no TTY and no --yes). Re-run with --yes to apply.');
-    return 1;
-  }
-
-  if (useProfile) {
-    const arg = marketplaceAddArg(marketplaceDescriptor);
-    if (pluginWire?.installed) {
-      console.log(`
-next:
-  1. The rederive plugin is installed and enabled (scope: project, marketplace ${arg}) —
-     just open Claude Code here: rederive:sir-* agents and /rederive:* commands are ready.
-  2. Commit the scaffold. The CI seal arms itself on the first push.
-  3. Build. The agent reads CLAUDE.md, the hooks enforce the contracts, and
-     git refuses unverified units — argue with none of them.`);
-    } else {
-      console.log(`
-next:
-  1. Plugin not installed — open Claude Code here and run:
-       /plugin marketplace add ${arg}
-       /plugin install rederive@rederive
-     (or install the \`claude\` CLI so \`rdv init\` can do this for you next time).
-  2. Commit the scaffold. The CI seal arms itself on the first push.
-  3. Build. The agent reads CLAUDE.md, the hooks enforce the contracts, and
-     git refuses unverified units — argue with none of them.`);
-    }
-  } else {
-    console.log(`
-next:
-  1. In Claude Code, also install the paved road (skills + full roster):
-       /plugin marketplace add rederive/rederive
-       /plugin install rederive@rederive
-  2. Commit the scaffold. The CI seal arms itself on the first push.
-  3. Build. The agent reads CLAUDE.md, the hooks enforce the contracts, and
-     git refuses unverified units — argue with none of them.`);
-  }
-
-  if (useProfile) {
-    console.log('');
-    cmdDoctor(root, { profilesDir });
-  }
+/** Run the named steps in order; the first that answers an exit code ends the run. */
+async function runInitSteps(steps: string[], c: InitCtx): Promise<number> {
+  for (const step of steps) { const code = await INIT_STEPS[step](c); if (code !== undefined) return code; }
   return 0;
+}
+
+/** What rdv init finds out before it plans its steps. --lang/--type profile scaffolding (ECOSYSTEM_KIT.md v0.2) is
+ *  resolved up front so a missing profile halts before anything is written. */
+function initFound(root: string, opts: InitOptions, planOnly: boolean): InitCtx {
+  const useProfile = !!(opts.lang && opts.type);
+  const profilesDir = opts.profilesDir ? resolve(opts.profilesDir) : defaultProfilesDir();
+  const profileDir = useProfile ? findProfileDir(profilesDir, opts.lang!, opts.type!) : null;
+  return { root, opts, out: [], dryRun: planOnly, declined: false, useProfile, profilesDir, profileDir, refreshTargets: new Set<string>(), priorLock: null, applied: null, marketplaceDescriptor: undefined, pluginWire: null };
+}
+
+/** rdv init: the word initSteps says which steps to take, in order, from the arguments and what was found; this runs them. */
+export async function cmdInit(targetDir: string, opts: InitOptions = {}): Promise<number> {
+  const gate = initGate(opts.lang ?? null, opts.type ?? null, !!opts.dryRun, !!opts.yes);
+  const c = initFound(resolve(targetDir), opts, gate === 'plan');
+  return runInitSteps(initSteps({ gate, profile: c.useProfile ? `${opts.lang}-${opts.type}` : null, profileDir: c.profileDir, tty: !!(process.stdin.isTTY && process.stdout.isTTY), refresh: opts.refresh?.length ?? 0 }), c);
 }

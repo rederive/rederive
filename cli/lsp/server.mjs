@@ -6,6 +6,9 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as A from './analyze.mjs';
+import { rpcDispatch } from '../words/server/rpcDispatch.mjs';
+import { frameLength } from '../words/server/frameLength.mjs';
+import { frameStep } from '../words/server/frameStep.mjs';
 
 export function serve(input = process.stdin, output = process.stdout, { version = '' } = {}) {
   const docs = new Map();   // path → text (open buffers)
@@ -50,15 +53,16 @@ export function serve(input = process.stdin, output = process.stdout, { version 
   input.on('data', (chunk) => {
     buf = Buffer.concat([buf, chunk]);
     for (;;) {
-      const sep = buf.indexOf('\r\n\r\n'); if (sep < 0) return;
-      const len = +(buf.slice(0, sep).toString('ascii').match(/Content-Length:\s*(\d+)/i)?.[1] ?? NaN);
-      if (!Number.isFinite(len)) { buf = buf.slice(sep + 4); continue; }
-      if (buf.length < sep + 4 + len) return;
+      const sep = buf.indexOf('\r\n\r\n'); const len = frameLength(buf.slice(0, Math.max(sep, 0)).toString('ascii'));
+      const step = frameStep(sep, len, buf.length);
+      if (step === 'wait') return;
+      if (step === 'skip') { buf = buf.slice(sep + 4); continue; }
       const raw = buf.slice(sep + 4, sep + 4 + len).toString('utf8'); buf = buf.slice(sep + 4 + len);
       let msg; try { msg = JSON.parse(raw); } catch { send({ id: null, error: { code: -32700, message: 'parse error' } }); continue; }
-      const h = handlers[msg.method];
-      if (msg.id === undefined) { if (h) { try { h(msg.params); } catch (e) { send({ method: 'window/logMessage', params: { type: 1, message: `rdv lsp ${msg.method}: ${e.stack ?? e}` } }); } } continue; }
-      if (!h) { send({ id: msg.id, ...(msg.method?.startsWith('$/') ? { result: null } : { error: { code: -32601, message: `unhandled ${msg.method}` } }) }); continue; }
+      const h = handlers[msg.method]; const what = rpcDispatch(msg.id !== undefined, Boolean(h), msg.method ?? null);
+      if (what === 'notify') { try { h(msg.params); } catch (e) { send({ method: 'window/logMessage', params: { type: 1, message: `rdv lsp ${msg.method}: ${e.stack ?? e}` } }); } }
+      if (what === 'notify' || what === 'drop') continue;
+      if (what !== 'call') { send({ id: msg.id, ...(what === 'null' ? { result: null } : { error: { code: -32601, message: `unhandled ${msg.method}` } }) }); continue; }
       try { send({ id: msg.id, result: h(msg.params) ?? null }); } catch (e) { send({ id: msg.id, error: { code: -32603, message: String(e?.message ?? e) } }); }
     }
   });

@@ -1,0 +1,19 @@
+UNIT dart_all_fields
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/dart/dartAllFields.mjs export dartAllFields at git 7011e68d, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG dart_all_fields(world: text, cls: text) -> list[tuple[text, text]] | none
+ENVELOPE world is Dart source: printable ASCII characters, spaces, tabs, line feeds, vertical tabs, form feeds and carriage returns, possibly empty. cls is a Dart identifier: an ASCII letter or underscore followed by ASCII letters, digits and underscores.
+DEPENDS-ON dartClassFields, dartLineage
+DESCRIPTION The fields a Dart class holds: its own, and those of every class it is built on that is declared in the same source. Each is a name and a type as written.
+BEHAVIOR
+R1 dartClassFields is called with world and cls. When it answers none, the answer is none and nothing else is called.
+R2 Otherwise dartLineage is called with world and cls. The classes above are the names in the chain it answers after the first, taken from the last to the second: the class furthest up comes first. The outer it answers is not looked at.
+R3 dartClassFields is called with world and each class above, in that order. One that answers none counts as having no fields.
+R4 The answer is the fields of the classes above, in that order, each class's fields in the order dartClassFields gave them, and then the fields of cls that R1 gave, with this left out: a field of one class whose name is exactly the name of a field of any class that comes later in that order (cls is the last of all). So a field declared again further down is held once, where the class furthest down wrote it and with the type written there. Two fields of the same name within one class are both kept.
+R5 Each word is called only as often as the rules say, and no answer is kept for a later call. What a word throws is thrown on as it is.
+PROVENANCE recorded by rdv from cli/words/dart/dartAllFields.mjs
+ORACLE value -> oracles/dart_all_fields.json CANONICAL-SHA256 712359e5c1a22cff96850100c181704eec4363d98affe338f1a621548a0d63fd
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 2 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

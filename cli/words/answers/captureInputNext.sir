@@ -1,0 +1,33 @@
+UNIT capture_input_next
+KIND FUNCTIONAL
+ANCHOR cli/words/answers/captureInputNext.mjs export captureInputNext at git 936c7c50, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE CaptureInput = record[unreadable: text | none, count: text | none, ran: bool, threw: text | none, stops: bool, notHanded: bool, async: bool, same: bool | none, frozen: bool | none]
+TYPE CaptureInputNext = record[step: enum[aside, refuse, runFirst, runSecond, runFrozen, record], why: text | none, clock: bool]
+SIG capture_input_next(f: CaptureInput) -> CaptureInputNext
+ENVELOPE f is what is known so far of one input while a function's answers are being recorded. unreadable is why the input could not be read, or none when it could; count is why it has the wrong number of arguments, or none; each any text or none. ran says the function has been run on it once. threw is the message of what that run threw, or none when it threw nothing or has not run; any text or none. stops says that run could not be made at all and the whole recording must stop; notHanded says the input could not be handed to the function; async says the run answered with a promise. same says whether a run on a second clock gave the same answer as the first, or none when that run has not been made; frozen says whether a further run on the first clock gave the same answer as the first, or none when it has not been made. Any mix of values is answered for, also one the recording never makes.
+DEPENDS-ON none
+DESCRIPTION What is done next with one input while its answers are being recorded, given what is known of it so far. It is asked again after each run with what that run showed.
+BEHAVIOR
+R1 The answer is a record with exactly step, why and clock. why is none and clock is false except where a rule below says otherwise. The checks R2 to R6 are made in that order and the first that applies gives the answer; R7 applies when none of them does.
+R2 When unreadable is not none: step aside, why "input not readable: " followed by unreadable. The empty text is a reason.
+R3 When count is not none: step aside, why count unchanged. The empty text is a reason.
+R4 When ran is false: step runFirst.
+R5 When stops is true: step refuse, why threw unchanged (none when threw is none).
+R6 When notHanded is true: step aside, why threw unchanged (none when threw is none).
+R7 Otherwise the answer follows from async, same and frozen as the table STEADY gives it, reading none for a value that is none. Where the table says ASYNC, why is "it is async (returns a promise). Locks cover plain functions for now."; where it says UNSTABLE, why is "it gave two different answers for the same input even with the clock frozen. It uses randomness or outside state, so there is nothing stable to lock." A run on the second clock is asked for before async is looked at.
+R8 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+TABLE STEADY
+R9 | async | same | frozen | step | why | clock |
+R10 | any | none | any | runSecond | none | false |
+R11 | true | true | any | refuse | ASYNC | false |
+R12 | true | false | any | refuse | ASYNC | false |
+R13 | false | true | any | record | none | false |
+R14 | false | false | none | runFrozen | none | false |
+R15 | false | false | true | record | none | true |
+R16 | false | false | false | refuse | UNSTABLE | false |
+PROVENANCE recorded by rdv from cli/words/answers/captureInputNext.mjs
+ORACLE value -> oracles/capture_input_next.json CANONICAL-SHA256 d23a74ed07d6277187e6a75cc156b31101b8ad0c38996f281b1d580f08cb16eb
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

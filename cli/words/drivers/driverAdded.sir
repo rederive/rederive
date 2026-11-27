@@ -1,0 +1,19 @@
+UNIT driver_added
+KIND FUNCTIONAL
+ANCHOR cli/words/drivers/driverAdded.mjs export driverAdded at git 19bfe7e8, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE DriverPlaced = record[replaced: bool, name: text, version: text, id: text, dir: text, sha256: text, ok: bool, found: text | none, hint: text]
+SIG driver_added(d: DriverPlaced) -> list[text]
+ENVELOPE d is a driver rdv driver add has just put in place: whether it replaced one, its name, version and language id, the folder it is in, its fingerprint, whether the language's own toolchain is usable here, what was found of it or none, and the hint given when it is not. Each text is any text of printable ASCII (codes 32 to 126), the empty text included.
+DEPENDS-ON none
+DESCRIPTION What rdv driver add says once a driver is in place: installed or replaced, its fingerprint, and whether the language itself is usable here.
+BEHAVIOR
+R1 The answer is always two texts.
+R2 The first is "Replaced" when replaced is true and "Installed" when it is false; then " the ", name, " driver ", version, " (--lang ", id, ") in ", dir; a line feed; two spaces, "fingerprint ", the first 16 characters of sha256 (all of it when it has fewer) and the one ellipsis character (code 8230).
+R3 The second, when ok is true, is two spaces, name, " itself is here: ", and found, or "found" when found is none.
+R4 The second, when ok is false, is two spaces, name, " itself is not usable here yet: ", and hint.
+PROVENANCE recorded by rdv from cli/words/drivers/driverAdded.mjs
+ORACLE value -> oracles/driver_added.json CANONICAL-SHA256 aafc3c189503fe9b65021b7a0dde8da94366ed367fe2e5901b91891fb3563685
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

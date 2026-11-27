@@ -1,0 +1,22 @@
+UNIT init_args_ending
+KIND FUNCTIONAL
+ANCHOR cli/words/main/initArgsEnding.mjs export initArgsEnding at git 405101b2, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE ArgsCheck = record[help: bool, unknown: text | none]
+TYPE OutLine = record[to: enum[out, err], kind: enum[text, initUsage, usage, front], text: text]
+TYPE Ending = record[lines: list[OutLine], code: i64]
+SIG init_args_ending(check: ArgsCheck) -> Ending | none
+ENVELOPE check is what the arguments of rdv init were found to hold: whether help was asked for, and the first flag rdv init does not know (none when it knows them all). Any text; both may be set.
+DEPENDS-ON none
+DESCRIPTION How rdv init ends before it touches anything, from what its arguments were found to hold. An unknown flag is an error and shows the usage; help shows the usage and is no error. None when init goes ahead.
+BEHAVIOR
+R1 An Ending is the lines to print in order, and the exit code. Each line says where it goes (to: out for the ordinary output, err for the error output) and what it is: kind text with the words in text, or kind initUsage, which stands for rdv init's usage page, with text empty.
+R2 When unknown is a text (the empty text too): code is 2 and there are two lines, both to err. The first is kind text: "rdv init: unknown flag '", unknown, "'" followed by one line feed (U+000A), the marks being apostrophes (U+0027). The second is kind initUsage. help is not looked at.
+R3 Otherwise, when help is true: code is 0 and there is one line, to out, kind initUsage.
+R4 Otherwise the answer is none.
+R5 unknown is put in exactly as given. The answer, when it is not none, is a new record with exactly the two fields lines and code; each line has exactly the three fields to, kind and text.
+PROVENANCE recorded by rdv from cli/words/main/initArgsEnding.mjs
+ORACLE value -> oracles/init_args_ending.json CANONICAL-SHA256 3c3dfc5f9fc6713944f82da6b0d2be0aad544d26ad460611fa8a701e4e4ca723
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

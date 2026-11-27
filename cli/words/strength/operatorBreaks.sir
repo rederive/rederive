@@ -1,0 +1,21 @@
+UNIT operator_breaks
+KIND FUNCTIONAL
+ANCHOR cli/words/strength/operatorBreaks.mjs export operatorBreaks at git 20c96ffa, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE CodeBreak = record[start: i64, end: i64, text: text, what: text]
+TYPE OperatorNode = record[type: text, operator: text | none, swap: text | none, at: i64, rightStart: i64, start: i64]
+SIG operator_breaks(f: OperatorNode) -> list[CodeBreak]
+ENVELOPE f is one node of a function's code as a JavaScript parser gives it. type is the parser's name for the kind of node; any text. operator is the node's operator as written, or none when the node has none; a text of one to ten characters or none. swap is the operator it would be swapped for, or none when it has no such neighbour; any text or none. at is where the operator was found in the code after its left operand, a whole number from 0 to 10000000, or -1 when it was not found; rightStart is where its right operand begins and start is where the node begins, each a whole number from 0 to 10000000. For a node with no operator at is -1 and rightStart is 0. Any mix of values is answered for, except that operator is not none whenever R2 or R3 would use it.
+DEPENDS-ON none
+DESCRIPTION The deliberate breaks rdv makes at one operator of a function's code, to see whether its recorded answers would notice. Each break says where the code is changed (start, and end just past the last character replaced), what is put there, and what the break is called.
+BEHAVIOR
+R1 The answer is a list of none or one break. R2 is looked at first and R3 only when R2 gives nothing.
+R2 A swap: when type is exactly "BinaryExpression" or "LogicalExpression", swap is not none, at is 0 or more, and at is less than rightStart. Then the one break has start at, end at plus the number of characters of operator, text swap, and what: a double quote, operator, a double quote, " became ", a double quote, swap, a double quote. When any of the four conditions fails there is no swap; a swap that is the empty text is still a swap.
+R3 A removal: when type is exactly "UnaryExpression" and operator is exactly "!". Then the one break has start start, end start plus 1, text the empty text, and what: a double quote, an exclamation mark, a double quote, a space, "removed".
+R4 For every other node the answer is an empty list. A break is a record with exactly start, end, text and what. The answer is a new list made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit. A whole number is given as a number, not as text.
+PROVENANCE recorded by rdv from cli/words/strength/operatorBreaks.mjs
+R5 The number of characters of operator in R2 is its number of UTF-16 code units, so an operator written with one character outside the basic plane counts as 2. EARNED adversary pass 1 asked; the code was run on such an operator at 0 and gave end 2.
+ORACLE value -> oracles/operator_breaks.json CANONICAL-SHA256 6e8a0127c7792bdac8d070c829e3772fde691623d53a097cc053dd9a16dc0c4d
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,18 @@
+UNIT rpc_dispatch
+KIND FUNCTIONAL
+ANCHOR cli/words/server/rpcDispatch.mjs export rpcDispatch at git c91668a4, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG rpc_dispatch(hasId: bool, known: bool, method: text | none) -> text
+ENVELOPE One JSON-RPC message the language server was sent. hasId is true when the message carries an id (it is a request and wants an answer), false when it does not (a notification). known is true when the server has something to run for the message's method. method is the method's name, none when the message names none; any text.
+DEPENDS-ON none
+DESCRIPTION What the language server does with one message it was sent. The answer is one of "notify" (run it, answer nothing), "drop" (do nothing), "call" (run it and answer with what it gives), "null" (answer with nothing found), "unhandled" (answer that the method is not handled).
+BEHAVIOR
+R1 When hasId is false: the answer is "notify" when known is true and "drop" when it is false. method is not looked at.
+R2 When hasId is true and known is true the answer is "call".
+R3 When hasId is true and known is false: the answer is "null" when method is a text that begins with the two characters "$/" (a dollar sign U+0024 and a slash U+002F; such a method is optional in the protocol), and "unhandled" when method is none or any other text.
+R4 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PROVENANCE recorded by rdv from cli/words/server/rpcDispatch.mjs
+ORACLE value -> oracles/rpc_dispatch.json CANONICAL-SHA256 f73c0643b6e1a3aef93ed566a431b6105f91225863bee7fd7ab9d83c6a539f56
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

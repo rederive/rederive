@@ -1,0 +1,18 @@
+UNIT port_grade_start
+KIND FUNCTIONAL
+ANCHOR cli/words/port/portGradeStart.mjs export portGradeStart at git 66194998, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE PortGradeStep = enum[refuseNotStaged, refuseStale, gradeBuilders, readQuestions, sayBuilders, record, report, sayVerdict, sayUse, sayDiffers, sayTighten, sayAsked, exitByVerdict]
+SIG port_grade_start(staged: bool, stagedSha: text | none, contractSha: text) -> list[PortGradeStep]
+ENVELOPE staged says whether a plan for this port is on disk. stagedSha is the fingerprint of the contract that the plan was staged for, or none when nothing is staged or the plan carries none. contractSha is the fingerprint of the contract as it is now. Each text is printable ASCII (codes 32 to 126), the empty text included.
+DEPENDS-ON none
+DESCRIPTION What rdv port --grade does first, as a list of steps: refuse when nothing is staged or the contract has changed since staging, else grade, record and report.
+BEHAVIOR
+R1 When staged is false the answer is the one step refuseNotStaged, whatever the fingerprints are.
+R2 Otherwise, when stagedSha is none or is not exactly the same text as contractSha (case matters), the answer is the one step refuseStale.
+R3 Otherwise the answer is, in this order: gradeBuilders, readQuestions, sayBuilders, record, report.
+PROVENANCE recorded by rdv from cli/words/port/portGradeStart.mjs
+ORACLE value -> oracles/port_grade_start.json CANONICAL-SHA256 0fadfaea602bd61d371fb0958f3554f31c73fb3e467d4aa01e8dc65d33a04d18
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

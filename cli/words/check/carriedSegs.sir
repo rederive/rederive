@@ -1,0 +1,20 @@
+UNIT carried_segs
+KIND FUNCTIONAL
+ANCHOR cli/words/check/carriedSegs.mjs export carriedSegs at git fd816609, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE Seg = record[tone: enum[plain, good, bad, dim, bold, warn, goodBold, badBold, warnBold], text: text]
+TYPE CarriedRow = record[file: text, hashOk: bool, authOk: bool, attested: bool]
+SIG carried_segs(ok: bool, report: list[CarriedRow]) -> list[Seg]
+ENVELOPE The carried data of one variant of a unit, the constant tables it ships, as rdv check found it. ok: all of it is attested. report: one row for each carried file, in order: its path, whether its hash matches the manifest, whether the assertions of an independent authority hold on it, and whether it names any such assertions at all. Any number of rows, none too; any texts and any combination of the bools.
+DEPENDS-ON none
+DESCRIPTION rdv check's line about a variant's carried data: attested or not, and for each file whether its hash and its authority hold. Nothing when it carries none.
+BEHAVIOR
+R1 When report is empty the answer is the empty list, whatever ok is.
+R2 Otherwise the answer is a list of pieces in order; a piece is written here as its tone, a colon, and its text. It begins with three pieces: plain: five spaces and "carried-data " (ending in one space). Then good: "attested" when ok is true, or bad: "UNVERIFIED" when ok is false. Then plain: two spaces.
+R3 Then five pieces for each row, in order: plain: one space, the file, one space, "[hash:". Then plain: "ok" when hashOk is true, or bad: "BAD" when it is false. Then plain: " authority:" (beginning with one space). Then plain: "ok" when authOk is true; when authOk is false, bad: "FAIL" when attested is true or bad: "none" when attested is false. Then plain: "]".
+R4 attested is looked at only when authOk is false. The file is put in exactly as given. Every piece is a new record with exactly the two fields tone and text.
+PROVENANCE recorded by rdv from cli/words/check/carriedSegs.mjs
+ORACLE value -> oracles/carried_segs.json CANONICAL-SHA256 c098132810c23f7252d7140776c7591a3ea3d334f8a755b4d7a5414ae881f64b
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

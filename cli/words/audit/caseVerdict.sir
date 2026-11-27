@@ -1,0 +1,22 @@
+UNIT case_verdict
+KIND FUNCTIONAL
+ANCHOR cli/words/audit/caseVerdict.mjs export caseVerdict at git 005711d8, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE PlainCase = record[text: text, input: text, threw: bool, said: text, expect: enum[none, throws, value], expectShown: text, gotJson: text, expectJson: text]
+TYPE CaseVerdict = record[text: text, same: bool | none]
+SIG case_verdict(c: PlainCase) -> CaseVerdict
+ENVELOPE c is one difference a differ claimed between a contract and its code, with a case that was run. text: the difference as written so far. input: the arguments of the case, written out and shortened. threw: the code refused the call. said: what the code did, shortened: the message it refused with, or the answer it gave. expect: what the differ read the contract as saying of the call: nothing (none), that it refuses (throws), or an answer (value). expectShown: that answer, shortened (looked at only for value). gotJson and expectJson: the code's answer and the contract's, each written out whole in one fixed form, for comparing. Any texts.
+DEPENDS-ON none
+DESCRIPTION What running a claimed difference's case shows: what the code did on it, what the contract was read as saying, and whether the two agree. The code is the authority on what the code does: a difference with a case is settled by running it.
+BEHAVIOR
+R1 SAYS is "refuses (", said, ")" when threw is true, and "answers ", said when threw is false.
+R2 The text of the answer always begins: the text of c, one space, "Run on ", input, ", the code ", SAYS.
+R3 When expect is none: a full stop follows and nothing more; same is none, since the contract gave nothing to compare with.
+R4 When expect is throws: "; the contract was read as refusing." follows; same is true when threw is true and false when it is false.
+R5 When expect is value: "; the contract was read as answering ", expectShown, and a full stop follow; same is true when threw is false and gotJson is the same text as expectJson, character for character, and false in every other case (the code refused, or the two differ).
+R6 gotJson and expectJson are not shown; expectShown is looked at only in R5. Every text is put in exactly as given. The answer has exactly the two fields text and same.
+PROVENANCE recorded by rdv from cli/words/audit/caseVerdict.mjs
+ORACLE value -> oracles/case_verdict.json CANONICAL-SHA256 0879234f358815ca8a803e8cedbd0bdd7cb0b69110e6089704d45321449da637
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,21 @@
+UNIT assemble_plan
+KIND FUNCTIONAL
+ANCHOR cli/words/port/assemblePlan.mjs export assemblePlan at git f7e36631, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE AssembleStep = enum[refuseUsage, check, refuseDriver, gather, sayUnchanged, sayChanged, exitFailed, refuseNothing, refuseForeign, clearOld, build, writeManifest, sayPackage, sayLeft, sayCheckHint, exitByBuild]
+TYPE AssembleFacts = record[words: i64, left: i64, outFiles: i64, manifest: bool]
+SIG assemble_plan(f: AssembleFacts) -> list[AssembleStep]
+ENVELOPE f is what rdv assemble knows once it has gathered the graded words: words, how many go into the package; left, how many are left out; outFiles, how many entries the folder it was told to write to holds now, 0 when the folder is not there; manifest, whether that folder holds the manifest rdv writes when it assembles. Each number is whole, from 0 to 100000.
+DEPENDS-ON none
+DESCRIPTION The steps rdv assemble takes once the graded words are gathered: refuse when there are none or the folder holds someone else's files, else clear what it assembled before, build, and report.
+BEHAVIOR
+R1 When words is 0 the answer is the one step refuseNothing, whatever the rest is.
+R2 Otherwise, when outFiles is 1 or more and manifest is false, the answer is the one step refuseForeign: the folder holds files rdv did not put there.
+R3 Otherwise the answer is, in this order: clearOld only when manifest is true; then build, writeManifest, sayPackage; then sayLeft only when left is 1 or more; then sayCheckHint, exitByBuild.
+R4 In R3 outFiles is not read: a folder with a manifest is cleared and built into however many entries it holds, and an empty or absent folder is built into as it is.
+PROVENANCE recorded by rdv from cli/words/port/assemblePlan.mjs
+R5 The steps refuseUsage, check, refuseDriver, gather, sayUnchanged, sayChanged and exitFailed never appear in an answer: they belong to what rdv assemble does before the words are gathered, and to --check.
+ORACLE value -> oracles/assemble_plan.json CANONICAL-SHA256 e9526011f56ff585f757fb7e5a7713cf042e25927bd5c32b81a170969821e267
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

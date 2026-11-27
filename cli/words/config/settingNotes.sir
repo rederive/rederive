@@ -1,0 +1,22 @@
+UNIT setting_notes
+KIND FUNCTIONAL
+ANCHOR cli/words/config/settingNotes.mjs export settingNotes at git 16c4e870, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+FIDELITY package
+TYPE SettingKind = record[key: text, holds: enum[choice, whole, onoff], choices: list[text], min: i64, max: i64, may: text, fallback: text, about: text, shorthand: bool, followed: bool]
+SIG setting_notes(kind: SettingKind, said: text) -> list[text]
+ENVELOPE kind is the SettingKind of a setting that was just given a value; said is that value as typed. key of kind is a text of at most 60 characters made only of the characters U+0020 to U+007E; said is any text of at most 40 such characters.
+DEPENDS-ON none
+DESCRIPTION What rdv config says after a setting is given a value: the warning for letting the coding agent declare words, and a plain line for a setting that no command acts on yet. An empty list when there is nothing to say.
+BEHAVIOR
+R1 The answer is a list of zero, one or two texts: the warning of R2 when it applies, then the line of R3 when it applies. When both apply both are there, the warning first. When neither applies the answer is the empty list (no element at all, never a list holding an empty text).
+R2 The warning applies when key of kind is exactly the ten characters declare.by and said is exactly the five characters agent: each compared character for character, case included, nothing trimmed, so Declare.by, declare.by with a space, declare.by.x and Agent do not count. No other field of kind changes whether it applies: holds, choices, min, max, may, fallback, about, shorthand and followed are not looked at for it.
+R3 The second line applies when followed of kind is false, whatever key, said and the other fields are (shorthand included). It is key of kind exactly as handed in (also when it is empty, which leaves the line beginning with a space), then the text: " is recorded, and no command acts on it yet in this version of rdv: until one does, nothing changes in what rdv harden and rdv accept do." (from the space before is to the full stop after do, without the quotation marks).
+R4 The warning is the one text in the single row of TABLE WARNING, exactly as written there: it begins with WARNING, ends with the full stop after the words rdv accept does, and holds every sentence between. Its quotation marks are the straight double quote U+0022 and the mark in person's is the straight apostrophe U+0027. No text in the answer has a line feed. Nothing handed in is changed.
+TABLE WARNING — the warning for letting the coding agent declare words: text
+  WARNING declare.by is agent: the coding agent may declare a word working as expected on its own judgment. It may then record that with rdv attest, and the word stands as "ATTESTED by the coding agent, no person has declared it". It is never shown as accepted, and it does not meet --require accepted: only a person's rdv accept does.
+R5 The warning names the standing exactly as rdv gives it. EARNED Lane Thompson 2026-11-23: "Some obvious things would be allow for self attestation"; "Its own standing, ATTESTED"
+PROVENANCE recorded by rdv from cli/words/config/settingNotes.mjs
+ORACLE value -> oracles/setting_notes.json CANONICAL-SHA256 c16188ca6acac452c3c9484657d246f54f26bfb326478fad8c9e4457e7203cc7
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

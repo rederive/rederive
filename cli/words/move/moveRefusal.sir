@@ -1,0 +1,25 @@
+UNIT move_refusal
+KIND FUNCTIONAL
+ANCHOR cli/words/move/moveRefusal.mjs export moveRefusal at git 9137b208, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE MoveAsked = record[name: text, held: bool, from: text, to: text, others: i64, inside: bool, sameKind: bool, twice: bool, taken: bool]
+SIG move_refusal(m: MoveAsked) -> text | none
+ENVELOPE m is what was found out about one move before anything is touched. name, from and to are any texts of at most 1000 characters. others is a whole number from -10 to 100000.
+DEPENDS-ON none
+DESCRIPTION Why a word's code cannot be moved as asked, said before anything is touched; none when it can.
+BEHAVIOR
+R1 The first of the following that holds, in this order, gives the answer; when none holds the answer is none. In the texts, <name>, <from>, <to> stand for those fields as given, and <others> for others in decimal digits.
+R2 held is false: nothing called <name> is held here.
+R3 others is 1 or more: <name> is held in <from>, which holds <others> other held function(s). rdv move moves a word that has its file to itself; this one stays where it stands.
+R4 inside is false: <to> is not a path inside this project.
+R5 sameKind is false: <name> is <from>, and <to> is another kind of file. A move changes the address and nothing else.
+R6 twice is true: <name>, or <to>, is named more than once in this request.
+R7 taken is true: <to> is already there. Nothing is written over.
+R8 Each answer is the words written above with the fields put in where they stand, each exactly as given, even when a field is empty or has spaces or line breaks in it: nothing is tidied afterwards. others is written in plain decimal digits with no separator. "function(s)" is written so whatever others is. No field is compared with another.
+R9 Every text is used exactly as given, and two texts are the same only when they are the same UTF-16 code units in the same order: nothing is trimmed, cut short or collapsed, no letter case is folded, no Unicode form is made the same as another, no path is tidied, a lone surrogate is a code unit like any other, and no character has a special meaning. Where the signature says none, the one absent value is meant that the recorded answers show; a value of another type than the signature names, a missing argument, and a text or number beyond what the envelope allows are not answered for. Nothing handed in is changed.
+R10 Where the envelope gives a length in characters, a character is one UTF-16 code unit, so a character outside the Basic Multilingual Plane counts as two. A field the type of a record does not name is not read: a record that has one is answered exactly as if that field were not there. EARNED challenge-1 adversaries asked how the 1000 characters are counted and whether m may carry a field MoveAsked does not name; the code was run on a record with a tenth field and gave the answer it gives without it; it measures no length
+PROVENANCE recorded by rdv from cli/words/move/moveRefusal.mjs
+ORACLE value -> oracles/move_refusal.json CANONICAL-SHA256 bc0cb8f0d4abf82960cc15bf9026aba15a88ee0d2329fa0de3b09400d91c9f74
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

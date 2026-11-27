@@ -1,0 +1,26 @@
+UNIT version_in
+KIND FUNCTIONAL
+ANCHOR cli/words/judge/versionIn.mjs export versionIn at git 829588e9, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG version_in(ok: bool, stdout: text) -> text | none
+ENVELOPE A tool was asked for its version. ok is true when it ran and ended with success. stdout is what it wrote; any text.
+DEPENDS-ON none
+DESCRIPTION The first version number in what a tool wrote about itself: three numbers with full stops between them. None when it wrote none, or did not run.
+BEHAVIOR
+R1 When ok is false the answer is none, whatever stdout is.
+R2 Otherwise stdout is read from left to right for the first place where these stand in a row: one or more digits 0 to 9, a full stop, one or more digits, a full stop, one or more digits. The answer is that stretch, each run of digits taken as far as it goes. A digit is one of the ten ASCII digits only.
+R3 The stretch starts at the first digit from which it can be read, and nothing is asked of what stands before or after it: a letter, a hyphen or a further full stop and number may follow. The table EXAMPLES shows what is taken.
+R4 When stdout has no such stretch (only two numbers, two full stops in a row, the empty text) the answer is none.
+R5 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed unless a rule says so, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PROVENANCE recorded by rdv from cli/words/judge/versionIn.mjs
+TABLE EXAMPLES — what stdout holds | the stretch taken
+  a1.2 3.4.5 | 3.4.5
+  v10.20.30-beta | 10.20.30
+  1.2.3.4 | 1.2.3
+  12.3.45x | 12.3.45
+  1.2 | none
+  1..2.3 | none
+ORACLE value -> oracles/version_in.json CANONICAL-SHA256 ba9949774eaeef8a2eb542928e7dfece7b0347121ec5426e8a0ada9f7046c93a
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

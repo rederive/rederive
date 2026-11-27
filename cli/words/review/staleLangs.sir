@@ -1,0 +1,18 @@
+UNIT stale_langs
+KIND FUNCTIONAL
+ANCHOR cli/words/review/staleLangs.mjs export staleLangs at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE LangBinding = record[lang: text, status: text | none]
+SIG stale_langs(bound: list[LangBinding]) -> list[text]
+ENVELOPE bound is the language files that stand beside a contract. For each, lang is its language (any text) and status is how it is bound: "ok" when bound to the contract as it reads now, another text (stale, legacy, unbound, …) when not, none when the file is not there. A list of any length, empty included.
+DEPENDS-ON none
+DESCRIPTION The languages whose file is there but is not bound to the contract as it now reads: the files a pull request left on the old contract.
+BEHAVIOR
+R1 The answer is the lang of every entry whose status is a text other than exactly "ok". The empty text is such a text; "OK" and "ok " are too.
+R2 An entry whose status is none (the file is not there) is left out. An entry whose status is exactly "ok" is left out.
+R3 The langs are given in the order of their entries in bound, each exactly as given; a lang that appears in several entries appears once for each that R1 takes. When no entry is taken the answer is the empty list. bound is not changed.
+PROVENANCE recorded by rdv from cli/words/review/staleLangs.mjs
+ORACLE value -> oracles/stale_langs.json CANONICAL-SHA256 64916891c0b13e0a4ad6624e37e355c6b08a155a73af42326d1233c5223fe9b7
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

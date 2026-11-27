@@ -1,0 +1,17 @@
+UNIT rdv_row_status
+KIND FUNCTIONAL
+ANCHOR cli/words/doctor/rdvRowStatus.mjs export rdvRowStatus at git 16eaf1ac, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG rdv_row_status(versionStatus: text, recorded: bool, agree: bool) -> text
+ENVELOPE versionStatus is the standing rdv doctor found by comparing only the version of the rdv a lock recorded with the version running: OK, DRIFT or MISSING (any text is answered for). recorded says the lock recorded a commit for rdv at all. agree says the two commits cannot be told apart.
+DEPENDS-ON none
+DESCRIPTION The standing of rdv's own row in rdv doctor, once its versions have been compared. A lock that never recorded a commit is stale, not drifted: nothing moved, the lock only lacks what rdv init would add.
+BEHAVIOR
+R1 When versionStatus is any text other than exactly "OK" the answer is versionStatus, unchanged, whatever the rest is.
+R2 Otherwise, when recorded is false the answer is "STALE-LOCK", whatever agree is.
+R3 Otherwise the answer is "OK" when agree is true and "DRIFT" when it is false.
+PROVENANCE recorded by rdv from cli/words/doctor/rdvRowStatus.mjs
+ORACLE value -> oracles/rdv_row_status.json CANONICAL-SHA256 f81cbae9c15b287b49020aa8946485d01f1206daa24edf8bea7cc5a4ef95dc33
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

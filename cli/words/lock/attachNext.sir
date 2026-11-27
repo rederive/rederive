@@ -1,0 +1,40 @@
+UNIT attach_next
+KIND FUNCTIONAL
+ANCHOR cli/words/lock/attachNext.mjs export attachNext at git 4a2d7e4c, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE AttachFacts = record[name: text, recordedOnly: bool, acceptedBy: text | none, acceptedAt: text | none, read: bool, rules: i64, sig: text | none, recorded: text | none]
+TYPE AttachNext = record[step: enum[refuse, readRules, readSig, rewrite, retype], says: text | none, exit: i64]
+SIG attach_next(f: AttachFacts) -> AttachNext
+ENVELOPE f is what is known so far when a contract is given for a function that is already locked. name is the function's name; any text. recordedOnly says it is only recorded from a reference and has no code of its own. acceptedBy is who declared it working as expected and acceptedAt the day they did; each any text, and the two are none together (nobody has) or texts together; a mix where only one is none is not answered for. read says the rules file has been read, and rules is how many rules it holds, a whole number from 0 to 1000000 (0 while it has not been read). recorded is the signature the function's answers are recorded under, or none while that has not been read; sig is the signature the contract gives, or none when it gives none or it has not been read; each any text or none.
+DEPENDS-ON none
+DESCRIPTION What rdv lock does next when a contract is given for a function that is already locked. It is asked again after each reading with what that showed.
+BEHAVIOR
+R1 The answer is a record with exactly step, says and exit. says is none and exit is 0 unless the step is refuse. The checks R2 to R6 are made in that order and the first that applies gives the answer; R7 applies when none does. NAME is name of f, unchanged.
+R2 When recordedOnly is true: step refuse, exit 1, says "NAME is recorded from a reference and not built yet. Its rules go to: rdv build NAME --rules <rules.txt> --into <file>".
+R3 When acceptedBy is not none (the empty text is somebody): step refuse, exit 1, says "The rules for NAME are locked: BY declared it working as expected on AT. To change them, reopen it first: rdv accept NAME --reopen --by <name> --reason "<why>"" where BY is acceptedBy and AT is acceptedAt, unchanged. The marks around <why> are the plain double quote (U+0022); <name> and <why> are written just so.
+R4 When read is false: step readRules.
+R5 When rules is 0: step refuse, exit 2, says "rdv lock: the rules file has no rules. Write one plain sentence per line, or R1 R2 … lines." The character between "R2 " and " lines" is the single ellipsis character U+2026.
+R6 When recorded is none: step readSig, whatever sig is.
+R7 Otherwise the step is rewrite when sig is none, or when sig and recorded are the same text once every white-space character (the characters of TABLE WHITE_SPACE) has been taken out of both, wherever it stands; and retype when they then differ. The comparison is exact in every other way: case counts, and nothing else is taken out.
+R8 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is otherwise used exactly as given, code unit for code unit.
+TABLE WHITE_SPACE — the characters that are white space when a text is trimmed or cut into words: code point | what it is
+  U+0009 | character tabulation
+  U+000A | line feed
+  U+000B | line tabulation
+  U+000C | form feed
+  U+000D | carriage return
+  U+0020 | space
+  U+00A0 | no-break space
+  U+1680 | ogham space mark
+  U+2000 through U+200A | the eleven spaces from en quad to hair space
+  U+2028 | line separator
+  U+2029 | paragraph separator
+  U+202F | narrow no-break space
+  U+205F | medium mathematical space
+  U+3000 | ideographic space
+  U+FEFF | zero width no-break space
+PROVENANCE recorded by rdv from cli/words/lock/attachNext.mjs
+ORACLE value -> oracles/attach_next.json CANONICAL-SHA256 97290072da80e624c4d273c0643ff7648de5c02be332f9a806aabef8aab4970f
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

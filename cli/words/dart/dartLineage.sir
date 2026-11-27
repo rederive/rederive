@@ -1,0 +1,21 @@
+UNIT dart_lineage
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/dart/dartLineage.mjs export dartLineage at git 7011e68d, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG dart_lineage(world: text, cls: text) -> record[chain: list[text], outer: text | none]
+ENVELOPE world is Dart source: printable ASCII characters, spaces, tabs, line feeds, vertical tabs, form feeds and carriage returns, possibly empty. cls is a Dart identifier: an ASCII letter or underscore followed by ASCII letters, digits and underscores. Whitespace means space, tab, line feed (code 10), vertical tab (code 11), form feed (code 12) and carriage return (code 13). A word character is an ASCII letter, a digit or an underscore.
+DEPENDS-ON dartNoComments, dartClassStanding
+DESCRIPTION What a Dart class is built on, as far as the source in hand says: the class, then each class it extends that is declared in the source, and the first one that is not.
+BEHAVIOR
+R1 dartNoComments is called once, with world. What it answers is called the text below. chain starts as a list that holds cls and nothing else.
+R2 dartClassStanding is called with the text and the last name in chain, and only the base it answers is looked at. When that base is none, the answer is chain as it stands, with outer none.
+R3 Otherwise, when the base is exactly one of the names already in chain, the answer is chain as it stands, with outer that base. Nothing is thrown for a chain that comes round on itself.
+R4 Otherwise the base is looked for in the text as a declared class: the word class (not directly preceded by a word character), then one or more whitespace characters, then the base exactly as it is written, every character of it standing for itself, not directly followed by a word character, a dollar sign or a full stop. When this is found nowhere in the text, the answer is chain as it stands, with outer that base.
+R5 Otherwise the base is put at the end of chain, and R2 is done again for it. This goes on until R2, R3 or R4 gives the answer; there is no limit on how long chain may grow.
+R6 Each word is called only as often as the rules say, and no answer is kept for a later call. What a word throws is thrown on as it is.
+PROVENANCE recorded by rdv from cli/words/dart/dartLineage.mjs
+R7 A base is only ever what dartClassStanding answers: a letter, an underscore or a dollar sign followed by letters, digits, underscores, dollar signs and full stops. No other character can stand in one, so R4 has nothing else to keep from meaning anything but itself; what would happen with a base holding any other character is outside this contract. EARNED audit-1 two readers of the code wrote that only the dollar sign and the full stop are made to stand for themselves; those are the only characters of a base that could mean anything else
+ORACLE value -> oracles/dart_lineage.json CANONICAL-SHA256 519c593a3ec39c020db98448bc4375e041a1b0b469fe832d69ac6ef7e2f201c2
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

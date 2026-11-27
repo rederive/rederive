@@ -1,0 +1,21 @@
+UNIT guard_issue_line
+KIND FUNCTIONAL
+ANCHOR cli/words/guard/guardIssueLine.mjs export guardIssueLine at git 16eaf1ac, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE GLevel = enum[green, yellow, red]
+SIG guard_issue_line(reporter: enum[github, ado], level: GLevel, name: text, version: text, flags: list[text]) -> text | none
+ENVELOPE reporter is the build log rdv guard writes for: GitHub Actions (github) or Azure DevOps (ado). level, name, version and flags are rdv guard's verdict on one package and the reasons for it (any number of flags, none too). Any texts.
+DEPENDS-ON none
+DESCRIPTION The line rdv guard writes for one package in a GitHub or Azure DevOps build log, in the form that log reads as an error, a warning or a notice. None when that reporter says nothing about the package.
+PINNED text DASH = U+2014 EM DASH, one character CITED assumption coding agent 2026-11-20: the dash cli/rdv.mts wrote in these lines when this was part of cmdGuard
+BEHAVIOR
+R1 WHAT is: name, an at sign (U+0040), version, one space, DASH, one space, then the flags joined by a semicolon and one space ("; "). With no flags WHAT ends in the space after DASH.
+R2 When reporter is github the answer is: "::", then "error" when level is red, "warning" when it is yellow, "notice" when it is green, then " title=dep-guard::", then WHAT. A green package gets a line too.
+R3 When reporter is ado and level is green the answer is none.
+R4 When reporter is ado and level is red or yellow the answer is: "##vso[task.logissue type=", then "error" when level is red or "warning" when it is yellow, then "]dep-guard: ", then WHAT.
+R5 name, version and the flags are put in exactly as given.
+PROVENANCE recorded by rdv from cli/words/guard/guardIssueLine.mjs
+ORACLE value -> oracles/guard_issue_line.json CANONICAL-SHA256 402b40fd748f862d959ed38db8a3a54d5862c47dd6ee660405fab2280a9c1079
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,22 @@
+UNIT unit_report
+KIND FUNCTIONAL
+ANCHOR cli/words/review/unitReport.mjs export unitReport at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE UnitFacts = record[stopped: bool, tested: list[text], changes: i64, tests: text, stale: list[text], contradicted: bool]
+TYPE UnitVerdict = record[status: text, change: text, tests: text, bindings: text, citations: text]
+SIG unit_report(u: UnitFacts) -> UnitVerdict
+ENVELOPE u is what the review found about one contract a pull request changed. stopped is true when one of its warnings is a Stop. tested is the names of its changed parts that tests hold, in order; any length, empty included. changes is the number of all its changed parts, a whole number from 0 to 9007199254740991 (it is not compared with the length of tested). tests is the tests cell, already worded. stale is the languages whose files are still bound to the old contract; any length. contradicted is true when a changed part now says something other than what it cites. Every text may be any text.
+DEPENDS-ON none
+DESCRIPTION The row of the review's report for one changed contract: pass or fail, what changed, its tests, its bindings and its citations.
+BEHAVIOR
+R1 status is "fail" when stopped is true and "pass" when it is false.
+R2 change is the entries of tested joined with ", " (a comma and a space) in their given order when tested has one entry or more. When tested is empty, change is "prose only" when changes is 1 or more and "tests only" when changes is 0.
+R3 tests is the given tests, unchanged.
+R4 bindings is "✓" (U+2713 alone) when stale is empty. Otherwise it is "✗ " (U+2717 and a space), the entries of stale joined with ", " in their given order, and " stale".
+R5 citations is "✗ contradicted" when contradicted is true and "✓" when it is false.
+R6 Each of the five is worked out on its own: no one of them changes another. Entries are put in exactly as given.
+PROVENANCE recorded by rdv from cli/words/review/unitReport.mjs
+ORACLE value -> oracles/unit_report.json CANONICAL-SHA256 f1d0ea3810dadca7c2b2678539ef67f4f54682ff078f162e113bc3fff5a639c3
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

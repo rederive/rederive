@@ -67,13 +67,16 @@ test('rdv check / vis / resynth on a dir with no sir.manifest.json: one friendly
   }
 });
 
-test('rdv --help exits 0 and names every command; no command is a usage error (exit 2)', () => {
+test('rdv --help is a short front page; help --all names every command; bare rdv reports where the project stands', () => {
   for (const h of ['--help', '-h', 'help']) {
-    const r = rdv(h);
-    assert.equal(r.status, 0, h);
-    for (const c of ['init', 'doctor', 'claude', 'check', 'vis', 'audit', 'resynth', 'guard']) assert.match(r.out, new RegExp(`^  rdv ${c}\\b`, 'm'), `${h}: ${c}`);
+    const front = rdv(h); assert.equal(front.status, 0, h);
+    for (const c of ['setup', 'lock', 'relock', 'show', 'check', 'audit']) assert.match(front.out, new RegExp(`^  rdv ${c}\\b`, 'm'), `${h}: ${c}`);
+    assert.ok(front.out.split('\n').length <= 16, `${h}: the front page stays short`);
+    assert.doesNotMatch(front.out, /resynth|lsp|oracle|SIR\b|quorum/, `${h}: plumbing and jargon stay off the front page`);
+    const all = rdv(h, '--all'); assert.equal(all.status, 0, `${h} --all`);
+    for (const c of ['init', 'doctor', 'claude', 'check', 'vis', 'audit', 'resynth', 'guard', 'setup', 'lock', 'relock', 'show']) assert.match(all.out, new RegExp(`^  rdv ${c}\\b`, 'm'), `${h} --all: ${c}`);
   }
-  assert.equal(rdv().status, 2);
+  const bare = rdv(); assert.equal(bare.status, 0); assert.match(bare.out, /rederive is |Nothing is locked here yet/);
   const u = rdv('frobnicate'); assert.equal(u.status, 2); assert.match(u.out, /unknown command 'frobnicate'/);
 });
 

@@ -21,6 +21,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { execSync, spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
+import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const REPO = process.env.CLAUDE_PROJECT_DIR || process.cwd();
@@ -61,7 +62,15 @@ function resolveRdv() {
 const lockPath = join(REPO, 'rederive.lock');
 if (!existsSync(lockPath)) {
   // Nothing to compare a judge against yet — don't even try to resolve or probe rdv.
-  console.log('rederive: no rederive.lock — run rdv init --lang <l> --type <t>');
+  // A project that only LOCKS functions (rdv lock; no profile, no rederive.lock) has nothing to init: telling it to run
+  // `rdv init --lang <l> --type <t>` would be false. hooks/locks.mjs speaks for that project; this hook stays silent.
+  if (existsSync(join(REPO, '.rederive', 'units'))) process.exit(0);
+  // Set up once with `rdv setup` (the transparent default): there is no per-repo init to ask for either.
+  if (existsSync(join(process.env.REDERIVE_HOME || join(homedir(), '.rederive'), 'config.json'))) process.exit(0);
+  // Neither set up nor locked: one true line about the one thing to do. Never the profile init: that is the older package
+  // flow, with tools of its own, and a person who only wants working code kept working has no use for it.
+  console.log(resolveRdv() ? 'rederive: not set up on this machine yet. Run `rdv setup` once; after that, sessions here keep what works working.'
+    : `rederive: the \`rdv\` command is not installed. Run \`npm i -g rederive@${pluginVersion()}\`, then \`rdv setup\` once.`);
   process.exit(0);
 }
 

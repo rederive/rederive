@@ -46,7 +46,6 @@ const SPECIAL = new Set(['profile.json', 'CLAUDE.section.md']);
 
 export interface AppliedProfile {
   lines: string[];
-  hasTypikonYaml: boolean;
   claudeSection: string | null;
   /** sha256 of the PROFILE's OWN content for every walked path (not the repo's on-disk
    * content) — recorded regardless of whether that file was written, left alone, or skipped.
@@ -101,7 +100,7 @@ export function diffHint(existing: Buffer, profile: Buffer): string {
 
 /** Copy every file in `profileDir` except the special/hook ones into `root`, write-only-if-
  * absent. Returns the printable diff lines plus the facts init.mts needs to finish the job:
- * whether a typikon.yaml shipped (gates the Stop hook) and the raw CLAUDE.section.md text.
+ * the raw CLAUDE.section.md text.
  * Two extra skip rules beyond plain write-only-if-absent:
  *   - a `contracts/*.contract.yaml` the profile ships is skipped (not just left alone, never
  *     even considered) when the repo ALREADY has any `contracts/*.contract.yaml` of its own —
@@ -172,16 +171,14 @@ export function applyProfile(root: string, profileDir: string, dryRun = false, s
   }
   const claudeSectionPath = join(profileDir, 'CLAUDE.section.md');
   const claudeSection = existsSync(claudeSectionPath) ? readFileSync(claudeSectionPath, 'utf8') : null;
-  const hasTypikonYaml = existsSync(join(profileDir, 'typikon.yaml'));
-  return { lines, hasTypikonYaml, claudeSection, profileFileShas };
+  return { lines, claudeSection, profileFileShas };
 }
 
 /** git cannot carry empty directories, so a profile's own file list (walked above) can
  * never create one — but the workflow a profile describes depends on some existing before
- * the first unit lands: `units/<unit>/…`, `observer/events.jsonl` (tools/lab, tools/emit),
- * and typikon.yaml's `queue: .typikon/rulings/`. Created only when ABSENT: once a unit (or
- * typikon) has put real content there, this is a no-op, never a clobber. */
-export const SCAFFOLD_DIRS = ['units', 'observer', '.typikon/rulings'];
+ * the first unit lands: `units/<unit>/…` and `observer/events.jsonl` (tools/lab, tools/emit).
+ * Created only when ABSENT: once a unit has put real content there, this is a no-op, never a clobber. */
+export const SCAFFOLD_DIRS = ['units', 'observer'];
 
 export function ensureScaffoldDirs(root: string, dirs: string[] = SCAFFOLD_DIRS, dryRun = false): string[] {
   const lines: string[] = [];

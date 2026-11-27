@@ -1,0 +1,20 @@
+UNIT glue_plan
+KIND FUNCTIONAL
+ANCHOR cli/words/glue/gluePlan.mjs export gluePlan at git 769eac86, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE GlueStep = enum[warnStandIns, sayStandIns, printJson, sayNone, saySummary, sayHeader, sayRows, sayMore, sayUnread, sayFlutter, sayLegend]
+TYPE GlueFacts = record[json: bool, standIns: i64, glue: i64, unread: i64]
+SIG glue_plan(f: GlueFacts) -> list[GlueStep]
+ENVELOPE f is what rdv glue knows once the project is read: json, whether --json was given; standIns, how many functions the project's configuration says a held word stands for; glue, how many functions outside the held words decide or calculate something; unread, how many source files could not be read. Each number is whole, from 0 to 100000.
+DEPENDS-ON none
+DESCRIPTION The steps rdv glue takes once the project is read: what the project counts as stated by a stand-in, then the JSON, or nothing found, or the summary, the rows and the notes.
+BEHAVIOR
+R1 Every answer begins with warnStandIns, and next comes sayStandIns only when standIns is 1 or more. This opening is the same whatever the rest of f is, json included.
+R2 When json is true, the one step printJson follows the opening and ends the answer, whatever glue and unread are.
+R3 Otherwise, when glue is 0, the one step sayNone follows the opening and ends the answer, whatever unread is.
+R4 Otherwise these follow the opening, in this order: saySummary, sayHeader, sayRows, sayMore, then sayUnread only when unread is 1 or more, then sayFlutter, sayLegend.
+PROVENANCE recorded by rdv from cli/words/glue/gluePlan.mjs
+ORACLE value -> oracles/glue_plan.json CANONICAL-SHA256 2a670b41a8e63ed732b13eed8cf8777c0bbf002367f8c8d04553776e0fb712c9
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

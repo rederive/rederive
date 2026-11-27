@@ -1,0 +1,23 @@
+UNIT dart_plain_code
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/glue/dartPlainCode.mjs export dartPlainCode at git 57c6e029, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG dart_plain_code(src: text) -> text
+ENVELOPE src is Dart source: printable ASCII characters, spaces, tabs, line feeds and carriage returns, possibly empty. A word character is an ASCII letter, a digit, an underscore or a dollar sign.
+DEPENDS-ON none
+DESCRIPTION Dart source with its comments and its string literals blanked: what is left is code alone, at the same places and on the same lines.
+BEHAVIOR
+R1 The answer has exactly as many characters as src. Every character of a comment or of a string literal, its opening and closing marks included, is replaced by one space, except a line feed, which stays a line feed. Every other character is as it was. src is read from left to right; outside any comment or string it is code.
+R2 In code, two slashes begin a line comment. It runs up to, and not including, the next line feed, or to the end of src.
+R3 In code, a slash and an asterisk begin a block comment. Block comments nest: inside one, a slash and an asterisk open another, and an asterisk and a slash close the innermost open one. The comment ends when the one that began it is closed, or at the end of src.
+R4 In code, a single quote or a double quote begins a string literal. When the two characters after it are the same quote, it is a triple string: its opening mark is the three quotes, and it ends with the next three of that same quote in a row, or at the end of src; line feeds in it are kept. Otherwise it is a line string: it ends with the next of that same quote, and when a line feed or the end of src comes first it ends there, the line feed not being part of it.
+R5 A string is raw when its opening quote is directly preceded by the letter r in small type and that r is not itself directly preceded by a word character. The r is code and stays. In a raw string nothing is special but its closing mark (and, in a line string, the line feed).
+R6 In a string that is not raw, a backslash and the character after it are both part of the string, and that character is never the closing mark or the start of one, nor the start of an interpolation.
+R7 In a string that is not raw, a dollar sign directly followed by an opening curly bracket begins an interpolation. It runs to the closing curly bracket that matches it, counting curly brackets as they open and close; a string literal that begins inside it is read by R4 to R7 as a string of its own, so that a curly bracket or a quote in it is not counted and does not end anything; a comment is not looked for inside it. Everything from the dollar sign to that closing bracket is part of the string and is blanked, and so is whatever follows up to the end of src when the bracket never closes. A line feed inside an interpolation does not end a line string.
+R8 A quote, a slash or an r that R2 to R5 do not make the start of anything is code.
+PROVENANCE recorded by rdv from cli/words/glue/dartPlainCode.mjs
+R9 Where two rules meet. A backslash directly followed by a line feed, in a line string that is not raw, is the escape of R6: the string does not end at that line feed, which stays a line feed in the answer. A line string that begins inside an interpolation ends at a line feed as R4 says, and the counting of curly brackets goes on from that line feed; the last sentence of R7 is about the string the interpolation stands in. A backslash inside an interpolation, outside any string that begins there, is an ordinary character: the bracket after it is counted. EARNED challenge-1 adversaries asked which rule wins in each of the three; the code was run on each
+ORACLE value -> oracles/dart_plain_code.json CANONICAL-SHA256 9196d77cc7144a1a5053e6e828d8d7502293ead6590b3cb234a96678c4c604b1
+NOTE declared working as expected by Lane Thompson on 2026-11-20. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

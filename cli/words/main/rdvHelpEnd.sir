@@ -1,0 +1,19 @@
+UNIT rdv_help_end
+KIND FUNCTIONAL
+ANCHOR cli/words/main/rdvHelpEnd.mjs export rdvHelpEnd at git fd816609, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE HelpEnd = record[unknown: text | none, page: enum[usage, front], toError: bool, code: i64]
+SIG rdv_help_end(cmd: text | none, all: bool) -> HelpEnd
+ENVELOPE cmd is the first argument given to rdv, when it names none of rdv's commands (none when there is no argument). all says --all is among the arguments. Any text.
+DEPENDS-ON none
+DESCRIPTION How rdv ends when its first argument names no command. Help that was asked for is shown on the ordinary output and is no error; anything else is a usage error, shown the short page on the error output.
+BEHAVIOR
+R1 Help was asked for when cmd is exactly "--help", exactly "-h" or exactly "help" (lower case, nothing before or after).
+R2 When help was asked for: unknown is none, page is usage when all is true and front when it is false, toError is false and code is 0.
+R3 Otherwise: page is front whatever all is, toError is true and code is 2. unknown is none when cmd is none or the empty text; for any other text it is "rdv: unknown command '", cmd, "'" followed by one line feed (U+000A), the marks around cmd being apostrophes (U+0027).
+R4 cmd is put in exactly as given. The answer is a new record with exactly the four fields unknown, page, toError and code.
+PROVENANCE recorded by rdv from cli/words/main/rdvHelpEnd.mjs
+ORACLE value -> oracles/rdv_help_end.json CANONICAL-SHA256 24975e22640861ec9a02068bf5b6bea4ee309bde253532cf9564f887aae0a7ee
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

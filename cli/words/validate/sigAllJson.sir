@@ -1,0 +1,20 @@
+UNIT sig_all_json
+KIND FUNCTIONAL
+ANCHOR cli/words/validate/sigAllJson.mjs export sigAllJson at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG sig_all_json(sig: text) -> bool
+ENVELOPE sig is any text made of tab (code 9) and printable ASCII (codes 32 to 126), the empty text included. It is meant to be the text of a contract's SIG line.
+DEPENDS-ON none
+DESCRIPTION Whether a SIG line gives no real type at all: it names at least one type, and every type it names is json.
+BEHAVIOR
+R1 A word character is an ASCII letter (A to Z, a to z), a digit (0 to 9) or an underscore. A NAME is a letter or an underscore followed by any number of word characters. Blank means a space or a tab.
+R2 First, the function's own name is dropped: when the text begins with a NAME that is followed by any number of blanks (none too) and then "(", everything before that "(" is removed. The NAME here is the whole run of word characters at the start of the text; a text that begins otherwise is left as it is.
+R3 Then every argument name is dropped. Reading from left to right, each maximal run of word characters whose first character is a letter or an underscore, and which is followed by any number of blanks (none too) and then a colon ":", is replaced, together with those blanks and the colon, by a single colon. Maximal means the character before the run, when there is one, is not a word character: in "1ab: x" the run is "1ab", it begins with a digit, and nothing is replaced.
+R4 Then the type names are collected from what is left. Reading from left to right: at the first letter or underscore not yet read, that character and every word character right after it form one type name, and reading goes on after it. Here a name may begin in the middle of a run that began with digits: "1ab" gives the type name "ab".
+R5 The answer is true when at least one type name was collected and every one of them is exactly "json", in lower case. Otherwise it is false. "list[json]" gives the names "list" and "json", so it is false.
+R6 Examples: "f(a: json, b: json) -> json" is true; "f() -> json" is true; "json" is true; "" is false; "f(a: i64) -> json" is false; "json(json: json)" is true (R2 drops the first json, R3 the second); "f (a : json)" is true; "f(a: JSON)" is false; "a: b: json" is true.
+PROVENANCE recorded by rdv from cli/words/validate/sigAllJson.mjs
+ORACLE value -> oracles/sig_all_json.json CANONICAL-SHA256 8da747d7e8b2d01fce9070a4197cc9187cbfac46d83c1bc306075162f16e7994
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,21 @@
+UNIT reached_pieces
+KIND FUNCTIONAL
+ANCHOR cli/words/status/reachedPieces.mjs export reachedPieces at git b134fdb1, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE Piece = record[declares: list[text] | none, uses: list[text], text: text]
+SIG reached_pieces(pieces: list[Piece], start: list[i64]) -> list[i64]
+ENVELOPE pieces is the top-level statements of one module in order, at most 5000 of them. start is places in pieces counted from 0, each from 0 to one less than the number of pieces; it may be empty and may repeat a place. A place outside pieces is not answered for.
+DEPENDS-ON none
+DESCRIPTION Every piece of a module reached from the starting ones: a declaration is reached when a piece already reached uses a name it declares.
+BEHAVIOR
+R1 TAKEN starts as the places in start.
+R2 A place not in TAKEN joins it when its piece has a declares that is a list, and some entry of that list is equal, character for character, to an entry of the uses of a piece whose place is in TAKEN. This is done again and again until no place can join.
+R3 A piece whose declares is none never joins under R2: it is in the answer only when start names it.
+R4 The answer is the places in TAKEN in rising order, each once, however often start named it.
+R5 text is not read. A piece that uses a name it declares itself changes nothing.
+R6 Neither pieces nor start is changed, and no list inside them. EARNED an adversary of 2026-11-20 asked whether they are left as they were; the code changes nothing it is handed
+PROVENANCE recorded by rdv from cli/words/status/reachedPieces.mjs
+ORACLE value -> oracles/reached_pieces.json CANONICAL-SHA256 36e929810ebda73e1e8a67d4bb7c61ff41b0b47b2e0139e01b1dcbfb2fd92e2e
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

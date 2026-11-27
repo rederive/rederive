@@ -1,0 +1,20 @@
+UNIT guard_args_ending
+KIND FUNCTIONAL
+ANCHOR cli/words/main/guardArgsEnding.mjs export guardArgsEnding at git 405101b2, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE OutLine = record[to: enum[out, err], kind: enum[text, initUsage, usage, front], text: text]
+TYPE Ending = record[lines: list[OutLine], code: i64]
+SIG guard_args_ending(base: text | none, head: text | none) -> Ending | none
+ENVELOPE base and head are the two arguments after "rdv guard": the lockfile before a change and the lockfile after it (each none when it was not given). Any texts.
+DEPENDS-ON none
+DESCRIPTION How rdv guard ends before it starts when it was not given two lockfiles: its usage line, and exit code 2. None when it goes ahead.
+BEHAVIOR
+R1 The arguments are at fault when base is none or the empty text, or head is none or the empty text, or base begins with two hyphens ("--", U+002D twice). A base that begins with one hyphen only, and a head that begins with hyphens, are not at fault.
+R2 When they are at fault the answer is an Ending with code 2 and one line: to out (the ordinary output, not the error output), kind text, text "usage: rdv guard <base-lock> <head-lock> [--reporter human|github|ado|json]".
+R3 Otherwise the answer is none.
+R4 The answer, when it is not none, is a new record with exactly the two fields lines and code; the line has exactly the three fields to, kind and text.
+PROVENANCE recorded by rdv from cli/words/main/guardArgsEnding.mjs
+ORACLE value -> oracles/guard_args_ending.json CANONICAL-SHA256 2e569e3836fa6f00ff2031a31cbb635f03ff75e198aa747524251b1f09f404bd
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

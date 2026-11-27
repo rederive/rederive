@@ -43,7 +43,7 @@ function existingConsumerProfile(): string {
   mkdirSync(join(pdir, '.github/workflows'), { recursive: true });
   writeFileSync(join(pdir, 'profile.json'), JSON.stringify({ lang: 'rust', type: 'game', version: '1.0.0' }));
   writeFileSync(join(pdir, 'CLAUDE.section.md'), [SECTION_HEADING, DISTINCTIVE_1, DISTINCTIVE_2, ''].join('\n'));
-  writeFileSync(join(pdir, 'typikon.yaml'), 'aspects: []\n');
+  writeFileSync(join(pdir, 'notes.yaml'), 'notes: []\n');
   writeFileSync(join(pdir, 'tools/emit'), '#!/bin/sh\necho "profile emit v2"\n');
   chmodSync(join(pdir, 'tools/emit'), 0o755);
   writeFileSync(join(pdir, 'contracts/game.contract.yaml'), 'name: game\n');

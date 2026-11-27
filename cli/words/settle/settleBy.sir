@@ -1,0 +1,37 @@
+UNIT settle_by
+KIND FUNCTIONAL
+ANCHOR cli/words/settle/settleBy.mjs export settleBy at git 3eeb97e7, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SettleBy = record[by: text, head: text, word: text | none, label: bool]
+SIG settle_by(r: json) -> SettleBy
+ENVELOPE r is one row of an answers file given to rdv settle, as a JSON reader gives it: any JSON value. When r is a map that has the key by, the value there is a text or none; a row whose by is anything else (a number, a truth value, a list, a map) is not answered for.
+DEPENDS-ON none
+DESCRIPTION What one row of a settle answers file names as the line that settles a point: the whole of its "by" trimmed, its first word, its second word, and whether the first word is a label a line of a contract can have.
+BEHAVIOR
+R1 White space here means the characters of TABLE WHITE_SPACE, and no others.
+R2 by is the text r holds under the key by, with all white space removed from its start and its end. When r is not a map, or is a map without the key by, or holds none there, by is the empty text.
+R3 by is cut into words at every run of one or more white space characters. head is the first word and word is the second. When by is the empty text, head is the empty text and word is none. When by has only one word, word is none. Words after the second are not in the answer.
+R4 label is true when head is the letter R (capital) followed by one or more of the digits 0 to 9 and nothing else, or when head is exactly one of ENVELOPE, SCOPE, INVARIANT, TABLE, PINNED, OUT-OF-DOMAIN, UNGUARDED-PRECONDITION, DESCRIPTION, SIG, ORACLE-CLASS. Otherwise label is false: so it is false for person, for DEPENDS-ON, for NOTE, for r2 and for the empty text.
+R5 The answer is a record with exactly by, head, word and label. Other keys of r are not looked at.
+R6 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+TABLE WHITE_SPACE — the characters that are white space when a text is trimmed or cut into words: code point | what it is
+  U+0009 | character tabulation
+  U+000A | line feed
+  U+000B | line tabulation
+  U+000C | form feed
+  U+000D | carriage return
+  U+0020 | space
+  U+00A0 | no-break space
+  U+1680 | ogham space mark
+  U+2000 through U+200A | the eleven spaces from en quad to hair space
+  U+2028 | line separator
+  U+2029 | paragraph separator
+  U+202F | narrow no-break space
+  U+205F | medium mathematical space
+  U+3000 | ideographic space
+  U+FEFF | zero width no-break space
+PROVENANCE recorded by rdv from cli/words/settle/settleBy.mjs
+ORACLE value -> oracles/settle_by.json CANONICAL-SHA256 1671ac797a1008e05d5190ff60e2805ffe857db58cddc293a247b10dd00c0d1c
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

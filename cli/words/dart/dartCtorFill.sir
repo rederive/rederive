@@ -1,0 +1,23 @@
+UNIT dart_ctor_fill
+KIND FUNCTIONAL
+ANCHOR cli/words/dart/dartCtorFill.mjs export dartCtorFill at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE CtorParam = record[name: text | none, named: bool]
+TYPE CtorArg = record[name: text, named: bool]
+TYPE CtorFill = record[refusal: text | none, args: list[CtorArg], rest: list[text]]
+SIG dart_ctor_fill(cls: text, plan: list[CtorParam], fields: list[text]) -> CtorFill
+ENVELOPE cls is the name of a Dart class. plan is the parameters of its constructor in the order the constructor takes them (the empty list when it takes none); a parameter's name is none when no name could be read. fields is the names of the fields the SIG gives the class, in order, with no name twice. Texts are printable ASCII (codes 32 to 126); each list holds at most 50.
+DEPENDS-ON none
+DESCRIPTION How a Dart class is made from the fields a SIG gives it: which fields go to its constructor, in the constructor's order, and which are set after the class is made.
+BEHAVIOR
+R1 The parameters of plan are taken in order. A parameter whose name is equal to one of fields becomes an argument: a record with that name and the parameter's named, added to args.
+R2 A parameter whose name is not one of fields (a name of none is never one) is passed over when its named is true: an optional parameter the SIG has no field for.
+R3 A parameter whose name is not one of fields and whose named is false stops everything: the answer has refusal set to the text of R4, args holding the arguments added before that parameter, and rest empty. Later parameters are not read.
+R4 The refusal is "the constructor of ", cls, " takes ", the parameter's name (or "something with no name" when the name is none), ", which is not one of the fields the SIG gives it (", the names of fields joined by ", ", and ")".
+R5 When no parameter stops it, refusal is none, args is the arguments in the order of plan, and rest is the names of fields that are the name of no argument, in the order of fields. With an empty plan every field is in rest.
+R6 The same name twice in plan gives two arguments.
+PROVENANCE recorded by rdv from cli/words/dart/dartCtorFill.mjs
+ORACLE value -> oracles/dart_ctor_fill.json CANONICAL-SHA256 c85625ff3c5250a732e49cac9f2f6fe95e72ff9913b07332e24dd96bb10911fd
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

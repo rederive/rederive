@@ -1,0 +1,20 @@
+UNIT lang_only_halt
+KIND FUNCTIONAL
+ANCHOR cli/words/check/langOnlyHalt.mjs export langOnlyHalt at git d31394af, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG lang_only_halt(only: list[text], carried: list[text]) -> text | none
+ENVELOPE only is the languages the person named with rdv check --lang (js, ts, rust and the like), each once, in the order given; it may be empty. carried is the languages the bundle carries a variant for, each once, in the order first met; it may be empty. Any texts, the empty text too; neither list holds the same text twice.
+DEPENDS-ON none
+DESCRIPTION Why rdv check --lang cannot go ahead: the bundle does not carry a language that was asked for. None when it can go ahead.
+BEHAVIOR
+R1 ABSENT is the entries of only that are not an entry of carried, in the order of only. Two entries are the same when they are the same text, character for character.
+R2 When carried holds one entry or more and ABSENT is empty, the answer is none. This holds when only is empty too.
+R3 In every other case the answer is a text that begins "--lang ", then the entries of only joined by a comma with no space (","), then a colon and one space (": "), then the clause of R4 or R5. Nothing follows the clause; there is no full stop at the end.
+R4 When carried is empty the clause is "this bundle has no per-language variants", whatever only is.
+R5 When carried holds one entry or more (so ABSENT is not empty) the clause is: "this bundle carries no lang:", then the entries of ABSENT joined by ", lang:" (a comma, one space, then lang and a colon), then " (it carries ", then every entry of carried in order, each with "lang:" before it, joined by a comma and one space (", "), then ")".
+R6 Entries are put in exactly as given. Neither list is changed.
+PROVENANCE recorded by rdv from cli/words/check/langOnlyHalt.mjs
+ORACLE value -> oracles/lang_only_halt.json CANONICAL-SHA256 8fde22797bb17d257dd76876c87d451ee3fd529b83018c5dd5a53b30e492efaf
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

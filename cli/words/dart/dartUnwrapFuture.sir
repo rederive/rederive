@@ -1,0 +1,18 @@
+UNIT dart_unwrap_future
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/dart/dartUnwrapFuture.mjs export dartUnwrapFuture at git f39a5d07, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG dart_unwrap_future(ret: text) -> record[type: text, isAsync: bool]
+ENVELOPE ret is a Dart return type as written: printable ASCII characters, spaces, tabs, line feeds, vertical tabs, form feeds and carriage returns, possibly empty. Whitespace means space, tab, line feed (code 10), vertical tab (code 11), form feed (code 12) and carriage return (code 13). A word character is an ASCII letter, a digit or an underscore. A name is an ASCII letter, an underscore or a dollar sign followed by any number of word characters and dollar signs.
+DEPENDS-ON none
+DESCRIPTION A Dart return type with the Future around it taken off, and whether there was one.
+BEHAVIOR
+R1 ret has a Future around it when all of this holds: it begins with exactly Future or exactly FutureOr (capitals as written, nothing before it, not even whitespace); directly after that word comes any whitespace and then an opening angle bracket; and the very last character of ret is a closing angle bracket.
+R2 When it has, type is everything between that opening angle bracket and that last closing angle bracket, with whitespace removed from both ends, and isAsync is true. What is inside is not looked at: it may be empty, and it may itself begin with Future, which is left as it is.
+R3 Otherwise type is ret exactly as given, whitespace included, and isAsync is false. So Future with no angle bracket, a type that only begins with the letters Future (FutureProvider<int>), and a Future followed by anything after its closing bracket (a question mark, a space) are all left as they are.
+PROVENANCE recorded by rdv from cli/words/dart/dartUnwrapFuture.mjs
+R4 "Any whitespace" in R1 means none, one or more whitespace characters: the opening angle bracket may come directly after the word, as it usually does. EARNED challenge-1 adversaries asked whether whitespace is required there; the code was run on "Future<int>" and on "Future <int>" and answered int and true for both
+ORACLE value -> oracles/dart_unwrap_future.json CANONICAL-SHA256 a1d56c47ffb1ec78e4d67211cafc3f28fc32e553d815a14d25eb813c7d1b5d29
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,21 @@
+UNIT restamped
+KIND FUNCTIONAL
+ANCHOR cli/words/defs/restamped.mjs export restamped at git 5f040937, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE DefLine = record[text: text, kind: enum[head, top, blank, asOf, body], stamp: text | none]
+SIG restamped(lines: list[DefLine], day: text) -> list[text]
+ENVELOPE lines is a definitions file line by line, at most 2000 lines: text is the line; kind is what the line is (head opens a definition, top is another line at the left margin, blank is a blank line, asOf is an AS-OF line, body is any other indented line); stamp is the fingerprint to write for the definition a head line opens, or none when that definition is not being stamped, and is always none on a line that is not a head. day is the date written beside each fingerprint. Each text is printable ASCII (codes 32 to 126) and tabs, the empty text included.
+DEPENDS-ON none
+DESCRIPTION The lines of a definitions file with fingerprints written in: each definition being stamped loses its old AS-OF lines and gains one new AS-OF line at the end of its block.
+BEHAVIOR
+R1 The answer is the texts of lines, in order, with some left out and some new lines put in, as R2 to R5 say. No line's text is changed.
+R2 A definition is open from a head line whose stamp is a text until the next line whose kind is head, top or blank, or until the end of the list. Only one definition is open at a time.
+R3 While a definition is open, every asOf line is left out. An asOf line met while none is open is kept.
+R4 When an open definition ends at a head, top or blank line, the new line is put in just before that line; when it ends at the end of the list, the new line is the last line of the answer.
+R5 The new line is two spaces, "AS-OF ", the stamp of the head line that opened the definition, one space, and day.
+R6 A head line whose stamp is none opens nothing: the lines after it are kept as they are, asOf lines included. body lines are always kept and never end a definition.
+PROVENANCE recorded by rdv from cli/words/defs/restamped.mjs
+ORACLE value -> oracles/restamped.json CANONICAL-SHA256 7f23cf747d4f0e0a248f37ce8062595f682cf9dc7900225c46efae089f4cad94
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

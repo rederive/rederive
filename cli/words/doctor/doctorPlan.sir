@@ -1,0 +1,21 @@
+UNIT doctor_plan
+KIND FUNCTIONAL
+ANCHOR cli/words/doctor/doctorPlan.mjs export doctorPlan at git aaad8b62, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE DoctorFacts = record[hasLock: bool, brief: bool, strict: bool, statuses: list[text], portable: bool | none]
+TYPE DoctorPlan = record[steps: list[text], code: i64]
+SIG doctor_plan(f: DoctorFacts) -> DoctorPlan
+ENVELOPE f is what rdv doctor knows before it prints. hasLock: the project has a rederive.lock. brief and strict: --brief and --strict were given. statuses: the standing of each row of its report, in order (OK, DRIFT, MISSING, STALE-LOCK, LEGACY-LOCK; any texts, and the empty list when there is no lock). portable: what the lock says of the plugin's marketplace, true or false (none when it says nothing). Any combination.
+DEPENDS-ON none
+DESCRIPTION What rdv doctor does for a project: say there is no lock; print one line; or print the full report, with a note when the plugin's marketplace is tied to this machine. And its exit code: --strict fails a build on any row that is not OK.
+BEHAVIOR
+R1 When hasLock is false: steps is the one step "noLock" and code is 0, whatever the rest is, strict too.
+R2 Otherwise code is 1 when strict is true and at least one entry of statuses is any text other than exactly "OK"; in every other case code is 0 (strict false, or every status exactly "OK", or no statuses).
+R3 When hasLock is true and brief is true: steps is the one step "brief". portable is not looked at.
+R4 When hasLock is true and brief is false: steps is "header", "rows", "commands", in that order, followed by "note" only when portable is false. A portable that is none or true adds nothing.
+R5 The answer has exactly the two fields steps and code.
+PROVENANCE recorded by rdv from cli/words/doctor/doctorPlan.mjs
+ORACLE value -> oracles/doctor_plan.json CANONICAL-SHA256 54358c0cedd2eb8996862c65b4691f5cc8d4ca3987ed336cd603fb101fd5c959
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,24 @@
+UNIT dart_enum_values
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/dart/dartEnumValues.mjs export dartEnumValues at git 2d003077, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG dart_enum_values(src: text, name: text) -> list[text] | none
+ENVELOPE src is Dart source: printable ASCII characters, spaces, tabs, line feeds, vertical tabs, form feeds and carriage returns, possibly empty. name is a Dart identifier: an ASCII letter or underscore followed by ASCII letters, digits and underscores. Whitespace means space, tab, line feed (code 10), vertical tab (code 11), form feed (code 12) and carriage return (code 13).
+DEPENDS-ON none
+DESCRIPTION The values of a Dart enum, in the order declared, or none when the source declares no enum of that name.
+BEHAVIOR
+R1 First every line comment is removed from src: two slashes and everything after them up to, and not including, the end of that line. This is done wherever two slashes stand, with no regard for quotes.
+R2 The enum is looked for in what is left: the word enum (not directly preceded by a letter, digit or underscore), then one or more whitespace characters, then name (not directly followed by a letter, digit or underscore), then any characters that are not an opening curly bracket, then an opening curly bracket. The first place this is found is used. If it is found nowhere, the answer is none.
+R3 The body is everything after that opening curly bracket up to, and not including, the first semicolon or closing curly bracket after it, or up to the end of the text if neither comes.
+R4 The body is cut at every comma into pieces. In each piece, every annotation is deleted: an at sign followed by one or more letters, digits or underscores, and then, if an opening round bracket comes directly after, that bracket and everything up to and including the next closing round bracket. Then whitespace at both ends of the piece is removed.
+R5 A piece gives a value when it now begins with an ASCII letter, an underscore or a dollar sign: the value is that character and every letter, digit, underscore or dollar sign directly after it. A piece that begins with anything else, or is empty, gives nothing.
+R6 The answer is the list of values in the order of their pieces. It may be empty.
+PROVENANCE recorded by rdv from cli/words/dart/dartEnumValues.mjs
+R7 A line ends only at a line feed (the character with code 10). A carriage return (code 13) does not end a line: a line comment runs on through it, up to the next line feed or the end of the text. EARNED challenge-1 adversaries asked whether a lone carriage return ends a line comment; the code was run on "enum A {a, // c", a carriage return, " b}" and answered the one value a
+R8 An annotation's brackets are deleted only when they close inside the same piece. If an opening round bracket comes directly after the annotation's name and no closing round bracket follows it in the piece, only the at sign and the name are deleted and the bracket stays, so the piece then begins with a bracket and gives nothing. EARNED challenge-1 adversaries asked what an unclosed annotation bracket leaves; the code was run on "enum A {@Foo(x y, b}" and answered the one value b
+R9 Annotations are deleted in one pass from left to right, each starting where the one before ended. What a deletion leaves is not read again, and an at sign that is not followed by a letter, digit or underscore is left where it is. EARNED challenge-1 adversaries asked whether deletion is repeated; the code was run on "enum A {@@x(1)abc, d}" and answered the one value d
+R10 Letters are matched exactly as written, capital or small: the word enum must be in small letters, and name must stand in src in the same capitals and small letters as it was given. EARNED challenge-2 adversaries asked whether the match ignores capitals; the code was run on "ENUM A {a}" with the name A and on "enum A {a}" with the name a, and answered none both times
+ORACLE value -> oracles/dart_enum_values.json CANONICAL-SHA256 ffc6797424c5bc98b95fc68ed2306c230e6ce6bc30618c6e301ade3b87c0899a
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

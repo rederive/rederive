@@ -1,0 +1,19 @@
+UNIT assemble_start
+KIND FUNCTIONAL
+ANCHOR cli/words/port/assembleStart.mjs export assembleStart at git f7e36631, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE AssembleStep = enum[refuseUsage, check, refuseDriver, gather, sayUnchanged, sayChanged, exitFailed, refuseNothing, refuseForeign, clearOld, build, writeManifest, sayPackage, sayLeft, sayCheckHint, exitByBuild]
+SIG assemble_start(out: text | none, check: bool, canAssemble: bool) -> list[AssembleStep]
+ENVELOPE out is the folder rdv assemble was given with --out, never empty, or none when the option was not given: printable ASCII (codes 32 to 126). check says whether --check was given. canAssemble says whether the language's driver on this machine is able to assemble a package.
+DEPENDS-ON none
+DESCRIPTION What rdv assemble does first, as a list of one step: show its usage, check an assembled package, refuse a driver that cannot assemble, or gather the graded words.
+BEHAVIOR
+R1 When out is none the answer is the one step refuseUsage, whatever the rest is.
+R2 Otherwise, when check is true, the answer is the one step check, whatever canAssemble is: checking a package needs no driver that can assemble.
+R3 Otherwise, when canAssemble is false, the answer is the one step refuseDriver.
+R4 Otherwise the answer is the one step gather.
+PROVENANCE recorded by rdv from cli/words/port/assembleStart.mjs
+ORACLE value -> oracles/assemble_start.json CANONICAL-SHA256 c94e422a5f1b705e4f76c93f4679021973ded9aa5f604a635c39f344f3fbe6df
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

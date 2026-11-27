@@ -1,0 +1,20 @@
+UNIT settle_recorded
+KIND FUNCTIONAL
+ANCHOR cli/words/settle/settleRecorded.mjs export settleRecorded at git 5028f6a1, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SettleRecorded = record[record: bool, exit: i64, says: list[text]]
+SIG settle_recorded(rows: i64, bad: list[text]) -> SettleRecorded
+ENVELOPE rows is how many answers the answers file given to rdv settle holds, a whole number from 0 to 1000000. bad has one text for each of those answers that cannot stand, in the order of the file: the number of the point it names, a colon, and what is wrong with it; any texts, and the list may be empty. bad is expected to be no longer than rows, but a longer one is answered for by R3.
+DEPENDS-ON none
+DESCRIPTION Whether a file of answers to open points is recorded whole, in part or not at all. One answer that cannot stand does not undo the others.
+BEHAVIOR
+R1 The answer is a record with exactly record, exit and says. N is the number of items in bad.
+R2 When bad is empty: record true, exit 0, says an empty list. This holds when rows is 0 too.
+R3 Otherwise, when N is rows or more (no answer can stand): record false, exit 1, and says is "Nothing was recorded. N answer(s) cannot stand:" followed by one line for each of the FIRST 20 items of bad, in order: two spaces, "point ", and the item. Items after the twentieth are not shown and nothing says so.
+R4 Otherwise (some can stand and some cannot): record true, exit 1, and says is "N answer(s) were NOT recorded, because they cannot stand as written; the other M were recorded. Put these right and record them again:" where M is rows less N, followed by one line for EVERY item of bad, in order, however many: two spaces, "point ", and the item.
+R5 "answer(s)" is written just so whatever N is. The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/settle/settleRecorded.mjs
+ORACLE value -> oracles/settle_recorded.json CANONICAL-SHA256 70f61b83f09b5942892ff28cce7693a8d152b269f070a2f212206632e173ef9b
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

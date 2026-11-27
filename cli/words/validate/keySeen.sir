@@ -1,0 +1,23 @@
+UNIT key_seen
+KIND FUNCTIONAL
+ANCHOR cli/words/validate/keySeen.mjs export keySeen at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG key_seen(k: text, hay: text) -> bool
+ENVELOPE k is one key of a TABLE of a contract: any text of printable ASCII (codes 32 to 126), the empty text included, except that a key written as "U+" and hex digits naming a code point above 10FFFF, or one from D800 to DFFF, is not answered for. hay is every recorded call and answer of the word written as one JSON text: any text of Unicode characters.
+DEPENDS-ON none
+DESCRIPTION Whether a TABLE key appears in the recorded answers, given as one searchable text. A key may be a code point, a word, a value in quotes, or several values side by side.
+BEHAVIOR
+R1 BARE is k without its quotes: when k has two characters or more, begins with a double quote (code 34) and ends with one, BARE is k without its first and its last character. Otherwise BARE is k.
+R2 "Stands in" means the characters of one text appear together and in order somewhere in the other, exactly as written. QUOTED(x) is x written as a JSON text: a double quote, then the characters of x with every backslash (code 92) written as two backslashes and every double quote written as a backslash and a double quote, then a double quote.
+R3 A code point key. When BARE is exactly "U+" followed by four, five or six characters that are each 0 to 9 or A to F (capitals only), CH is the one character whose code point those hex digits name. The answer is true when CH stands in hay, or when the JSON form of CH stands in hay; otherwise it is false, and no later rule is read.
+R4 A word key. Otherwise, when BARE is an ASCII letter followed by two or more characters that are each an ASCII letter, a digit, an underscore or a hyphen, the answer is true when BARE stands as a word in HAY2. HAY2 is hay with every run of one or more backslashes that is followed by "n", "t" or "r" replaced, run and letter together, by one space. BARE stands as a word where it stands in HAY2 with no ASCII letter, digit or underscore right before it and none right after it; the start and the end of HAY2 count as neither. When it does not stand as a word, R5 is read.
+R5 Otherwise the answer is true when QUOTED(BARE) stands in hay. It is also true when BARE, cut into pieces at every run of spaces, has a piece of two characters or more for which QUOTED(piece) stands in hay. Otherwise it is false.
+R6 What follows: the key "ab" with a hay that holds ab in double quotes is true by R5; the key "list tuple" is true when hay holds either list or tuple in double quotes; a key of single characters apart ("a b") is true only when the whole of it in double quotes stands in hay; the empty key is true only when hay holds two double quotes side by side.
+R7 The JSON form of CH, for a control character, is: backslash and "b" for code 8, backslash "t" for 9, backslash "n" for 10, backslash "f" for 12, backslash "r" for 13; for any other code below 32 a backslash, "u" and the code as four lower-case hex digits (code 1 is backslash "u0001").
+R8 The JSON form of any other CH is: backslash and double quote for code 34; two backslashes for code 92; and CH itself for every other character.
+PROVENANCE recorded by rdv from cli/words/validate/keySeen.mjs
+R9 In R4, any one place is enough: when BARE stands in HAY2 more than once, the answer is true if at least one of those places has no ASCII letter, digit or underscore on either side, wherever the others are ("line" in "anline line" is true). And a run of backslashes before "n", "t" or "r" is replaced whatever its length, an even length too: two backslashes, "n", then "line" gives a HAY2 of a space and "line", which is true. EARNED asker-1 asked whether only the first place is tried and whether an even run of backslashes is left alone; the code was run on both and answered true
+ORACLE value -> oracles/key_seen.json CANONICAL-SHA256 e6664089a5e87fe658cf29783e164752069572c4dd1406b0944389f994a7c935
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

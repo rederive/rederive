@@ -1,0 +1,19 @@
+UNIT dart_getter_of
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/dart/dartGetterOf.mjs export dartGetterOf at git f39a5d07, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG dart_getter_of(body: text, fn: text) -> record[isStatic: bool, ret: text] | none
+ENVELOPE body is a piece of Dart source with comments and annotations already taken out: printable ASCII characters, spaces, tabs, line feeds, vertical tabs, form feeds and carriage returns, possibly empty. fn is a Dart identifier of ASCII letters, digits and underscores, not beginning with a digit. Whitespace means space, tab, line feed (code 10), vertical tab (code 11), form feed (code 12) and carriage return (code 13). A word character is an ASCII letter, a digit or an underscore. A name is an ASCII letter, an underscore or a dollar sign followed by any number of word characters and dollar signs.
+DEPENDS-ON none
+DESCRIPTION A getter of a given name in a piece of Dart: its type as written and whether it is marked static, or none when there is none.
+BEHAVIOR
+R1 A getter is looked for at each starting point in body, taken in order from the left: the very start of body, and the place directly after each semicolon, each closing curly bracket and each line feed. The first starting point from which a getter can be read is used, and no later one is looked at. If none can, the answer is none.
+R2 From a starting point a getter is read as: any whitespace characters other than a line feed, as many as there are; then any number of marks, each the word static followed by one or more whitespace characters; then the type; then one or more whitespace characters; then the word get; then one or more whitespace characters; then fn, which must not be directly followed by a word character.
+R3 The type is one or more characters, none of them a semicolon, a curly bracket, an equals sign or a line feed, and the first of them is not a whitespace character: whitespace alone is never a type, and the whitespace skipped in R2 is never given back to be one. It ends at the first place after which whitespace, get, whitespace and fn follow as R2 says. The whitespace between the type and get, and between get and fn, may include line feeds.
+R4 A word static is a mark only when a type can still be read after it. When taking it as a mark would leave no type (as in "static get n"), it is part of the type instead.
+R5 The answer has ret, the type with whitespace removed from both ends, and isStatic, which is true when at least one mark was read and false otherwise.
+PROVENANCE recorded by rdv from cli/words/dart/dartGetterOf.mjs
+ORACLE value -> oracles/dart_getter_of.json CANONICAL-SHA256 90fa9efe72690a47f18dc0dae700ed7c811bdcd8a52fc80ec763ce7eb02024e0
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

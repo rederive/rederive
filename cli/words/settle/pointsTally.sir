@@ -1,0 +1,20 @@
+UNIT points_tally
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/settle/pointsTally.mjs export pointsTally at git 7444803, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+TYPE PointState = record[by: text | none, decided: bool]
+TYPE PointsTally = record[all: i64, settled: i64, person: i64, waiting: i64, open: i64]
+SIG points_tally(points: list[PointState]) -> PointsTally
+ENVELOPE any list of points; by is none or any text.
+DESCRIPTION Where the points raised by builders and adversaries stand.
+BEHAVIOR
+R1 all is the number of points.
+R2 open is the number of points whose by is none.
+R3 person is the number of points whose by is exactly "person".
+R4 waiting is the number of points whose by is exactly "person" and whose decided is false.
+R5 settled is all minus open minus person: the points answered by naming a line of the contract. decided is not read for a point whose by is not "person".
+PROVENANCE recorded by rdv from cli/words/settle/pointsTally.mjs
+ORACLE value -> oracles/points_tally.json CANONICAL-SHA256 00580f3d0233295a43fefa677cf91ede9d26b6accc6d54692aeb00fea3aa1e45
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

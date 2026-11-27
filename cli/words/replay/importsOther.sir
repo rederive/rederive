@@ -1,0 +1,39 @@
+UNIT imports_other
+KIND FUNCTIONAL
+ANCHOR cli/words/replay/importsOther.mjs export importsOther at git ee301e7a, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG imports_other(text: text | none) -> bool
+ENVELOPE text is the source of a JavaScript or TypeScript file, or none when there is no such file. Any text is answered for, the empty text included, with any characters in it.
+DEPENDS-ON none
+DESCRIPTION Whether a piece of JavaScript or TypeScript source brings in another file. It reads the text as characters, not as a program: a form inside a comment or a string counts too.
+BEHAVIOR
+R1 For none the answer is false. Otherwise the answer is true when at least one of the four forms R4 to R7 is found anywhere in text, and false when none is.
+R2 Words used below. A blank is one of the characters of TABLE WHITE_SPACE. A line break is one of four of them: line feed (U+000A), carriage return (U+000D), line separator (U+2028), paragraph separator (U+2029). A word character is an ASCII letter (A to Z, a to z), a digit 0 to 9 or an underscore; no other character is one. A quote is a single quote (U+0027) or a double quote (U+0022); a backtick is not one. The keywords import, from and require are matched in lower case only.
+R3 "import" HEADS A LINE when, going back from its letter i over the unbroken run of blanks that stands right before it (the run may be empty), either the start of text is reached, or the run holds at least one line break. So import right at the start of text heads a line; import after spaces or tabs at the start of text does; import after a line break and any blanks does; import after a non-blank character and then only spaces or tabs does not.
+R4 Form one (an import with a from clause): "import" that heads a line; then a blank (the character right after the t must be a blank); then, somewhere after that blank, the four letters "from", with no semicolon (U+003B) anywhere between that blank and the f; then any number of blanks, also none; then a quote. Between the blank and "from" there may be nothing at all or any characters but a semicolon, line breaks included, so the clause may run over several lines. "from" need not stand at a word start: the letters are enough. Nothing is asked of what follows the quote.
+R5 Form two (a bare import): "import" that heads a line; then any number of blanks, also none; then a quote.
+R6 Form three (a dynamic import): "import" with no word character right before it (the start of text will do, and so will any character that is not a word character, a dot or a dollar sign for instance); then any number of blanks, also none; then an opening round bracket. It need not head a line.
+R7 Form four (a require): "require" with no word character right before it; then any number of blanks, also none; then an opening round bracket. It need not head a line.
+R8 Nothing is asked of what comes after a form, and a form may begin anywhere a rule allows, whatever was matched or tried before it. Blanks in R4 to R7 may be line breaks. The text is not changed.
+TABLE WHITE_SPACE — the characters that are white space when a text is trimmed or cut into words: code point | what it is
+  U+0009 | character tabulation
+  U+000A | line feed
+  U+000B | line tabulation
+  U+000C | form feed
+  U+000D | carriage return
+  U+0020 | space
+  U+00A0 | no-break space
+  U+1680 | ogham space mark
+  U+2000 through U+200A | the eleven spaces from en quad to hair space
+  U+2028 | line separator
+  U+2029 | paragraph separator
+  U+202F | narrow no-break space
+  U+205F | medium mathematical space
+  U+3000 | ideographic space
+  U+FEFF | zero width no-break space
+PROVENANCE recorded by rdv from cli/words/replay/importsOther.mjs
+R9 The keywords are their ASCII lower-case letters exactly: a look-alike character (a full-width letter, a letter that some case rule would turn into an ASCII one) is not one of them, and no case folding is done. A character outside the basic plane right before import or require is not a word character, however the text is read. EARNED the asker asked before any build; the code was run on a full-width i before "mport(x)" (false), on an emoji right before "require(x)" (true) and on a lone surrogate right before "import(x)" (true).
+ORACLE value -> oracles/imports_other.json CANONICAL-SHA256 1be45fd3598c90505c23fbca3fc74a6d55b398725526d983f3f12196cb6426e2
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

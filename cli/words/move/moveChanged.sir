@@ -1,0 +1,27 @@
+UNIT move_changed
+KIND FUNCTIONAL
+ANCHOR cli/words/move/moveChanged.mjs export moveChanged at git 9137b208, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE MovedCheck = record[name: text, rules: bool, contract: bool, signature: bool, answers: bool, code: bool, gave: bool, gives: bool, standingWas: text, standingIs: text, accepted: bool]
+SIG move_changed(f: MovedCheck) -> list[text]
+ENVELOPE f is one held function compared before and after a move. name, standingWas and standingIs are any texts of at most 1000 characters.
+DEPENDS-ON none
+DESCRIPTION What a move would change of one held function besides its address. A move that changes any of these is refused; an empty list means the function is held exactly as it was.
+BEHAVIOR
+R1 The answer holds one line for each of the following that holds, in this order; when none holds it is the empty list. Each line is name as given, a colon, one space, the words written below, and a full stop.
+R2 rules is false: its rules would change
+R3 contract is false: its contract would change in more than its address
+R4 signature is false: its signature or its types would change
+R5 answers is false: its recorded answers would change
+R6 code is false: its code would change in more than the address of an import
+R7 gave is true and gives is false: it would no longer give its recorded answers
+R8 standingWas and standingIs are not the same text, compared character for character: it stands as <standingWas> and would stand as <standingIs>
+R9 accepted is false: the record of who declared it working would change
+R10 In R8, <standingWas> and <standingIs> stand for those fields as given. When gave is false R7 never holds, whatever gives is. Each of R2 to R9 is looked at on its own: no line keeps another out, and the full stop is always added, whatever the line ends in.
+R11 Every text is used exactly as given, and two texts are the same only when they are the same UTF-16 code units in the same order: nothing is trimmed, cut short or collapsed, no letter case is folded, no Unicode form is made the same as another, no path is tidied, a lone surrogate is a code unit like any other, and no character has a special meaning. Where the signature says none, the one absent value is meant that the recorded answers show; a value of another type than the signature names, a missing argument, and a text or number beyond what the envelope allows are not answered for. Nothing handed in is changed.
+R12 Where the envelope gives a length in characters, a character is one UTF-16 code unit, so a character outside the Basic Multilingual Plane counts as two. A field the type of a record does not name is not read: a record that has one is answered exactly as if that field were not there. EARNED challenge-1 adversaries asked how the 1000 characters are counted and whether f may carry a field MovedCheck does not name; the code was run on a record with a twelfth field and gave the answer it gives without it; it measures no length
+PROVENANCE recorded by rdv from cli/words/move/moveChanged.mjs
+ORACLE value -> oracles/move_changed.json CANONICAL-SHA256 bdc42ab7f868d982a659cffebd696daa13f33af7ab0c49ed2bf19b5f94a4fc84
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

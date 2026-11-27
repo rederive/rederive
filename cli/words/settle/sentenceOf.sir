@@ -1,0 +1,34 @@
+UNIT sentence_of
+KIND FUNCTIONAL
+ANCHOR cli/words/settle/sentenceOf.mjs export sentenceOf at git 3eeb97e7, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG sentence_of(v: json) -> text | none
+ENVELOPE v is what a row of a settle answers file holds under "answer", as a JSON reader gives it, or none when the row has no such key: any JSON value.
+DEPENDS-ON none
+DESCRIPTION The one sentence an answer to a point must give: a text of at least 12 characters once trimmed. The answer is that trimmed text, or none when v is not one.
+BEHAVIOR
+R1 When v is not a text (it is none, a truth value, a number, a list or a map) the answer is none.
+R2 Otherwise all white space is removed from the start and the end of v. White space here means the characters of TABLE WHITE_SPACE, and no others. White space inside the text is kept.
+R3 When what is left is shorter than 12 UTF-16 code units the answer is none. A character above U+FFFF counts as two code units. Exactly 12 is long enough.
+R4 Otherwise the answer is what is left.
+TABLE WHITE_SPACE — the characters that are white space when a text is trimmed or cut into words: code point | what it is
+  U+0009 | character tabulation
+  U+000A | line feed
+  U+000B | line tabulation
+  U+000C | form feed
+  U+000D | carriage return
+  U+0020 | space
+  U+00A0 | no-break space
+  U+1680 | ogham space mark
+  U+2000 through U+200A | the eleven spaces from en quad to hair space
+  U+2028 | line separator
+  U+2029 | paragraph separator
+  U+202F | narrow no-break space
+  U+205F | medium mathematical space
+  U+3000 | ideographic space
+  U+FEFF | zero width no-break space
+PROVENANCE recorded by rdv from cli/words/settle/sentenceOf.mjs
+ORACLE value -> oracles/sentence_of.json CANONICAL-SHA256 ee80b6b216159b8e8e4ec3a07c5c157f34fdf20b602c70ae1dad3d21e59ad79a
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

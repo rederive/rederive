@@ -1,0 +1,23 @@
+UNIT dart_types_file
+KIND FUNCTIONAL
+ANCHOR cli/words/dart/dartTypesFile.mjs export dartTypesFile at git 64af6aa5, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE DartField = record[type: text, name: text]
+TYPE DartClass = record[name: text, fields: list[DartField]]
+TYPE DartEnumShown = record[name: text, values: list[text]]
+SIG dart_types_file(classes: list[DartClass], enums: list[DartEnumShown]) -> text | none
+ENVELOPE classes is the classes a Dart function takes and answers, at most 30, each with its name and its fields in order (at most 30; type is the field's Dart type as text, name its name). enums is the enums it mentions, at most 30, each with its name and its values in order (at most 60). Each text is printable ASCII (codes 32 to 126) and never empty.
+DEPENDS-ON none
+DESCRIPTION The text of types.dart in a Dart builder's room: the classes and enums the function takes and answers, written out as data; none when it uses neither.
+BEHAVIOR
+R1 When classes and enums are both empty the answer is none.
+R2 Otherwise the answer is a head, then every class in order, then every enum in order, the classes and enums separated from each other by one blank line (two line feeds), and one line feed at the very end.
+R3 The head is two lines and then a blank line: "// The shapes this function takes and answers. They are data: fields and a constructor. Do not edit.", then "import 'dart:typed_data';", each ended by a line feed, then one more line feed.
+R4 A class is written: "class ", its name, " {" and a line feed; then one line for each field, two spaces, the field's type, a space, the field's name and ";", the field lines joined by line feeds; then a line feed, two spaces, the class name, "(", "this." and the field's name for each field joined by ", ", ");", a line feed, and "}".
+R5 A class with no fields has no field lines: after " {" come two line feeds, then two spaces, its name, "();", a line feed and "}".
+R6 An enum is written on one line: "enum ", its name, " { ", its values joined by ", ", " }". An enum with no values is written with the two spaces between the braces and nothing else.
+PROVENANCE recorded by rdv from cli/words/dart/dartTypesFile.mjs
+ORACLE value -> oracles/dart_types_file.json CANONICAL-SHA256 be81da9bcd69b1e2262d2dca9fa1d756bf621c096b976d1d16963429aa3b5886
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

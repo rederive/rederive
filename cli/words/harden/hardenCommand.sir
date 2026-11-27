@@ -1,0 +1,25 @@
+UNIT harden_command
+KIND FUNCTIONAL
+ANCHOR cli/words/harden/hardenCommand.mjs export hardenCommand at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE HardenCommandStep = enum[stageBuild, stageAttack, stageReaders, gradeBuild, gradeAttack, stageDiffer, stageSettler, gradeAudit, recordAnswers, show]
+TYPE HardenCall = record[name: text, builders: i64, adversaries: i64, readers: i64, rules: text | none, decisions: text | none, loose: bool, replace: bool, answers: text]
+SIG harden_command(step: HardenCommandStep, c: HardenCall) -> list[text]
+ENVELOPE step is a step of rdv harden that runs a command. c is what rdv harden knows as it forms the command: any values of its types; builders, adversaries and readers are whole numbers from -9007199254740991 to 9007199254740991; every text may be any text, the empty text included.
+DEPENDS-ON none
+DESCRIPTION The rdv command that one step of rdv harden runs, as its list of arguments. Every step is a command that can also be run alone.
+BEHAVIOR
+R1 The answer is a list of texts. Below, NAME is the name of c, unchanged, and a number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+R2 stageBuild: "build", NAME, "--n", the builders of c as a number; then, when the rules of c is not none, "--rules" and the rules of c (two items; an empty text is still given); then, when the decisions of c is not none, "--decisions" and the decisions of c; then, when loose of c is true, "--loose". In that order.
+R3 stageAttack: "challenge", NAME, "--n", the adversaries of c as a number, "--with-build".
+R4 stageReaders: "audit", NAME, "--n", the readers of c as a number.
+R5 gradeBuild: "build", NAME, "--grade"; then, when replace of c is true, "--replace".
+R6 gradeAttack: "challenge", NAME, "--grade". stageDiffer: "audit", NAME, "--diff". stageSettler: "settle", NAME, "--stage". gradeAudit: "audit", NAME, "--grade".
+R7 recordAnswers: "settle", NAME, "--answers", the answers of c unchanged. show: "show", NAME, "--no-strength".
+R8 Parts of c that a step's line above does not name are not used for that step. Nothing handed in is changed.
+PROVENANCE recorded by rdv from cli/words/harden/hardenCommand.mjs
+R9 The answer is a new value made for each call: it is not one handed in, not part of one, and not an answer given before, so changing it afterwards changes nothing else. EARNED an adversary of pass 1 asked whether the answer may be shared between calls; the code was read: it makes the answer anew on every call. Nothing in c is changed.
+ORACLE value -> oracles/harden_command.json CANONICAL-SHA256 9549425539ac7f8af7cdbe5af07bf74f2f6ccae269afbabf76c8d9faf9212505
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

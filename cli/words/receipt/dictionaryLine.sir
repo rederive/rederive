@@ -1,0 +1,19 @@
+UNIT dictionary_line
+KIND FUNCTIONAL
+ANCHOR cli/words/receipt/dictionaryLine.mjs export dictionaryLine at git 6c2ddf8a, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE StrengthCount = record[caught: i64, total: i64]
+TYPE DictEntry = record[sig: text, label: text, seen: bool, rules: i64, answers: i64, strength: StrengthCount | none, clock: bool, changes: text | none, partOf: text | none]
+SIG dictionary_line(e: DictEntry) -> text
+ENVELOPE e is one held word as the project dictionary lists it: its signature; its standing (label); seen, whether its types were worked out from its answers; how many rules and recorded answers it has (0 to 10000000); its measured strength or none; clock, whether the clock is frozen for it; changes, the argument it changes in place, never empty, or none; partOf, the word it was split from, never empty, or none. Each text is any text of printable ASCII (codes 32 to 126), the empty text included.
+DEPENDS-ON none
+DESCRIPTION One word's line in the project dictionary: its signature, then in square brackets its standing and what holds it.
+BEHAVIOR
+R1 The line is two spaces, sig, three spaces, "[", label, then the pieces of R2 that apply, in the order given, then "]".
+R2 The pieces, each beginning with a comma and a space: "types seen" when seen is true; rules in decimal digits and " rule(s)" when rules is 1 or more; answers in decimal digits and " recorded answers", always; "catches ", caught, "/", total and " breaks" when strength is not none (a total of 0 too); "clock frozen" when clock is true; "changes ", changes and " in place" when changes is a text; "part of " and partOf when partOf is a text.
+R3 A piece that does not apply leaves nothing behind, no comma and no space.
+PROVENANCE recorded by rdv from cli/words/receipt/dictionaryLine.mjs
+ORACLE value -> oracles/dictionary_line.json CANONICAL-SHA256 3b04b9e9b36236e71e45ae73fb836519aa8ba094d962b374c845bff14278ebf3
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

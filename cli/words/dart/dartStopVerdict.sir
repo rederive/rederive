@@ -1,0 +1,19 @@
+UNIT dart_stop_verdict
+KIND FUNCTIONAL
+ANCHOR cli/words/dart/dartStopVerdict.mjs export dartStopVerdict at git b26ee662, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE StopVerdict = record[refuse: bool, message: text]
+SIG dart_stop_verdict(why: text, what: text) -> StopVerdict
+ENVELOPE why is what was learnt when a Dart harness stopped, and what names the file being run. Each is any text made of the characters with codes 9, 10 and 32 to 126 (tab, line feed and printable ASCII), the empty text included.
+DEPENDS-ON none
+DESCRIPTION What to say when a Dart harness stopped: a program that does not build is refused for good, and any other stop is reported as it is.
+BEHAVIOR
+R1 The program does not build when why holds, anywhere and in the same case, one of these five: "(exit 254)"; "Error: " (with its space); "Can't " (with its space); "isn't defined"; "Try correcting".
+R2 When it does not build, refuse is true and message is: what, then ", or the harness written for it, does not build: ", then CAUSE. CAUSE is why with a leading "the process stopped (exit N): " removed, N being one or more digits, when why begins with exactly that; and then cut to its first five hundred characters when it is longer.
+R3 Otherwise refuse is false and message is the first three hundred characters of why, or all of it when it is shorter.
+R4 The lead of R2 is removed only at the very start of why, and before the cut is made.
+PROVENANCE recorded by rdv from cli/words/dart/dartStopVerdict.mjs
+ORACLE value -> oracles/dart_stop_verdict.json CANONICAL-SHA256 f84f31df8d5c931bb684ebe4bdd8077a5dbf9aa3af0f4df322d21fa7274daa20
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,22 @@
+UNIT init_args_check
+KIND FUNCTIONAL
+ANCHOR cli/words/main/initArgsCheck.mjs export initArgsCheck at git 16eaf1ac, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE ArgsCheck = record[help: bool, unknown: text | none]
+SIG init_args_check(argv: list[text], flags: list[text], valueFlags: list[text]) -> ArgsCheck
+ENVELOPE argv is what the person typed after "rdv init", one text per argument, in order. flags is every flag rdv init knows. valueFlags is those of them that take a value as the next argument. Any lists of any texts, empty ones too; valueFlags need not be part of flags.
+DEPENDS-ON none
+DESCRIPTION What rdv init makes of its arguments before it touches anything: help was asked for, or a flag it does not know was given. An unknown flag must stop init rather than be ignored.
+BEHAVIOR
+R1 The arguments are read from first to last. An argument that does not begin with a hyphen (U+002D) is passed over: it is the target folder, not a flag. The empty text does not begin with a hyphen.
+R2 An argument that is exactly "--help" or exactly "-h" means help was asked for, whether or not flags holds it; reading goes on with the next argument.
+R3 Any other argument that begins with a hyphen and is not an entry of flags (the same text, character for character) ends the reading at once: the answer is help false and unknown set to that argument, even when help was asked for earlier.
+R4 An argument that is an entry of flags and also an entry of valueFlags takes the argument after it as its value: that next argument is not read at all, whatever it is (a flag, "--help", or nothing when there is no next argument).
+R5 An argument that is an entry of flags and not of valueFlags is passed over.
+R6 When the reading reaches the end, the answer is help true when help was asked for by an argument that was read and false otherwise, and unknown none.
+R7 The answer is a new record with exactly the two fields help and unknown.
+PROVENANCE recorded by rdv from cli/words/main/initArgsCheck.mjs
+ORACLE value -> oracles/init_args_check.json CANONICAL-SHA256 5b36135e94a4ea6ec488bbec22a269914be3f7988779e4ce6cb4e71eff1fecf4
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

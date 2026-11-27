@@ -39,6 +39,7 @@ export const MEANINGS = {
   LANG: 'Language file only: the language id, which must equal the filename\'s (§23b).',
   'PRIMARY-SHA256': 'Language file only: the canonical-text hash of the primary it was written against (§23b).',
   ABI: 'Language file only: how abstract types map to native ones (text encoding, numeric semantics, crate or module shape).',
+  TYPE: '`TYPE Name = <type>` (v0.6): a named type, declared once for the project and carried in every primary whose SIG uses the name. The SIG refers to it by name.',
   MECHANISM: 'Language file only: which built-ins realize which rules, and anything an emitter in that language would otherwise get wrong.',
 };
 const reg = { P: 'primary', L: 'language', B: 'both' }, kind = { lb: 'load-bearing', pr: 'prose (unverified prior)', legacy: 'legacy (read only)' };

@@ -1,0 +1,20 @@
+UNIT move_line_fault
+KIND FUNCTIONAL
+ANCHOR cli/words/move/moveLineFault.mjs export moveLineFault at git 9137b208, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG move_line_fault(entry: json, n: i64) -> text | none
+ENVELOPE entry is one entry of a list of moves read from a JSON file, so any JSON value: none, a yes-or-no, a number, a text, a list, or a map from keys to JSON values, which is called a record here. A record has at most one key that is not one of name, to, rules, inputs, and that key is 1 to 40 characters long, each of them an ASCII letter, an ASCII digit, a hyphen or an underscore. n is the place of the entry in the list, counted from 1, a whole number from 1 to 100000.
+DEPENDS-ON none
+DESCRIPTION What is wrong with one entry of a list of moves handed to rdv move, or none: an entry is a record that names a word and where its code goes, and may name where its rules file and its inputs file go.
+BEHAVIOR
+R1 Every fault is one line made the same way: the word move, one space, n in decimal digits, a colon, one space, WHAT, and then exactly this text, which begins with a full stop: . A move is written { "name": "<word>", "to": "<new path of its code>" }, and may add "rules" and "inputs", the new paths of those files.
+R2 When entry is not a record (it is none, a yes-or-no, a number, a text or a list), WHAT is: it is not a record
+R3 Otherwise, when entry has a key that is not one of name, to, rules, inputs (keys are compared exactly, case and all), WHAT is: a double quote, that key, a double quote, one space, and then: is not something a move has. This is said whatever the values of the other keys are
+R4 Otherwise the four keys are looked at in the order name, to, rules, inputs. name and to must be there; rules and inputs are looked at only when the record has them. A key that is looked at is wrong when its value is not a text, or is the empty text. For the first wrong key, WHAT is: a double quote, the key, a double quote, and then: must be a text that is not empty
+R5 When nothing is wrong the answer is none. A text is empty only when it has no code unit at all: a text of spaces only is not empty. A key the record does not have is never wrong for rules and inputs, and is wrong for name and to exactly as a value that is not a text is. A key the record has with the value none is a value that is not a text.
+R6 Every text is used exactly as given, and two texts are the same only when they are the same UTF-16 code units in the same order: nothing is trimmed, cut short or collapsed, no letter case is folded, no Unicode form is made the same as another, no path is tidied, a lone surrogate is a code unit like any other, and no character has a special meaning. Where the signature says none, the one absent value is meant that the recorded answers show; a value of another type than the signature names, a missing argument, and a text or number beyond what the envelope allows are not answered for. Nothing handed in is changed.
+PROVENANCE recorded by rdv from cli/words/move/moveLineFault.mjs
+ORACLE value -> oracles/move_line_fault.json CANONICAL-SHA256 52b223486d5b3c8b1876186c3a2c2c4517c40ec615921a2847cb2a6067d1eeb6
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

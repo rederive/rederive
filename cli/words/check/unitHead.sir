@@ -1,0 +1,26 @@
+UNIT unit_head
+KIND FUNCTIONAL
+ANCHOR cli/words/check/unitHead.mjs export unitHead at git fd816609, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE Seg = record[tone: enum[plain, good, bad, dim, bold, warn, goodBold, badBold, warnBold], text: text]
+TYPE LintError = record[code: text, where: text, line: text | none, msg: text | none]
+TYPE LintFacts = record[ok: bool, errors: list[LintError]]
+SIG unit_head(ok: bool, name: text, sig: text, lint: LintFacts | none) -> list[list[Seg]]
+ENVELOPE One unit of a bundle as rdv check found it. ok: the unit is verified. name and sig: its name and its signature as the manifest gives them. lint: the result of the strict v0.5 lint of the unit (none when the bundle is not held to the v0.5 rules): whether it passed, and its errors in order, each with a code, the place it was found, a line number written as text (none when it has none) and a message (none when it has none). Any texts; any number of errors, none too, whatever lint's ok is.
+DEPENDS-ON none
+DESCRIPTION What rdv check prints at the head of one unit: verified or failed with its name and signature, then the v0.5 lint when the bundle is held to it. Each line is a list of pieces, each piece a text and the tone it is shown in.
+PINNED text CHECK = U+2713 CHECK MARK, one character CITED assumption coding agent 2026-11-21: the mark cli/rdv.mts printed for a verified unit when this was part of cmdCheck
+PINNED text CROSS = U+2717 BALLOT X, one character CITED assumption coding agent 2026-11-21: the mark cli/rdv.mts printed for a failed unit when this was part of cmdCheck
+PINNED text ELLIPSIS = U+2026 HORIZONTAL ELLIPSIS, one character CITED assumption coding agent 2026-11-21: the character cli/rdv.mts printed before the count of lint errors not shown, when this was part of cmdCheck
+BEHAVIOR
+R1 The answer is a list of one line when lint is none and of two lines when lint is a record. A line is a list of pieces in order; below a piece is written as its tone, a colon, and its text.
+R2 The first line has exactly six pieces: plain: two spaces. Then good: CHECK, one space, "VERIFIED" when ok is true, or bad: CROSS, one space, "FAILED" when ok is false. Then plain: two spaces. Then bold: name. Then plain: one space. Then dim: sig.
+R3 The second line begins with two pieces: plain: five spaces and "v0.5 lint " (ending in one space). Then good: "strict OK" when lint's ok is true, or bad: the number of errors in decimal, one space, "ERROR(S)" when lint's ok is false. The number is of all the errors, not only those shown.
+R4 Then one piece for each of the first 8 errors (all of them when there are 8 or fewer), in order, each bad: one line feed (U+000A), seven spaces, the code, one space, an at sign (U+0040) followed directly by where, then, only when line is a text, a colon followed directly by line, then, only when msg is a text, one space followed by msg. A line or msg that is the empty text still counts as a text. These pieces are there whatever lint's ok is.
+R5 Then, only when there are 9 errors or more, one last piece, dim: one line feed, seven spaces, ELLIPSIS, one space, the number of errors minus 8 in decimal, one space, "more (sir-validate for the full list)".
+R6 Texts are put in exactly as given. Every piece is a new record with exactly the two fields tone and text; the answer and its lines are new lists.
+PROVENANCE recorded by rdv from cli/words/check/unitHead.mjs
+ORACLE value -> oracles/unit_head.json CANONICAL-SHA256 67519e4d1f7c07879ea0df0fad8cfdf7304422631d3252273fdfe06fe34af2b4
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,24 @@
+UNIT hook_off_source
+KIND FUNCTIONAL
+ANCHOR cli/words/hook/hookOffSource.mjs export hookOffSource at git 3e3a8c3f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG hook_off_source(tool: text | none, path: text | none) -> bool
+ENVELOPE tool is the name of the tool a session just used, or none when the hook was not told. path is the path of the file the tool wrote, or none when it wrote none or the hook was not told. Any texts, the empty text included.
+DEPENDS-ON none
+DESCRIPTION Whether what a tool did falls outside the files the edit hook checks one by one: a shell command, or a file that is not JavaScript, TypeScript, JSON, Markdown, a SIR file or plain text.
+BEHAVIOR
+R1 When tool is exactly Bash (capital B) the answer is true, whatever path is.
+R2 Otherwise, when path is none the answer is false.
+R3 Otherwise the answer is false when path ends with a full stop followed by one of the endings of TABLE CHECKED_ENDINGS and nothing after it, and true when it does not. The ending is matched in small letters exactly, and only the very end of path counts: a line feed after the ending makes the answer true.
+TABLE CHECKED_ENDINGS — what follows the last full stop in the name of a file the edit hook checks: ending | what it is
+  js, mjs, cjs, jsx, mjsx, cjsx | JavaScript
+  ts, mts, cts, tsx, mtsx, ctsx | TypeScript
+  json | JSON
+  md | Markdown
+  sir | a SIR contract
+  txt | plain text
+PROVENANCE recorded by rdv from cli/words/hook/hookOffSource.mjs
+ORACLE value -> oracles/hook_off_source.json CANONICAL-SHA256 fa616f4f980ffc7ee4638b5d75881cef775e0063c7dc71a240057fd23f47d4bb
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

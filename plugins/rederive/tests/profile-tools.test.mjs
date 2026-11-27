@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// The rust-game profile's tools/{lab,emit,typikon} on a machine WITHOUT sir-factory or typikon. They once defaulted to a
-// maintainer's private checkouts (the private v0.5 lab, $HOME/typikon) and failed with a raw node/python error; now tools/lab
+// The rust-game profile's tools/{lab,emit} on a machine WITHOUT sir-factory. They once defaulted to a
+// maintainer's private checkouts (the private v0.5 lab) and failed with a raw node/python error; now tools/lab
 // and tools/emit drive sir-factory, resolved from $SIR_FACTORY / the repo's node_modules / PATH only, say plainly what is
-// missing (and how to install it), and the ADVISORY typikon Stop hook passes. With a sir-factory present (a stub), the
+// missing (and how to install it). With a sir-factory present (a stub), the
 // wrapper forwards each subcommand to it with the unit resolved under units/. Run: node plugins/rederive/tests/profile-tools.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 const TOOLS = join(dirname(dirname(fileURLToPath(import.meta.url))), 'profiles', 'rust-game', 'tools');
-const bare = { PATH: '/usr/bin:/bin', HOME: '/nonexistent' };   // no sir-factory, no typikon, no SIR_FACTORY / TYPIKON
+const bare = { PATH: '/usr/bin:/bin', HOME: '/nonexistent' };   // no sir-factory, no SIR_FACTORY
 const run = (tool, args) => spawnSync('/bin/sh', [join(TOOLS, tool), ...args], { encoding: 'utf8', env: bare });
 
 test('tools/lab and tools/emit name the missing sir-factory (with the npm install) and exit 3 — never a raw node error', () => {
@@ -29,17 +29,9 @@ test('tools/lab and tools/emit name the missing sir-factory (with the npm instal
   assert.match(d.stdout, /role sir-unit-runner/, 'doctor checks the renamed runner role');
 });
 
-test('tools/typikon: the advisory stop-hook passes with a note; any other subcommand fails plainly', () => {
-  const s = run('typikon', ['stop-hook', '--spec', 'typikon.yaml']);
-  assert.equal(s.status, 0);
-  assert.match(s.stdout, /typikon not installed — the typikon Stop hook is inactive/);
-  const r = run('typikon', ['route', '--all']);
-  assert.equal(r.status, 3);
-  assert.match(r.stderr, /typikon not found — put it on PATH or set TYPIKON/);
-});
 
 test('no profile tool defaults to a private checkout path', () => {
-  for (const t of ['lab', 'emit', 'typikon']) assert.doesNotMatch(readFileSync(join(TOOLS, t), 'utf8'), /\$HOME\/(sir-lab|typikon)|~\/(sir-lab|typikon|endgame)/, t);
+  for (const t of ['lab', 'emit']) assert.doesNotMatch(readFileSync(join(TOOLS, t), 'utf8'), /\$HOME\/sir-lab|~\/(sir-lab|endgame)/, t);
 });
 
 // tools/lab is a thin wrapper: every subcommand goes to sir-factory (prepare/grade/void/checkpoint/validate with the unit

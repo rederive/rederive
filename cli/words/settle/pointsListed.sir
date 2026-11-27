@@ -1,0 +1,20 @@
+UNIT points_listed
+KIND FUNCTIONAL
+ANCHOR cli/words/settle/pointsListed.mjs export pointsListed at git 3506903a, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE Point = record[id: i64, from: text, text: text, by: text | none, answer: text | none, decided: text | none]
+SIG points_listed(points: list[Point], all: bool) -> list[Point]
+ENVELOPE points is every point raised about one word, in the order they were raised, at most 500: id is its number; from says who raised it; text is the point; by names the line of the contract that settles it, or is "person" when it was put to the person, or is none while nobody has answered it; answer is what was answered; decided is what the person decided, or none. all says whether rdv questions was given --all. Each text is printable ASCII (codes 32 to 126), the empty text included.
+DEPENDS-ON none
+DESCRIPTION Which of a word's points rdv questions lists: every point when all are asked for, else the open ones followed by those put to the person and not yet decided.
+BEHAVIOR
+R1 When all is true the answer is points as given: every point, in the same order, none changed.
+R2 Otherwise the answer is two groups one after the other: first every open point, then every point that waits on the person. Inside each group the points keep the order they have in points. No point is changed.
+R3 A point is open when its by is none or the empty text.
+R4 A point waits on the person when its by is exactly "person" (lower case) and its decided is none or the empty text.
+R5 A point settled by a line of the contract (any other by), and a point put to the person and decided, are left out. No point can be in both groups, so none is listed twice.
+PROVENANCE recorded by rdv from cli/words/settle/pointsListed.mjs
+ORACLE value -> oracles/points_listed.json CANONICAL-SHA256 17110931c709c2fcc858e184289d185996f83015322a42fd5a2e30c063883123
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

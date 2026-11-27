@@ -1,0 +1,21 @@
+UNIT replay_groups
+KIND FUNCTIONAL
+ANCHOR cli/words/replay/replayGroups.mjs export replayGroups at git be7046e6, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE ListSpan = record[from: i64, to: i64]
+SIG replay_groups(count: i64, most: i64) -> list[ListSpan]
+ENVELOPE count is how many words are to be sent to the held-out verifier and most is how many it takes in one request. Each is a whole number from -1000000 to 1000000, and when most is less than 1000 count is at most 100000, so the answer never has more than 100000 items.
+DEPENDS-ON none
+DESCRIPTION How a list of words is cut into requests to the held-out verifier, which takes only so many words in one request: the run of the list each request carries, in order. Every word is in exactly one request.
+BEHAVIOR
+R1 The size of a request is most, or 1 when most is 0 or less.
+R2 When count is 0 or less the answer is the empty list.
+R3 Otherwise the answer has one item for each request, in order. The first has from 0. Each item's to is its from plus the size, or count when that sum is more than count. Each later item's from is the to of the item before it. The last item is the one whose to is count. So every position from 0 up to count minus 1 lies in exactly one item, every item but the last spans exactly the size, and the last spans from 1 up to the size.
+R4 Positions count from zero; from is the first position of a run and to is the position just after its last. So five words sent two at a time give three runs, the last holding one word, and four words sent two at a time give two runs and no empty third.
+R5 The answer is a list of records, each with exactly from and to. Neither count nor most is anything but a number, and nothing is changed.
+PROVENANCE recorded by rdv from cli/words/replay/replayGroups.mjs
+R6 The same count and most always give the same answer, and the answer is made anew for each call: it is no list or record given before, so changing it afterwards changes nothing else. EARNED an adversary of pass 1 asked whether an answer may be kept and shared between calls; the code was read: it makes the list and every record inside each call
+ORACLE value -> oracles/replay_groups.json CANONICAL-SHA256 df5b4da237fa5985cf2a9937166d417deb7b6d6da2eb4f5ee4f06805f403863e
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

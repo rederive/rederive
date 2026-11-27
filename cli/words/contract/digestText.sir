@@ -1,0 +1,25 @@
+UNIT digest_text
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/contract/digestText.mjs export digestText at git f2effc4, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+TYPE Block = record[name: text, lines: list[text]]
+SIG digest_text(rules: list[text], description: text | none, envelope: text | none, dirs: list[Block], fidelity: text | none, anchor: text | none, sig: text | none) -> text
+ENVELOPE every text is well-formed Unicode.
+DESCRIPTION The text a contract's fingerprint is taken over: what the author said, and nothing about how it was laid out.
+BEHAVIOR
+R1 The answer is compact JSON text, with no spaces or line breaks between its parts, of a list of seven items in this order: rules, description, envelope, dirs, fidelity, anchor, and SIG-TEXT.
+R2 SIG-TEXT is none when sig is none; otherwise it is sig with every whitespace character removed.
+R3 none is written as the four letters n, u, l, l with no quotes (the JSON word for no value). A list is written "[", its items separated by ",", "]". Each entry of dirs is written as an object with exactly two members in this order: "name" with the block's name, then "lines" with its list of lines, as {"name":…,"lines":[…]}.
+R4 A text is written between double quotes, each of its characters written as TABLE ESC says.
+R5 A whitespace character, everywhere in these rules, is one of: tab (9), line feed (10), vertical tab (11), form feed (12), carriage return (13), space (32), no-break space (160), and the characters with codes 5760, 8192 to 8202, 8232, 8233, 8239, 8287, 12288 and 65279. No other character is whitespace: 133 (next line) is not. EARNED round-1 the builders asked which characters "whitespace" names
+TABLE ESC — character | written as
+  double quote | "\""
+  backslash | "\\"
+  8, 9, 10, 12, 13 | "\b", "\t", "\n", "\f", "\r"
+  any other code 0-31 | "\u00" then two lowercase hex digits
+  every other character | itself, non-ASCII characters included
+PROVENANCE recorded by rdv from cli/words/contract/digestText.mjs
+ORACLE value -> oracles/digest_text.json CANONICAL-SHA256 036bdbdd51a408e63d9d1473ab8730d1ae88621f86a3a4ca4a9dda357619134a
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

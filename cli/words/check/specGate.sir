@@ -1,0 +1,24 @@
+UNIT spec_gate
+KIND FUNCTIONAL
+ANCHOR cli/words/check/specGate.mjs export specGate at git 16eaf1ac, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SpecFacts = record[version: text | none, shown: text, wellFormed: bool, declared: list[text], implemented: list[text], newer: bool, supported: text]
+TYPE SpecGate = record[ok: bool, tone: enum[dim, red], label: text, missing: list[text], reason: text | none]
+SIG spec_gate(g: SpecFacts) -> SpecGate
+ENVELOPE g is what a bundle's manifest declares and what this rdv can check. version: the bundle's specVersion written out as text (none when the manifest has none). shown: the same value as it stands in the manifest's JSON, for a message. wellFormed: it is a version this rdv can read (digits and full stops). declared: the features the bundle declares (empty when it declares none). implemented: the features this rdv implements. newer: the version is newer than supported. supported: the newest spec version this rdv accepts without a declared feature set. Any values of these types.
+DEPENDS-ON none
+DESCRIPTION Whether this rdv can check a bundle, going by the spec version and the features the bundle declares, and the label rdv check shows for it. A declared feature set wins over the version: a bundle that uses only implemented features is checked even when its version is ahead.
+BEHAVIOR
+R1 The rules are tried in order and the first that applies gives the answer. In every answer missing is the empty list and reason is none unless the rule says otherwise.
+R2 When version is none: ok true, tone dim, label "spec v0.1 (legacy/unstamped)".
+R3 When wellFormed is false: ok false, tone red, label "malformed specVersion", and reason is "malformed specVersion ", shown, " (expected <digits>(.<digits>)*)".
+R4 MISSING is the entries of declared that are not an entry of implemented (the same text, character for character), in the order of declared, repeats kept. When declared holds one entry or more and MISSING holds one or more: ok false, tone red, label "needs " followed by the entries of MISSING joined by a comma and one space (", "), and missing is MISSING.
+R5 When declared holds one entry or more (and MISSING is empty): ok true, tone dim, label "spec v", version, " (features: ", the entries of declared joined by a comma and one space, ")". newer is not looked at.
+R6 When newer is true (declared is empty): ok false, tone red, label "spec v", version, " > rdv ", supported.
+R7 Otherwise: ok true, tone dim, label "spec v" followed by version.
+R8 Texts are put in exactly as given. The answer is a new record with exactly the five fields ok, tone, label, missing and reason; g is not changed.
+PROVENANCE recorded by rdv from cli/words/check/specGate.mjs
+ORACLE value -> oracles/spec_gate.json CANONICAL-SHA256 438b797bd531dee426e7291a6759d22f98ab0f06d897cbcc94cad28d81d33482
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

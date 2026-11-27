@@ -1,0 +1,20 @@
+UNIT questions_plan
+KIND FUNCTIONAL
+ANCHOR cli/words/settle/questionsPlan.mjs export questionsPlan at git da49876e, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE QuestionsStep = enum[refuseUsage, refuseNotHeld, printJson, sayPoints, sayEach, sayHowToAnswer, exitOpen, exitOk]
+TYPE QuestionsFacts = record[held: bool, named: text | none, json: bool, open: i64]
+SIG questions_plan(f: QuestionsFacts) -> list[QuestionsStep]
+ENVELOPE f is what rdv questions knows before it prints: held, whether the named word is held in the project; named, the name it was given, never empty, or none when no name was given (printable ASCII, codes 32 to 126); json, whether --json was given; open, how many of the word's points nobody has answered yet, a whole number from 0 to 100000, and 0 when nothing is held. held is false whenever named is none.
+DEPENDS-ON none
+DESCRIPTION The steps rdv questions takes: show its usage or say the name is not held, print the points as JSON, or list them and, while any is open, say how to answer and end in failure.
+BEHAVIOR
+R1 When held is false the answer is one step: refuseUsage when named is none, refuseNotHeld when named is a text. json and open are not read.
+R2 Otherwise, when json is true, the answer is the one step printJson, whatever open is: the JSON form says nothing else and does not end in failure.
+R3 Otherwise, when open is 1 or more, the answer is sayPoints, sayEach, sayHowToAnswer, exitOpen, in that order.
+R4 Otherwise the answer is sayPoints, sayEach, exitOk, in that order.
+PROVENANCE recorded by rdv from cli/words/settle/questionsPlan.mjs
+ORACLE value -> oracles/questions_plan.json CANONICAL-SHA256 c913a8e2920c2a8c496334bd919bcd39703ef0dc16055da70effc1189d28ebbb
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

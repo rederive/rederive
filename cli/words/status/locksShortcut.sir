@@ -1,0 +1,21 @@
+UNIT locks_shortcut
+KIND FUNCTIONAL
+ANCHOR cli/words/status/locksShortcut.mjs export locksShortcut at git 268d2557, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE LocksStep = enum[refuseRequire, grade, refuseUnder, printJson, exitByStops, exitOk, sayNothingLocked, printStops, printRows, printTally]
+TYPE LocksFacts = record[units: i64, held: i64, stops: i64, under: text | none, file: text | none, json: bool, quiet: bool]
+SIG locks_shortcut(f: LocksFacts) -> list[LocksStep] | none
+ENVELOPE f is what rdv locks knows once every held function is graded: units, how many functions it set out to grade; held, how many of them are left after --under; stops, how many of those no longer match (each from 0 to 100000); under, the path given to --under, never empty, or none; file, the file given to --file, never empty, or none; json and quiet, whether those flags were given. Each text is printable ASCII (codes 32 to 126).
+DEPENDS-ON none
+DESCRIPTION The ways rdv locks ends early once everything is graded, as a list of steps; none when it goes on to report in full. The first rule that fits gives the answer.
+BEHAVIOR
+R1 When under is a text and held is 0, the answer is the one step refuseUnder: nothing is held under the path asked for.
+R2 Otherwise, when json is true, the answer is printJson and then exitByStops.
+R3 Otherwise, when quiet is true and stops is 0, the answer is the one step exitOk.
+R4 Otherwise the answer is none.
+R5 units and file are not read. A refusal comes before JSON, and JSON before quiet.
+PROVENANCE recorded by rdv from cli/words/status/locksShortcut.mjs
+ORACLE value -> oracles/locks_shortcut.json CANONICAL-SHA256 f0cfe3f6309f153373bedad4dbbc11b597e69a13bcf088a60fe22459208f271f
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

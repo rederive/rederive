@@ -1,0 +1,19 @@
+UNIT port_refusal
+KIND FUNCTIONAL
+ANCHOR cli/words/port/portRefusal.mjs export portRefusal at git 19bfe7e8, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE PortFacts = record[name: text, rules: i64, hostLang: text | none, hostWhy: text, untyped: bool, sig: text, rulesPath: text | none]
+SIG port_refusal(f: PortFacts) -> text | none
+ENVELOPE f is what is known of a word before it is ported to another language: its name; how many written rules it has (0 to 100000); hostLang, the one language its contract says its job belongs to, never empty, or none; hostWhy, the reason given; untyped, whether every type of its signature is json; sig, its signature as text; rulesPath, the file its rules were recorded from, never empty, or none. Each text is any text of printable ASCII (codes 32 to 126), the empty text included.
+DEPENDS-ON none
+DESCRIPTION Why a word cannot be ported to another language as its contract stands, as one message, or none. The first rule that fits gives the answer.
+BEHAVIOR
+R1 When rules is 0 the answer is name, then " has no written rules, so there is nothing for a builder in another language to build from. Give it a contract first: rdv lock ", name, " --rules <file>".
+R2 Otherwise, when hostLang is a text, the answer is name, " is not ported: its contract says its job is values that only ", hostLang, " has (", hostWhy, "). Another language's version of it would be a different word, with its own contract."
+R3 Otherwise, when untyped is true, the answer is name, " cannot be ported yet: its signature is untyped (", sig, "). A builder in another language needs real types. Give its contract a SIG line with them and record it again: rdv lock ", name, " --rules ", and then rulesPath, or "<file>" when rulesPath is none.
+R4 Otherwise the answer is none.
+PROVENANCE recorded by rdv from cli/words/port/portRefusal.mjs
+ORACLE value -> oracles/port_refusal.json CANONICAL-SHA256 a26381ef32303e1023fb9f14f1df770adf3d7c5e5e2dac355b973b1123eaec4e
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

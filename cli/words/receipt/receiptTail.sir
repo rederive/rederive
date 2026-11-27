@@ -1,0 +1,18 @@
+UNIT receipt_tail
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/receipt/receiptTail.mjs export receiptTail at git 7eef9c9, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+TYPE TailFacts = record[setAside: i64, firstWhy: text | none, relocks: i64, lastAt: text | none, lastChanged: i64, lastReason: text | none, state: text, missCount: i64, total: i64, why: text | none]
+SIG receipt_tail(f: TailFacts) -> list[text]
+ENVELOPE counts are 0 or more; state is "ok", "changed" or any other text. firstWhy is given whenever setAside is above 0, lastAt whenever relocks is above 0, and why whenever state is neither "ok" nor "changed": the caller always has them in those cases.
+DESCRIPTION The last lines of a receipt: what could not be recorded, how often its answers were changed on purpose, and whether it still matches right now.
+BEHAVIOR
+R1 When setAside is above 0 the first line is "  Not covered: ", setAside, " input(s) could not be recorded (", firstWhy, then ", …" when setAside is above 1, then ")."
+R2 When relocks is above 0 the next line is "  Changed on purpose ", relocks, " time(s); last ", lastAt, ": ", lastChanged, " answer(s)", then when lastReason is neither none nor empty a comma, a space and lastReason between double quotes, then a full stop.
+R3 The last line is always present. When state is exactly "ok" it is "  Now:     still matches." When state is exactly "changed" it is "  Now:     STOP. ", missCount, " of ", total, " answers changed." For every other state it is "  Now:     STOP. ", why, and a full stop.
+R4 The record given is not changed, and the answer is a new list. EARNED pass-1 an adversary asked whether the facts may be changed or reused
+PROVENANCE recorded by rdv from cli/words/receipt/receiptTail.mjs
+ORACLE value -> oracles/receipt_tail.json CANONICAL-SHA256 baecdbb39b4a19764d10bb72e9693ec2dd444dd9adeb6b835bf4b5eb4391671b
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

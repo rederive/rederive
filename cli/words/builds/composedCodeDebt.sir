@@ -1,0 +1,23 @@
+UNIT composed_code_debt
+KIND FUNCTIONAL
+ANCHOR cli/words/builds/composedCodeDebt.mjs export composedCodeDebt at git 19bfe7e8, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE ComposedCode = record[name: text, source: text, symbol: text, words: list[text], written: bool, absent: list[text], changes: list[text], orphanState: text | none, decisions: i64, cap: i64, capIsProject: bool, allowance: text]
+SIG composed_code_debt(c: ComposedCode) -> list[text]
+ENVELOPE c is what was read of the code of a held word whose contract says it is composed: its name, its source file and the symbol it is written as; words, the words its contract names; written, whether the file writes that symbol out as a function; absent, the named words its code does not call; changes, the arguments its code changes itself; orphanState, the argument it is recorded as changing when none of its words changes anything, or none; how many decisions its code makes and the most it may (0 to 100000); capIsProject, whether that most is the project's own setting; allowance, that most in words. Lists hold at most 100 texts; each text is any text of printable ASCII (codes 32 to 126), the empty text included.
+DEPENDS-ON none
+DESCRIPTION The contract debt of a held composition whose own code does not keep to being one, one text for each thing wrong.
+BEHAVIOR
+R1 MADE is the texts of words joined by " and ".
+R2 When written is false the answer is one text and nothing else is judged: "its contract says it is made of ", MADE, ", and ", source, " does not write ", symbol, " out as a function that calls them (it is produced by something else). A composition's code is the calls themselves: write it so".
+R3 Otherwise each of R4 to R7 that holds adds its text, in that order; when none holds the answer is the empty list.
+R4 When absent is not empty: "its contract says it is made of ", MADE, ", and its code (", source, ") does not call ", the texts of absent joined by " or ", ". Either the code calls the word, or the contract does not name it".
+R5 When changes is not empty: "it is a composition and its code changes ", the texts of changes joined by " and ", " itself. A composition has no footprint of its own: move the change into a word, whose contract then says what it changes (STATE)".
+R6 When orphanState is a text: "it is recorded as changing its argument ", orphanState, ", and none of the words it is made of (", the texts of words joined by ", ", ") changes anything. Either a word that changes it is missing from DEPENDS-ON, or the change happens outside the words".
+R7 When decisions is more than cap: "it is a composition and its code decides ", decisions in decimal digits, " times. ", then the sentence of R8, then ": move the deciding into a word of its own and call it, or build it at a looser setting and have the word say so (rdv build ", name, " --decisions ", decisions in decimal digits, ")".
+R8 The sentence is "This project lets a composition decide ", allowance, " (.rederive/config.json, composition.decisions)" when capIsProject is true, and "It was built to decide ", allowance when it is false.
+PROVENANCE recorded by rdv from cli/words/builds/composedCodeDebt.mjs
+ORACLE value -> oracles/composed_code_debt.json CANONICAL-SHA256 e88a54ed35d19689029f19879e4f68124c8e7951fc9b8ec00bf422e1f8635a01
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

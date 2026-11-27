@@ -23,13 +23,13 @@ giver is a DECISIONS list, never a narrative of glue. Status lives on disk: `uni
    and rules. If the generator cannot compute it, the rule is ambiguous → a DECISION for the giver, recorded
    in `RULINGS.md`.
 2. **The judged never writes the judge.** Emitters write only their emit path. `sir/`, `oracles/`,
-   `contracts/`, `typikon.yaml`, and the design doc are written by the decomposer role or the architect, with
+   `contracts/` and the design doc are written by the decomposer role or the architect, with
    the reason in the commit.
 3. **The sim crate is pure.** No clock, no I/O, no randomness it did not receive, no rendering. Seams (RNG,
    transport, signer, bot policy) are traits injected at the edge, never inside the sim crate itself.
 4. **A verified unit is installed byte-exact.** `crates/<unit>/` is the accepted emission; edit the CONTRACT
    and re-emit, never the crate. A crate that drifts from its emission is a finding (`tools/install --check`).
-5. **The harness is editable here — with a fixture.** When sir-factory, a role definition, typikon, or rdv gets
+5. **The harness is editable here — with a fixture.** When sir-factory, a role definition, or rdv gets
    in the way, fix it at the source, land the scar as a fixture/test, note it in `HARNESS-FEEDBACK.md`, and
    commit there with the reason. Never weaken a gate to pass your own work.
 6. **Numbers come from the design doc by dial name**; a SIR cites the dial, the generator uses it. Dials are
@@ -47,8 +47,8 @@ oracles,runs}/`, installed `crates/<u>/INSTALLED.json`), not the generic frame's
   that it exists, is denied. Also denied: anything under `crates/<u>/**` once `crates/<u>/INSTALLED.json`
   exists (installed only via `tools/install`). The maintainer window (`SIR_ALLOW_TOOLKIT_EDITS=1` or
   `~/.sir-allow-toolkit-edits`) opens all three for a human-authorized session.
-- **Advisory only (reported, not blocked — typikon.yaml's `integrity.protected`, the Tier-1 ruling):**
-  `sir/**`, `oracle/gen.mjs`, `contracts/**`, `typikon.yaml`. These are the doors: if a unit needs to change,
+- **Advisory only (not blocked by the guard):**
+  `sir/**`, `oracle/gen.mjs`, `contracts/**`. These are the doors: if a unit needs to change,
   edit one of these, never the oracle, an emission, or an installed crate.
 - **The guard is a courtesy rail, not the enforcement — be honest about what it can't see.** The PreToolUse
   guard sees FILE TOOLS only (Edit/Write/MultiEdit/NotebookEdit); a shell redirect or `node oracle/gen.mjs`
@@ -64,7 +64,7 @@ tools/lab validate <unit>                     # the family validates (decomposer
 tools/lab prepare <unit> [--n 3]              # encode oracle → bind → stage cleanrooms → task cards → plan.json
 tools/lab grade <unit> --round N [--cap 3]    # rungs, quorum, decision.json (exit 0 only on accept)
 tools/lab status [--watch 30]                 # every unit's step, emissions landed, next
-tools/typikon route --spec typikon.yaml --repo . --all
-tools/typikon contract --spec typikon.yaml --contract contracts/{{contract}}   # --ratify --by <name> is the giver's act
+# the intent contract is contracts/{{contract}}: the giver ratifies it, shown each requirement beside its unit
+rdv deny "<what must not happen>" --reason "<the giver's words>" --protect 'docs/*.md'   # a "no" that binds every later session; rdv denials checks them
 ```
 <!-- rederive:end -->

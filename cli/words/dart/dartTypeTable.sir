@@ -1,0 +1,28 @@
+UNIT dart_type_table
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/dart/dartTypeTable.mjs export dartTypeTable at git 923eea2c, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG dart_type_table(world: text, types: list[json]) -> json
+SCOPE any-json: the types are trees as deep as a type is nested, and the answer holds such trees, which a record of fixed shape cannot say
+ENVELOPE world is Dart source: printable ASCII characters, spaces, tabs, line feeds, vertical tabs, form feeds and carriage returns, possibly empty. types is a list of types, each a tree as dart_type answers it; it may be empty.
+DEPENDS-ON dartTypeNames, dartEnumValues, dartAllFields, dartType
+DESCRIPTION What each class or enum is that a set of Dart types mentions, and that their fields mention in turn: a map from each name to what the source says it is.
+BEHAVIOR
+R1 A waiting line of names is made first: dartTypeNames is called with each type in types, in order, and the names it answers are put at the end of the line in the order it gave them. The same name may stand in the line more than once.
+R2 Names are then taken from the front of the line, one at a time, until the line is empty. A name that already has an entry in the answer is dropped and nothing is called for it. Any other name is given an entry by R3 to R5, tried in that order.
+R3 dartEnumValues is called with world and the name. When it answers anything but none, the entry is a map with only kind, "enum", and nothing more is called for this name.
+R4 Otherwise dartAllFields is called with world and the name. When it throws, the entry is a map with kind, "refused", and why, the message of what it threw; nothing is thrown on. When it answers none, the entry is a map with only kind, "missing".
+R5 Otherwise dartType is called with the type of each field dartAllFields answered, in order, and the entry is a map with kind, "class", and fields, the list of pairs in the same order, each a list of two things: the field's name, then what dartType answered for its type. Then dartTypeNames is called with what dartType answered for each field, in order, and the names it answers are put at the end of the line.
+R6 The answer is a map from each name that was given an entry to its entry. With no names it is an empty map.
+R7 Each word is called only as often as the rules say, and no answer is kept for a later call. What dartType throws, if it ever does, is thrown on as it is.
+PROVENANCE recorded by rdv from cli/words/dart/dartTypeTable.mjs
+R8 A name is only ever a name. Whatever it is spelled like, it gets an entry of its own under exactly that spelling, as any other name does: a name that the language this is written in gives a meaning to (a class called __proto__, constructor or toString) is no exception. EARNED challenge-1 an attack input with a class named __proto__ split the builds, and the code as it stood answered an empty map; the code was put right and run on it, and answered one entry under that name with kind "class"
+R9 The answer is a map: which names it holds, and what entry each has, is the whole of it. The order its entries are written in is not part of the answer. EARNED audit-1 two readers of the code both wrote that entries stand in the order names were first given one, which the contract did not say; a map here has no order, and nothing that uses the table reads one
+R10 There is no limit on how many names are taken from the line or on how long a chain of classes naming classes may be: the line is worked through to its end, however long. EARNED challenge-2 adversaries asked whether a long chain may fail; the code works the line through without calling itself, and was run on a chain of 2000 classes, each naming the next, and answered an entry for every one
+R11 In R4, when what dartAllFields threw carries a message that is a text, why is that text exactly, an empty text included. When it carries no message, or one that is not a text, the entry is a map with only kind, "refused", and no why at all. EARNED audit-2 a reader of the code wrote that why was left without a value when nothing with a message was thrown, which the contract did not say; the code was put right to leave why out
+R12 In R11 the message is whatever is read from what was thrown under the name message, however the thrown thing came to have it: one it holds from what it was made from counts as much as one of its own. EARNED challenge-3 adversaries asked whether a message that the thrown thing only inherits counts; the code reads the message as any reader would, and gives it as why when it is a text
+R13 Only what dartAllFields throws is turned into an entry. What dartTypeNames or dartEnumValues throws, at any point, is thrown on as it is and there is no answer: no part of the table is given. EARNED challenge-3 adversaries asked what happens when one of those words throws; the code catches nothing from them
+ORACLE value -> oracles/dart_type_table.json CANONICAL-SHA256 0c6b478db52f894ac8520614d07969a82268f403b1a746f5fc0de5fda502c01e
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 2 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

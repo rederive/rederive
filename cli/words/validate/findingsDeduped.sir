@@ -1,0 +1,19 @@
+UNIT findings_deduped
+KIND FUNCTIONAL
+ANCHOR cli/words/validate/findingsDeduped.mjs export findingsDeduped at git 5db6df3d, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE ErrorFound = record[code: text, where: text, line: i64, msg: text]
+SIG findings_deduped(errors: list[ErrorFound]) -> list[ErrorFound]
+ENVELOPE errors is what a validation found, in the order it found them, at most 500: code is the error's code, upper-case ASCII letters, digits and underscores; where names the file or part it is about, printable ASCII (codes 32 to 126) with no "|" in it; line is the line it is on, a whole number from 0 to 100000, 0 for the whole file; msg is what is said of it, printable ASCII, the empty text included.
+DEPENDS-ON none
+DESCRIPTION The errors a validation reports, each once: a later error with the same code, the same place and the same line as an earlier one is left out.
+BEHAVIOR
+R1 The answer is errors with some left out: those kept are in the order they had and are not changed.
+R2 An error is left out when an earlier error in the list has exactly the same code, the same where and the same line. Their msg does not count: the first one's msg is the one kept.
+R3 Two errors that differ in any of code, where or line are both kept, the same msg or not.
+R4 An empty list gives an empty list.
+PROVENANCE recorded by rdv from cli/words/validate/findingsDeduped.mjs
+ORACLE value -> oracles/findings_deduped.json CANONICAL-SHA256 6e7f99aaa57d52e27a919228a0fbf65ea2491e8d29efd12749802469d146fc5b
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

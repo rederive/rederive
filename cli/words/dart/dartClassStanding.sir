@@ -1,0 +1,19 @@
+UNIT dart_class_standing
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/dart/dartClassStanding.mjs export dartClassStanding at git 923eea2c, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG dart_class_standing(world: text, cls: text) -> record[isAbstract: bool, base: text | none]
+ENVELOPE world is Dart source with its comments already taken out: printable ASCII characters, spaces, tabs, line feeds, vertical tabs, form feeds and carriage returns, possibly empty. cls is a Dart identifier of ASCII letters, digits and underscores, not beginning with a digit. Whitespace means space, tab, line feed (code 10), vertical tab (code 11), form feed (code 12) and carriage return (code 13). A word character is an ASCII letter, a digit or an underscore. A word stands "as a whole word" when the characters directly before and after it, if any, are not word characters.
+DEPENDS-ON none
+DESCRIPTION Two things about a Dart class that decide whether its methods can be held: whether it is abstract, and what it is built on, if anything.
+BEHAVIOR
+R1 The class is looked for in world: the word class (not directly preceded by a word character), then one or more whitespace characters, then cls (not directly followed by a word character). Letters are matched exactly as written. The first place this is found is used. If it is found nowhere, isAbstract is false and base is none.
+R2 The header is everything after that cls up to, and not including, the first opening curly bracket after it, or to the end of world when there is none.
+R3 From the header, everything between angle brackets is taken out: each opening angle bracket, the characters after it that are not angle brackets, and the closing angle bracket that follows them are replaced together by one space, and this is done again and again until there is nothing left that it fits. So a bound on a type parameter (T extends num, inside the brackets) is gone before the next step.
+R4 base is read from what is left of the header: the word extends (not directly preceded by a word character), then one or more whitespace characters, then a name, which is an ASCII letter, an underscore or a dollar sign followed by any number of word characters, dollar signs and full stops. base is that name, from the first such place. If there is none, base is none.
+R5 isAbstract is true when this is found anywhere in the whole of world: the word abstract (not directly preceded by a word character), then one or more whitespace characters, then any number of other words, each one or more word characters followed by one or more whitespace characters, then the word class, then one or more whitespace characters, then cls (not directly followed by a word character). Otherwise it is false.
+PROVENANCE recorded by rdv from cli/words/dart/dartClassStanding.mjs
+ORACLE value -> oracles/dart_class_standing.json CANONICAL-SHA256 5cfb2fb7d528666d4ff93e86d80fa8db90aed407d200c62e38dcb0e21a90643d
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

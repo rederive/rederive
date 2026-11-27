@@ -1,0 +1,22 @@
+UNIT older_rdv_lines
+KIND FUNCTIONAL
+ANCHOR cli/words/setup/olderRdvLines.mjs export olderRdvLines at git d4e9c437, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG older_rdv_lines(first: text, helpText: text, root: text, checkout: bool) -> list[text]
+ENVELOPE first: the path of the rdv command first on PATH, which is not the rdv now running. helpText: what that command wrote when asked for --help. root: the folder this rdv is installed in. checkout: that folder is a git checkout. Any texts, the empty text included.
+DEPENDS-ON none
+DESCRIPTION What rdv setup says when the rdv first on PATH is an older install that lacks the lock commands: the warning, and the command that makes plain rdv this one.
+BEHAVIOR
+R1 When helpText holds the eight characters "rdv lock" (rdv, one space U+0020, lock, in lower case) anywhere, the answer is the empty list: that rdv is not an older one.
+R2 Otherwise the answer is two lines. The first is A (PINNED below), first, then B.
+R3 The second is C followed by the command: when checkout is true the command is an opening round bracket, the letters cd, a space, root, a space, two ampersands, a space, "npm link" and a closing round bracket; when checkout is false it is LATEST.
+R4 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed unless a rule says so, and texts are compared code unit for code unit, so letter case counts. The list is an ordinary one its receiver may change.
+PINNED text A =   ! the `rdv` first on your PATH ( CITED R2 — the text as cli/setup.mts has always printed it; it begins with two spaces and ends with the opening round bracket, nothing after it; rdv stands between two grave accents U+0060
+PINNED text B = ) is an older install without these commands. Sessions are told to run CITED R2 — the text as cli/setup.mts has always printed it; it begins with the closing round bracket and ends with the letter n
+PINNED text C =     this one by its full path, so it works as is. To make plain `rdv` this one:  CITED R3 — the text as cli/setup.mts has always printed it; it begins with four spaces and ends with a colon and one space; rdv stands between two grave accents U+0060
+PINNED text LATEST = npm i -g rederive@latest CITED R3 — the text as cli/setup.mts has always printed it; no space before or after it
+PROVENANCE recorded by rdv from cli/words/setup/olderRdvLines.mjs
+ORACLE value -> oracles/older_rdv_lines.json CANONICAL-SHA256 3cf4c9ae2515627a4d95416749ca5b29b6a4924334d0565bf516c9f249a5ead6
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

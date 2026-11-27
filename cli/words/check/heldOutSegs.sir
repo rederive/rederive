@@ -1,0 +1,23 @@
+UNIT held_out_segs
+KIND FUNCTIONAL
+ANCHOR cli/words/check/heldOutSegs.mjs export heldOutSegs at git fd816609, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE Seg = record[tone: enum[plain, good, bad, dim, bold, warn, goodBold, badBold, warnBold], text: text]
+TYPE HeldOut = record[good: bool, pass: i64, total: i64, miss: list[text], hashes: bool, src: bool, oracle: bool, sir: bool, spec: bool, frozen: i64, kind: text]
+SIG held_out_segs(h: HeldOut) -> list[Seg]
+ENVELOPE h is what rdv check found for one variant of a unit. good: the variant passed. pass and total: how many held-out answers it gave right, of how many. miss: the names of answers it missed (any number, none too). hashes: every file's hash matches the manifest; src, oracle, sir, spec: whether each file's does. frozen: how many answers of the oracle were shown to the builder. kind: the unit's kind. The numbers are whole numbers from 0 to 9007199254740991. Any texts; any combination of the bools.
+DEPENDS-ON none
+DESCRIPTION What rdv check reports for one variant: its held-out score, whether its hashes match, and how many answers it was judged on.
+BEHAVIOR
+R1 The answer is a list of exactly six pieces in order; a piece is written here as its tone, a colon, and its text. SCORE is pass in decimal, a slash (U+002F), total in decimal.
+R2 First plain: "held-out " (ending in one space).
+R3 Second, when good is true, good: SCORE. When good is false, bad: SCORE, followed, only when miss holds one entry or more, by one space, "miss=[", the entries of miss joined by a comma with no space, "]". miss is not shown when good is true.
+R4 Third plain: three spaces and "hashes " (ending in one space).
+R5 Fourth, when hashes is true, good: "match". When hashes is false, bad: "MISMATCH (src:", src, " oracle:", oracle, " sir:", sir, " spec:", spec, ")", where each of the four is written as the word true or the word false.
+R6 Fifth plain: three spaces. Sixth dim: "(", frozen in decimal, " frozen / ", total in decimal, " held-out, ", kind, ")".
+R7 Texts are put in exactly as given. Every piece is a new record with exactly the two fields tone and text.
+PROVENANCE recorded by rdv from cli/words/check/heldOutSegs.mjs
+ORACLE value -> oracles/held_out_segs.json CANONICAL-SHA256 19f4313da32339c240593dbac5ef404d4477145c7356a97ff1b8c6c6181c0d17
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

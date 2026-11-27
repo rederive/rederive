@@ -1,0 +1,19 @@
+UNIT dart_decode_scalar
+KIND FUNCTIONAL
+ANCHOR cli/words/dart/dartDecodeScalar.mjs export dartDecodeScalar at git 86859e91, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG dart_decode_scalar(kind: text, dartName: text | none, x: text) -> text | none
+ENVELOPE A harness is written for a Dart function. kind is the kind of a SIR type one of its values has: "bool", "i64", "u64", "f64", "bytes", "none", "json", or another kind (text, list, map, tuple, record, union). dartName is the name of the Dart type the function declares for that value, none when it declares none. x is the Dart expression that holds the value as it was handed over. Any texts.
+DEPENDS-ON none
+DESCRIPTION The Dart expression a harness uses to read one handed-over value of a simple SIR type, or none for a type that is not simple (those are built from their parts elsewhere).
+BEHAVIOR
+R1 kind exactly "i64" or exactly "u64": the answer is "Duration(microseconds: _int(", x, "))" when dartName is exactly "Duration", and "_int(", x, ")" for every other dartName, none included.
+R2 kind exactly "bool": "_bool(", x, ")". kind exactly "f64": "_f64(", x, ")". kind exactly "bytes": "_bytes(", x, ")". kind exactly "json": "_json(", x, ")". For these dartName is not looked at.
+R3 kind exactly "none": the four letters "null"; x and dartName are not used.
+R4 Every other kind ("text", "list", "record", the empty text, "I64", and any other text) gives none.
+R5 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PROVENANCE recorded by rdv from cli/words/dart/dartDecodeScalar.mjs
+ORACLE value -> oracles/dart_decode_scalar.json CANONICAL-SHA256 a3120a3190e649ada410cdd89630a5eaea898284fb4fb3589ca8a9e61eed85f4
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,19 @@
+UNIT port_verdict
+KIND FUNCTIONAL
+ANCHOR cli/words/port/portVerdict.mjs export portVerdict at git 19bfe7e8, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE PortRound = record[name: text, driver: text, verified: bool, agreed: i64, builders: i64, heldBack: i64, setAside: i64]
+SIG port_verdict(v: PortRound) -> text
+ENVELOPE v is one graded round of a port: the word's name, the driver's name, whether it is verified, how many builds agreed out of how many builders, how many held-back answers were run, and how many recorded answers could not be carried into the language. The numbers are from 0 to 1000000; each text is any text of printable ASCII (codes 32 to 126), the empty text included.
+DEPENDS-ON none
+DESCRIPTION The line rdv port --grade prints for a round: the port is verified, with what was set aside, or it is not verified this round.
+BEHAVIOR
+R1 Every answer begins with a line feed, name, " in ", driver, a colon and a space. Numbers are written in decimal digits.
+R2 When verified is false the rest is "NOT VERIFIED this round. ", agreed, " of ", builders, " builds matched every answer; at least two must."
+R3 When verified is true the rest is agreed, " of ", builders, " independent builds, made from the contract alone, match all ", heldBack, " held-back answers."
+R4 In R3, when setAside is 1 or more, this follows: a space, setAside, " recorded answer(s) could not be carried into ", driver, " at all and were set aside, not counted." When setAside is 0 nothing follows. setAside is not read when verified is false.
+PROVENANCE recorded by rdv from cli/words/port/portVerdict.mjs
+ORACLE value -> oracles/port_verdict.json CANONICAL-SHA256 d888ce134e4357c6af294f08ae96fe113647786636223c86133c46b7725b03b3
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

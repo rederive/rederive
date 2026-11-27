@@ -1,0 +1,21 @@
+UNIT refresh_write
+KIND FUNCTIONAL
+ANCHOR cli/words/init/refreshWrite.mjs export refreshWrite at git 174a5f6e, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE RefreshAction = enum[create, current, refuse, refresh, overwrite]
+TYPE RefreshDo = record[baseline: bool, write: bool, exec: enum[no, try, must]]
+SIG refresh_write(action: RefreshAction, rel: text, dryRun: bool) -> RefreshDo
+ENVELOPE action: what rdv init --refresh decided for one file the profile ships (create, current, refuse, refresh or overwrite). rel: the path of the file from the project root, with forward slashes; any text. dryRun: the run is only a plan and nothing may be written. No value is ever missing.
+DEPENDS-ON none
+DESCRIPTION What rdv init --refresh does on disk for one file: whether its digest is kept as the new baseline, whether the file is written, and whether it is made executable (a file under tools/ is a command).
+BEHAVIOR
+R1 When action is refuse nothing is done: baseline is false, write is false, exec is no, whatever the rest is.
+R2 Otherwise baseline is true, in a plan too: the baseline says what is on disk after the decision, or would be.
+R3 write is true only when action is create, refresh or overwrite and dryRun is false. For current it is false: the file already holds what the profile ships.
+R4 exec is no when dryRun is true, and no when rel does not begin with the six characters tools/ (lower case, the slash included; "tools" alone, "Tools/x" and "a/tools/x" do not begin with them). Otherwise exec is try when action is current (the file is already right; making it executable may fail quietly) and must when action is create, refresh or overwrite.
+R5 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed unless a rule says so, and texts are compared code unit for code unit, so letter case counts.
+PROVENANCE recorded by rdv from cli/words/init/refreshWrite.mjs
+ORACLE value -> oracles/refresh_write.json CANONICAL-SHA256 621ec4a5a306331b78d7ed7f8e812328ca922700e14bee3afbfb5cd07fcaf66d
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,30 @@
+UNIT oracle_finding
+KIND FUNCTIONAL
+ANCHOR cli/words/editor/oracleFinding.mjs export oracleFinding at git 4b415e55, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE OracleShown = record[status: text, rel: text, error: text, encoding: text, hashError: text, fileSha: text, vectors: text, declared: text]
+TYPE OracleFound = record[code: text, severity: i64, message: text]
+SIG oracle_finding(o: OracleShown) -> OracleFound | none
+ENVELOPE o is what the editor knows about a contract's test file. status is how the file stands: one of the eight of the table SAID, or "ok", or any other text. rel is the file as the ORACLE line names it; error is why it could not be read as JSON; encoding is the name of the present encoding; hashError is why its tests could not be hashed; fileSha, vectors and declared are the fingerprint the file stores, the one worked out from its tests and the one the contract declares, each already cut short for showing. Each is any text, the empty text included.
+DEPENDS-ON none
+DESCRIPTION What the editor underlines on a contract's ORACLE line when its test file is not in order: the code of the finding, how serious it is, and its words.
+BEHAVIOR
+R1 When status is exactly one of the eight statuses of the table SAID, the answer has the code and the message of that row. In a message, a name in capitals between angle marks stands for that part of o put in as given: <REL> is rel, <ERROR> is error, <ENCODING> is encoding, <HASHERROR> is hashError, <FILESHA> is fileSha, <VECTORS> is vectors, <DECLARED> is declared. Everything else in a message is written as it stands; the angle marks around unit and hex in the first row are part of the message.
+R2 severity is the whole number one when the code begins with "E_" and the whole number two when it begins with "W_".
+R3 For every other status ("ok", the empty text, a status in other letter case, any other text) the answer is none.
+R4 The long dash in two of the messages is U+2014 with one space before it and one after. The grave accents in the first message are U+0060.
+R5 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+TABLE SAID — status | code | message
+  no-path | E_ORACLE_PATH | ORACLE names no file: write `ORACLE value -> oracles/<unit>.json CANONICAL-SHA256 <hex>`
+  missing | W_NO_ORACLE | <REL> does not exist
+  unparseable | E_ORACLE_JSON | <REL> is not valid JSON: <ERROR>
+  legacy-encoding | W_ORACLE_LEGACY | <REL> is untyped (not <ENCODING>): run sir-factory encode-oracle
+  unhashable | E_ORACLE_FILE_SHA | <REL>: the vectors cannot be hashed (<HASHERROR>)
+  file-sha | E_ORACLE_FILE_SHA | <REL>: the file says <FILESHA>, its vectors hash <VECTORS> — the oracle was edited after it was frozen
+  undeclared | W_ORACLE_UNDECLARED | the ORACLE line declares no CANONICAL-SHA256 (the vectors hash <VECTORS>)
+  declared-sha | E_ORACLE_DECLARED_SHA | the primary declares <DECLARED>, the vectors hash <VECTORS> — the primary and the oracle disagree
+PROVENANCE recorded by rdv from cli/words/editor/oracleFinding.mjs
+ORACLE value -> oracles/oracle_finding.json CANONICAL-SHA256 45dc1276eb269b252ce5ead15a9d8d0114c4c994e5d6df60c97398cb5a1be6de
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

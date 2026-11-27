@@ -1,0 +1,35 @@
+UNIT diagnostic_text
+KIND FUNCTIONAL
+ANCHOR cli/words/editor/diagnosticText.mjs export diagnosticText at git 4b415e55, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG diagnostic_text(code: text, msg: text | none) -> text
+ENVELOPE code is the code of a validator finding: a capital letter followed by capital letters, digits and underscores, nothing else. msg is what the validator said with it, or none. For a code whose row in the table SAID uses <MSG>, msg is a text, except that E_COMMENT also takes none; for E_SIG msg is a text. A code of any other form, and none where a text is asked for, are not answered for.
+DEPENDS-ON none
+DESCRIPTION The words the editor shows for a validator finding: what is wrong and what to write instead, chosen by the finding's code.
+BEHAVIOR
+R1 When code is exactly one of the codes of the table SAID, the answer is that row's text, with <MSG> standing for msg put in as given wherever it appears. Everything else is written as it stands, angle marks other than those of <MSG> included.
+R2 For E_COMMENT, <MSG> stands for msg when msg is a text of one character or more, and for the text "a `#` comment" (a, space, grave accent, number sign, grave accent, space, comment) when msg is none or the empty text.
+R3 For E_SIG the answer is msg itself.
+R4 For every code that is neither in the table SAID nor E_SIG the answer is msg when msg is a text of one character or more, and the code itself when msg is none or the empty text.
+R5 The long dash in the row of E_COMMENT is U+2014 with one space on each side; grave accents are U+0060; the section sign is U+00A7.
+R6 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+TABLE SAID — code | text
+  E_COMMENT | <MSG> — v0.5 has no comments: prose lives in DESCRIPTION / NOTE / RATIONALE
+  E_NO_DIRECTIVE | text before the first directive: every line is a directive or an indented continuation of one
+  E_UNINDENTED_CONTINUATION | not a directive at column 0: indent the line to continue the directive above
+  E_ORPHAN_CONTINUATION | an indented line with no directive above it
+  E_LEGACY_COLON | `<MSG>:` is the legacy spelling: write `<MSG>` without the colon
+  W_LEGACY_COLON | `<MSG>:` is the legacy spelling: write `<MSG>` without the colon
+  E_PSEUDOCODE | <MSG> is pseudocode, not a directive: state the behavior as a numbered rule (R<n>) under BEHAVIOR
+  E_EMITTER_META | <MSG> is an instruction to an emitter, not contract: a SIR says what the unit does, never how to write it
+  E_UNKNOWN_DIRECTIVE | <MSG> is not in the SIR vocabulary (§23a)
+  E_UNCITED_PIN | a pin must name what earned it: add `CITED <rule or source>` (or `EARNED round-<n> heldout <vector>`)
+  E_NO_SIG | a primary needs a SIG
+  W_LEGACY_COMMENT | legacy `#` comment (strict v0.5 refuses it: use NOTE or RATIONALE)
+  W_LEGACY_TRAILING_COMMENT | legacy trailing `#` comment (strict v0.5 refuses it: make it a CITED attribute or a NOTE)
+  W_UNINDENTED_CONTINUATION | legacy unindented continuation (strict v0.5 refuses it: indent the line)
+PROVENANCE recorded by rdv from cli/words/editor/diagnosticText.mjs
+ORACLE value -> oracles/diagnostic_text.json CANONICAL-SHA256 4b6dcb78984161b058e43e3a8f8b480cf107a7d96917493050935536bb61b8fd
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

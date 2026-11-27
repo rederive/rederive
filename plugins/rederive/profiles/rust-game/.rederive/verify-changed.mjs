@@ -26,7 +26,7 @@
 // `git diff --cached --name-only` in --precommit mode (`-uall` matters: without it git collapses an untracked
 // tree to its shallowest directory, which sits ABOVE a unit root).
 //
-// Stop-hook mode is ADVISORY (the Tier-1 ruling, typikon.yaml#integrity.protected): it always exits 0,
+// Stop-hook mode is ADVISORY: it always exits 0,
 // printing a clear FAIL line per failing unit so the agent (and the transcript) see it, but never blocking
 // "done". --precommit mode is the one exit that matters: it exits 1 on any FAIL, same as the frame's seal.
 import { existsSync, readFileSync } from 'node:fs';

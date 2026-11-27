@@ -1,0 +1,19 @@
+UNIT synced_lines
+KIND FUNCTIONAL
+ANCHOR cli/words/defs/syncedLines.mjs export syncedLines at git 5f040937, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SyncLine = record[text: text, rows: list[text] | none, row: bool]
+SIG synced_lines(lines: list[SyncLine]) -> list[text]
+ENVELOPE lines is a rules file line by line, at most 2000 lines: text is the line; rows is the list of rows declared for a shared table, at most 50, when this line is the first line of a table the file carries out of step, and none on every other line; row says whether the line is indented and not blank, which is what a row of a table looks like. Each text is printable ASCII (codes 32 to 126) and tabs, the empty text included.
+DEPENDS-ON none
+DESCRIPTION The lines of a rules file with its out-of-step shared tables brought in step: under each such table's first line, the rows it had are replaced by the rows declared for it.
+BEHAVIOR
+R1 Lines are read in order. A line whose rows is none is answered with its text, unless R3 left it out.
+R2 A line whose rows is a list is answered with its text and then with one line for each entry of rows, in order: two spaces and then the entry.
+R3 The lines that come right after such a line and have row true, up to but not including the first line with row false or the end of the list, are left out: they are the rows the table had. This holds whatever their rows is, so a line left out never puts rows in.
+R4 Reading goes on with the first line R3 did not leave out. An empty rows list puts no lines in and still leaves the old rows out.
+PROVENANCE recorded by rdv from cli/words/defs/syncedLines.mjs
+ORACLE value -> oracles/synced_lines.json CANONICAL-SHA256 79be6f805cfcf0e6e8316e42c6141b021b4bb180da33f0bb9d9cd5b6abb8d102
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

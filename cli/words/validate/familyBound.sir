@@ -1,0 +1,22 @@
+UNIT family_bound
+KIND FUNCTIONAL
+ANCHOR cli/words/validate/familyBound.mjs export familyBound at git 5db6df3d, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE FamilySeen = record[file: text, lang: text, bound: text | none, primarySha: text, legacySha: text, declared: text | none]
+TYPE FamilyStanding = record[stale: bool, legacyBinding: bool, errors: list[text]]
+SIG family_bound(f: FamilySeen) -> FamilyStanding
+ENVELOPE f is what is read of one language file of a contract's family: file, its file name; lang, the language its file name says; bound, the hash on its PRIMARY-SHA256 line, sixty-four lower-case hex digits, or none when it has no such line; primarySha, the hash of the primary contract as it is now, and legacySha, the hash the primary has under the print rule used before 2026-10-26, each sixty-four lower-case hex digits; declared, what its LANG line says, or none when it has no LANG line. file, lang and declared are printable ASCII (codes 32 to 126), never empty.
+DEPENDS-ON none
+DESCRIPTION How one language file of a family stands against its primary contract: whether it is stale or bound by the old hash, and the errors to report for its binding and its LANG line.
+BEHAVIOR
+R1 legacyBinding is true when bound is a hash that is not primarySha and is exactly legacySha; otherwise false. When primarySha and legacySha are the same hash it is always false.
+R2 stale is true when bound is not exactly primarySha (none included) and legacyBinding is false; otherwise false.
+R3 errors holds at most one error about the binding, then at most one about LANG, in that order. Each begins with file and ": ".
+R4 The binding error, by the first that holds: when bound is none, file then ": no PRIMARY-SHA256 binding"; when legacyBinding is true, file then ": LEGACY BINDING — bound to the pre-2026-10-26 print hash, which does not cover every character of the primary (an edit there after binding is invisible to it); re-bind it"; when stale is true, file then ": STALE — bound to ", the first twelve characters of bound, "…, primary is ", the first twelve characters of primarySha, "… (declared, not a claim)". When bound is primarySha there is no binding error.
+R5 The dash in R4 is U+2014 and each "…" is the one character U+2026.
+R6 The LANG error is there when declared is not exactly lang (case matters), a declared of none included: file then ": LANG ", declared, " ≠ filename language ", lang. The sign is U+2260. When declared is none, the four lower-case letters n, u, l, l are written, run together as one word, where declared would stand.
+PROVENANCE recorded by rdv from cli/words/validate/familyBound.mjs
+ORACLE value -> oracles/family_bound.json CANONICAL-SHA256 3a30cd9457c1f0e6de759895e7494b41ecbb646f9cadbafe54a216d172c8e04f
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

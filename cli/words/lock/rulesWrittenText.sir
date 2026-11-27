@@ -1,0 +1,22 @@
+UNIT rules_written_text
+KIND FUNCTIONAL
+ANCHOR cli/words/lock/rulesWrittenText.mjs export rulesWrittenText at git 6e9abb0f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE RulesChange = enum[unchanged, earned, changed]
+TYPE Retyped = record[fit: i64, of: i64]
+TYPE RulesWritten = record[count: i64, name: text, built: bool, change: RulesChange, retyped: Retyped | none]
+SIG rules_written_text(f: RulesWritten) -> text
+ENVELOPE f is what rdv lock knows once a word's rules have been written. count is how many rules were written, a whole number from 0 to 1000000. name is the word's name; any text. built says the word had a graded build before. change is what the new rules did to that build. retyped is none unless the word's answers were recorded again under a new signature; then fit is how many recorded inputs fit its types and of how many there are, each a whole number from 0 to 1000000, in any relation to each other.
+DEPENDS-ON none
+DESCRIPTION What rdv lock --rules says once a word's rules are written: how many, what became of the build it had, and whether its answers were recorded again under a new signature.
+BEHAVIOR
+R1 The answer is one text of up to four parts in this order with nothing between them: the opening, the build part, a full stop, and the retyped part.
+R2 The opening is COUNT, then " rule(s) written for ", then name unchanged. COUNT is count as a number. The words "rule(s)" are the same for every count.
+R3 The build part is empty when built is false, whatever change is. When built is true it is, for change unchanged, ". Nothing in it has changed, so its build and its adversarial passes stand"; for change earned, ". Every earlier rule stands word for word and the new ones are marked EARNED, so its build and its adversarial passes still stand"; for change changed, ". The earlier build was graded against the old rules and no longer stands". Each begins with a full stop and a space and has no full stop at its end: the full stop of R1 ends it.
+R4 The retyped part is empty when retyped is none. Otherwise it is " Its FIT answers were recorded again under the new SIG" (beginning with one space), then, only when fit is less than of, " (N input(s) do not fit its types and are set aside)" where N is of minus fit, then a full stop. FIT is fit as a number. When fit is equal to or more than of, nothing is put between "SIG" and the full stop.
+R5 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/lock/rulesWrittenText.mjs
+ORACLE value -> oracles/rules_written_text.json CANONICAL-SHA256 48304ccb7d1df39828acf887f7631ad9ee0d9573b52ba653f02c999f6a963bf8
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,26 @@
+UNIT node_calculates
+KIND FUNCTIONAL
+ANCHOR cli/words/glue/nodeCalculates.mjs export nodeCalculates at git b134fdb1, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG node_calculates(type: text, operator: text | none, leftConstant: bool, rightConstant: bool, mathCall: bool) -> bool
+ENVELOPE type is the type of one node of a syntax tree and operator its operator, none where the node has none; a node of type AssignmentExpression always has an operator that is a text. leftConstant and rightConstant say whether its left and its right side are a number written out other than 0 and 1, and mathCall whether it is a call on Math.
+DEPENDS-ON none
+DESCRIPTION Is this node a calculation: arithmetic with a constant other than 0 or 1, or a call on Math?
+BEHAVIOR
+R1 When mathCall is true the answer is true, whatever the rest is.
+R2 Otherwise, when type is exactly BinaryExpression, the answer is true when operator is one of TABLE ARITHMETIC and leftConstant or rightConstant is true, and false otherwise.
+R3 Otherwise, when type is exactly AssignmentExpression, the answer is true when operator with its last character taken off is one of TABLE ARITHMETIC and rightConstant is true, and false otherwise. leftConstant is not looked at. So the six operators made of an arithmetic operator and an equals sign count, and the plain equals sign and every other assignment operator do not.
+R4 For every other type the answer is false.
+R5 The last character of R3 is the last UTF-16 code unit of operator. An operator that ends in a character written as two code units loses only the second, and what is left is no operator of the table. EARNED the asker of 2026-11-20 asked which of the two is taken off; the code was run on a plus sign followed by such a character
+TABLE ARITHMETIC — the operators that calculate
+  +
+  -
+  *
+  /
+  %
+  **
+PROVENANCE recorded by rdv from cli/words/glue/nodeCalculates.mjs
+ORACLE value -> oracles/node_calculates.json CANONICAL-SHA256 9b7c3e7041d3f067f9052aabb0c648e19c40343d03f9f5da4541ca30a608b243
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

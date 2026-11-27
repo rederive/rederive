@@ -25,6 +25,8 @@ const f64str = (x) => Number.isNaN(x) ? 'NaN' : x === Infinity ? 'Infinity' : x 
 //                                                  (`none | none` was a two-way union of nones — #44)
 //   alt    := text | bytes | bool | none | i64 | u64 | f64 | json
 //           | tuple[type (, type)*] | list[type] | map[type, type] | record[ident: type (, ident: type)*]   (unique field names)
+//           | enum[ident (, ident)*]            text that is one of the names written (unique); it travels as text, so its
+//                                                  node is { k: 'text', oneOf: [...] } and whatever reads text reads it
 //   sig    := [pub fn | export default function] ident ( [param (, param)*] ) (-> | :) type
 //   param  := [...]ident: type                     a rest parameter only last; unique names;  ident := [A-Za-z_][A-Za-z0-9_]*
 // Composite types nest at most MAX_DEPTH deep — deeper is a grammar error, not the host's stack overflow (#44; ~2,962 on a
@@ -32,10 +34,13 @@ const f64str = (x) => Number.isNaN(x) ? 'NaN' : x === Infinity ? 'Infinity' : x 
 // parsed type — up to 5 value levels per type level, a record of unions — is itself a value the codec carries (#78).
 const MAX_DEPTH = 16;
 // a type's identity: unions are SETS of alternatives and records sets of named fields (#65) — never their spelling order
+const isEnum = (t) => t.k === 'text' && Array.isArray(t.oneOf);
 const KEYS = new WeakMap();   // memoized (round 5b, #101: nested unions on both sides made coverage exponential — 4 s on a 4.5 KB SIG)
 const typeKey = (t) => { let k = KEYS.get(t); if (k === undefined) { k = typeKeyOf(t); KEYS.set(t, k); } return k; };
 const typeKeyOf = (t) => t.k === 'union' ? `union{${t.alts.map(typeKey).sort().join('|')}}` : t.k === 'record' ? `record{${t.fields.map(([n, f]) => `${n}:${typeKey(f)}`).sort().join(',')}}`
-  : t.k === 'tuple' ? `tuple[${t.items.map(typeKey).join(',')}]` : t.k === 'list' ? `list[${typeKey(t.item)}]` : t.k === 'map' ? `map[${typeKey(t.key)},${typeKey(t.val)}]` : t.k;
+  : t.k === 'tuple' ? `tuple[${t.items.map(typeKey).join(',')}]` : t.k === 'list' ? `list[${typeKey(t.item)}]` : t.k === 'map' ? `map[${typeKey(t.key)},${typeKey(t.val)}]`
+  : isEnum(t) ? `enum{${[...t.oneOf].sort().join(',')}}` : t.k;   // an enum is the SET of its names
+
 const sameType = (a, b) => typeKey(a) === typeKey(b);
 // does `json` accept every value of t? json = none|bool|f64|text|list[json]|map[text,json] (TYPES) — and, by what encode REACHES
 // (round 5, #79), a tuple or a record of json-accepted parts: encode tries json first and takes the array / plain object
@@ -47,12 +52,14 @@ const inJson = (t) => ['none', 'bool', 'f64', 'text', 'json'].includes(t.k) || (
 const COVERS = new Map();
 const covers = (a, b) => { const key = typeKey(a) + '\u0000' + typeKey(b); let r = COVERS.get(key); if (r === undefined) { r = coversOf(a, b); if (COVERS.size > 50000) COVERS.clear(); COVERS.set(key, r); } return r; };
 const coversOf = (a, b) => sameType(a, b) || (a.k === 'json' && inJson(b))
+  // text accepts every name an enum has, and an enum accepts another whose names are all among its own
+  || (a.k === 'text' && isEnum(b) && (!isEnum(a) || b.oneOf.every((v) => a.oneOf.includes(v))))
   || (a.k === 'list' && b.k === 'list' && covers(a.item, b.item))
   || (a.k === 'tuple' && b.k === 'tuple' && a.items.length === b.items.length && a.items.every((x, i) => covers(x, b.items[i])))
   || (a.k === 'map' && b.k === 'map' && covers(a.key, b.key) && covers(a.val, b.val))
   || (a.k === 'record' && b.k === 'record' && a.fields.every(([n, f]) => b.fields.some(([m, g]) => m === n && covers(f, g))))
   || (a.k === 'union' && a.alts.some((x) => covers(x, b))) || (b.k === 'union' && b.alts.every((y) => covers(a, y)));
-function reader(src) {
+function reader(src, env = null) {
   let i = 0, depth = 0;
   const ws = () => { while (i < src.length && ' \t\r\n'.includes(src[i])) i++; };
   const fail = (what) => { throw new Error(`${what} at ${i} in ${JSON.stringify(src)}`); };
@@ -63,7 +70,11 @@ function reader(src) {
   function alt() {
     const word = ident();
     if (TYPES.includes(word)) return { k: word };
-    if (!['tuple', 'list', 'map', 'record'].includes(word)) fail(`unknown abstract type '${word}' (closed set: ${TYPES.join(', ')}, tuple[…], list[…], map[…], record[…])`);
+    // v0.6: a NAMED type, declared once (TYPE Name = …) and referred to by name. It reads as the type it names; `named` rides along so a
+    // language with real types of its own can give it one, and so it can be shown by name.
+    if (env?.has(word)) return { ...env.get(word), named: word };
+    if (word === 'enum') { expect('['); const values = list(ident); if (new Set(values).size !== values.length) fail('duplicate enum value'); expect(']'); return { k: 'text', oneOf: values }; }
+    if (!['tuple', 'list', 'map', 'record'].includes(word)) fail(/^[A-Z]/.test(word) ? `unknown type '${word}': no TYPE ${word} = … is declared${env?.size ? ` (declared: ${[...env.keys()].join(', ')})` : ''}` : `unknown abstract type '${word}' (closed set: ${TYPES.join(', ')}, tuple[…], list[…], map[…], record[…], enum[…])`);
     if (++depth > MAX_DEPTH) fail(`types nest deeper than ${MAX_DEPTH}`);
     expect('[');
     let node;
@@ -104,8 +115,21 @@ function reader(src) {
   const done = (v) => { ws(); if (i !== src.length) fail('unexpected text'); return v; };
   return { type: () => done(type()), sig: () => done(sig()) };
 }
-export function parseType(s) { if (typeof s !== 'string') throw new Error('a type is text'); return reader(s).type(); }
-export function parseSig(s) { if (typeof s !== 'string') throw new Error('bad SIG: not text'); try { return reader(s).sig(); } catch (e) { throw new Error('bad SIG: ' + e.message); } }
+export function parseType(s, env = null) { if (typeof s !== 'string') throw new Error('a type is text'); return reader(s, env).type(); }
+export function parseSig(s, env = null) { if (typeof s !== 'string') throw new Error('bad SIG: not text'); try { return reader(s, env).sig(); } catch (e) { throw new Error('bad SIG: ' + e.message); } }
+/** v0.6 — `Name = <type>`, the body of a TYPE directive. A name starts with a capital, so it can never be mistaken for a built-in. */
+export function parseTypeDecl(s, env = null) {
+  const m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([\s\S]+)$/.exec(String(s)); if (!m) throw new Error('a TYPE is written  Name = <type>');
+  if (!/^[A-Z]/.test(m[1])) throw new Error(`a type's name starts with a capital letter: ${m[1]}`); if (env?.has(m[1])) throw new Error(`the type ${m[1]} is declared twice`);
+  return { name: m[1], type: parseType(m[2].trim(), env) };
+}
+/** A type written out in full, with every named type replaced by what it names: the form the recorded answers are encoded under. */
+export function typeText(t, { names = false } = {}) {
+  if (names && t.named) return t.named;
+  const go = (x) => typeText(x, { names });
+  return t.k === 'union' ? t.alts.map(go).join(' | ') : t.k === 'list' ? `list[${go(t.item)}]` : t.k === 'map' ? `map[${go(t.key)}, ${go(t.val)}]` : t.k === 'tuple' ? `tuple[${t.items.map(go).join(', ')}]` : t.k === 'record' ? `record[${t.fields.map(([n, f]) => `${n}: ${go(f)}`).join(', ')}]` : isEnum(t) ? `enum[${t.oneOf.join(', ')}]` : t.k;
+}
+export const sigText = (sig, opts) => `${sig.name}(${sig.args.map((a) => `${a.rest ? '...' : ''}${a.name}: ${typeText(a.type, opts)}`).join(', ')}) -> ${typeText(sig.result, opts)}`;
 
 // ---- encode: native value (or a v0.4 codec-tagged legacy value) → tagged canonical value, BY TYPE
 // an escaped user map, once unwrapped, is a VALUE: its own __t / __throw keys are data and must never read as a tag again
@@ -173,6 +197,8 @@ function legacyToNative(v) {
 // canonical text = Unicode scalar values (cu:'utf8'). A lone surrogate has no utf8 form: the NEUTRAL encoder rejects it (an
 // envelope fact), while a language's own extension may hold it tagged cu:'utf16' — the tag is the honesty, never a silent pass.
 function textTag(s, opts) { if (s.isWellFormed()) return { t: 'text', v: s, cu: 'utf8' }; if (opts.utf16) return { t: 'text', v: s, cu: 'utf16' }; throw new Error('not well-formed Unicode (lone surrogate) — UTF-16 only, no utf8 form'); }
+/** The neutral encoder as one word: a value under a type given as text. What every recorded answer is made with. */
+export function encodeValue(value, type) { return encode(value, parseType(type)); }
 export const encodeJsNative = (value, type) => encode(value, type, { utf16: true });   // the js/ts ENVELOPE EXTENSION codec
 export function encode(value, type, opts = {}) {
   // a THROW is an observation, not a value: `{__throw: msg}` (legacy) or a driver's `{__threw: msg}` → {t:'throw', msg}.
@@ -184,14 +210,21 @@ export function encode(value, type, opts = {}) {
   // a record is a plain object, its fields OWN properties (selfhost encode_value: fields were read through the prototype chain —
   // `constructor` threw, `__proto__` read Object.prototype — and arrays passed as records)
   const plain = plainObj;
-  if (type.k === 'record') { value = legacyToNative(value); if (!plain(value)) throw new Error('not record'); return { t: 'record', v: type.fields.map(([name, ft]) => [name, encode(Object.hasOwn(value, name) ? value[name] : undefined, ft, child)]) }; }
+  if (type.k === 'record') { value = legacyToNative(value); if (!plain(value)) throw new Error('not record');
+    // v0.6: a record is EXACT. A declared field that is absent is not read as `none` (absent and none are different things, and a field
+    // that may or may not exist multiplies the shapes a record can take); a field the type does not declare is not quietly dropped.
+    const missing = type.fields.filter(([name]) => !Object.hasOwn(value, name)).map(([name]) => name); if (missing.length) throw new Error(`record is missing ${missing.join(', ')}`);
+    const declared = new Set(type.fields.map(([name]) => name)); const extra = Object.keys(value).filter((k) => !declared.has(k)); if (extra.length) throw new Error(`record has ${extra.join(', ')}, which its type does not declare`);
+    return { t: 'record', v: type.fields.map(([name, ft]) => [name, encode(value[name], ft, child)]) }; }
   if (type.k === 'json') return encodeJson(value, opts);   // encodeJson reads legacy tags itself (the js-native path keeps u8 as bytes)
   value = legacyToNative(value);
   switch (type.k) {
     case 'union': { let last; for (const alt of type.alts) { try { return encode(value, alt, opts); } catch (e) { last = e; } } throw new Error(`fits no alternative: ${last?.message}`); }
     case 'none': if (value === null || value === undefined) return { t: 'none' }; throw new Error('not none');
     case 'bool': if (typeof value === 'boolean') return { t: 'bool', v: value }; throw new Error('not bool');
-    case 'text': if (typeof value === 'string') return textTag(value, opts); throw new Error('not text');
+    case 'text': if (typeof value !== 'string') throw new Error('not text');
+      if (isEnum(type) && !type.oneOf.includes(value)) throw new Error(`not one of ${type.oneOf.join(', ')}: ${JSON.stringify(value)}`);
+      return textTag(value, opts);
     case 'bytes': if (value instanceof Uint8Array) return { t: 'bytes', v: 'base64:' + Buffer.from(value).toString('base64') }; throw new Error('not bytes');
     case 'f64': if (typeof value === 'number') return { t: 'f64', v: f64str(value), bits: hex16(f64bits(value)) }; throw new Error(`not f64: ${String(value)}`);
     case 'i64': case 'u64': {

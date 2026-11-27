@@ -1,0 +1,18 @@
+UNIT lock_fit_refusal
+KIND FUNCTIONAL
+ANCHOR cli/words/lock/lockFitRefusal.mjs export lockFitRefusal at git c2d1aa05, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE FitFacts = record[name: text, sigInferred: bool, hostHere: bool, shared: i64, ext: i64, reserved: i64, total: i64, why: text | none, lang: text]
+SIG lock_fit_refusal(f: FitFacts) -> text | none
+ENVELOPE f is what came of recording a function's inputs under its signature. name is the function's name. sigInferred says rdv worked the signature out itself. hostHere says the contract says the word's job is values only this language has. shared is how many inputs fit the signature's types, ext how many are held for this language only, reserved how many of those are held so only because an argument is a reserved shape, and total how many inputs were given; each a whole number from 0 to 1000000. why is the reason given for the commonest kind of input outside the types, or none. lang is the language of the code. Any texts.
+DEPENDS-ON none
+DESCRIPTION Why rdv lock will not record a function under the signature it was given: most of the inputs do not fit its types. A signature rdv worked out itself, and a word whose contract says its job is values only this language has, are not refused.
+BEHAVIOR
+R1 The answer is none when sigInferred is true, or hostHere is true, or ext less reserved is equal to or less than shared.
+R2 Otherwise the answer is: "Cannot lock NAME: only SHARED of TOTAL inputs fit the signature given (WHY). Either the signature is not what this word takes, or these inputs are not what it is given: put right whichever is wrong. If this word's whole job is values that only LANG has, say so in its contract:  SCOPE host-only LANG: <why>" where NAME, SHARED, TOTAL and LANG are name, shared, total and lang of f, and WHY is why, or "the rest are outside its types" when why is none. Two spaces follow "its contract:". An empty why is not none and gives "()". The apostrophe is the plain one (U+0027).
+R3 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/lock/lockFitRefusal.mjs
+ORACLE value -> oracles/lock_fit_refusal.json CANONICAL-SHA256 e35a33f18da626dfd6bd78da9ab3921341723a356413f234588c85fca6fc3164
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

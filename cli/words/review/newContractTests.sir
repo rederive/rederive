@@ -1,0 +1,22 @@
+UNIT new_contract_tests
+KIND FUNCTIONAL
+ANCHOR cli/words/review/newContractTests.mjs export newContractTests at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE NewTestsFacts = record[found: bool, matches: bool, total: i64, hidden: i64, anchor: text | none, source: text | none]
+TYPE NewTestsSaid = record[line: text, cell: text]
+SIG new_contract_tests(t: NewTestsFacts) -> NewTestsSaid
+ENVELOPE t is what the review found about the test file of a contract that is new in a pull request. found: a test file was found and read. matches: its fingerprint is the one the contract declares. total and hidden are the number of tests and how many of those are hidden from builders: whole numbers from 0 to 9007199254740991. anchor is where the test file says its answers were captured, already made safe for a comment, or none. source is the short name of that place, or none. Any values of these types; anchor and source may be any text, the empty text included.
+DEPENDS-ON none
+DESCRIPTION What the review says about the tests of a contract that is new in a pull request: line is the line shown under the contract's heading in the comment, cell is the tests cell of the report.
+BEHAVIOR
+R1 When found is false, line is "⚠️ No test file: nothing checks this contract yet." and cell is "– none", whatever the rest of t is. The line begins with U+26A0 U+FE0F (the warning sign and a variation selector) and one space. The cell begins with an en dash U+2013 and one space.
+R2 Otherwise, when matches is false, line is "🛑 The test file does not match the fingerprint the contract declares." and cell is "✗ fingerprint mismatch", whatever total, hidden, anchor and source are. The line begins with U+1F6D1 and one space; the cell begins with U+2717 and one space.
+R3 Otherwise (found and matches are both true) line is "✅ ", total, " tests (", hidden, " hidden from the builders)", then, only when anchor is not none, ", captured from " and anchor, then "; the fingerprint the contract declares matches the file." The line begins with U+2705 and one space. The word is "tests" whatever total is, 1 included.
+R4 In that same case cell is "✓ ", total, then, only when source is not none, " from " and source. The cell begins with U+2713 and one space.
+R5 An anchor or a source that is the empty text is not none: its words are still written, with nothing after them (", captured from ; the fingerprint…", and a cell ending in " from "). anchor and source are put in exactly as given. Whether anchor is none and whether source is none are two separate questions.
+R6 Numbers are written in decimal digits with no sign, no separators and no leading zeros. Neither text has a line break in it or after it, unless anchor or source brought one.
+PROVENANCE recorded by rdv from cli/words/review/newContractTests.mjs
+ORACLE value -> oracles/new_contract_tests.json CANONICAL-SHA256 db7079b66ab64bc8f2ceb37ea66cf444ae6a75fccea51193f89038f5f4414425
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

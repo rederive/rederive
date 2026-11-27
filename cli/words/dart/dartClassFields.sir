@@ -1,0 +1,23 @@
+UNIT dart_class_fields
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/dart/dartClassFields.mjs export dartClassFields at git f420b333, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG dart_class_fields(src: text, cls: text) -> list[tuple[text, text]] | none
+ENVELOPE src is Dart source: printable ASCII characters, spaces, tabs, line feeds, vertical tabs, form feeds and carriage returns, possibly empty. cls is a Dart identifier: an ASCII letter or underscore followed by ASCII letters, digits and underscores.
+DEPENDS-ON dartNoComments, dartNoAnnotations, dartClassStatements, dartFieldOf, dartType, dartFactoryOf, dartSplitParams, dartParamOf
+DESCRIPTION The fields a Dart class declares, each with its name and its type as written, or none when the source declares no such class. A class that is not plain data is refused by throwing.
+BEHAVIOR
+R1 dartNoComments is called with src, and dartNoAnnotations is called with what it answers. The text that comes back is the one used from here on.
+R2 dartClassStatements is called with that text and cls. When it answers none, the answer is none and nothing more is called.
+R3 Otherwise the statements it answered are taken one at a time, in order, and each is finished before the next is begun. dartFieldOf is called with cls and the statement. When it answers none, the statement adds nothing. When it throws, what it threw is thrown on as it is.
+R4 When dartFieldOf answers a field, dartType is called with the second part of the field, its type. If dartType throws, this throws: the message is "the class " then cls then " has a member this cannot read as plain data (" then the first 50 characters of the type then a space then the field's name then ")". If dartType answers, whatever it answers is not used, and the field is added to the answer exactly as dartFieldOf gave it.
+R5 When at least one field was added, the answer is the list of the fields added, in the order of their statements, and none of dartFactoryOf, dartSplitParams and dartParamOf is called.
+PROVENANCE recorded by rdv from cli/words/dart/dartClassFields.mjs
+R6 What R4 throws is an ordinary error that carries the message and nothing else: it is not a kind of error of its own, and what dartType threw is not kept inside it. EARNED challenge-1 adversaries asked what kind of error R4 throws and whether it keeps the cause; the code was read and run on a class with a field of type "int a," and threw a plain error with that message and no cause
+R7 Each word is called only as often as the rules say: dartNoComments, dartNoAnnotations and dartClassStatements once each, dartFieldOf once for each statement reached, and dartType once for each field dartFieldOf answers. No answer is kept for a later call. EARNED challenge-1 adversaries asked whether a word may be called more than once or its answers kept; the code calls each exactly so
+R8 When no field was added, the statements are taken once more, one at a time, in order, and dartFactoryOf is called with cls and the statement. For the first statement for which it answers anything but none, dartSplitParams is called with what it answered; no later statement is looked at. If it answers none for every statement, the answer is an empty list.
+R9 The pieces dartSplitParams answered are taken in order, each finished before the next is begun: dartParamOf is called with cls and the piece's text, and what it throws is thrown on as it is; then dartType is called with the type it answered, and if dartType throws, this throws as in R4, with the type and the name that dartParamOf answered. Each piece gives one field: a list of two things, the name dartParamOf answered and then the type it answered. The answer is the list of those fields, in order; it may be empty.
+ORACLE value -> oracles/dart_class_fields.json CANONICAL-SHA256 21bf3ed2d4ec6d71fcf41ac777238f804b57ff7092405e04491861400749a670
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

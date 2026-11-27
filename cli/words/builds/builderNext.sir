@@ -1,0 +1,23 @@
+UNIT builder_next
+KIND FUNCTIONAL
+ANCHOR cli/words/builds/builderNext.mjs export builderNext at git 7af2b14d, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE BuilderFile = record[present: bool, composition: bool, checked: bool, refused: text | none, loaded: bool | none, broken: text | none]
+TYPE BuilderStep = enum[missing, checkComposition, refused, load, broken, grade]
+SIG builder_next(f: BuilderFile) -> BuilderStep
+ENVELOPE f is what is known so far of one builder's file while a build is graded. present says the file is on disk. composition says the word is built by calling other words, so each file is first read to see that it only does that. checked says that reading has been done, and refused is why the file was refused by it, or none when it was not or has not been read; any text or none. loaded says whether the file could be loaded, or none when that has not been tried; broken is the first line of what went wrong when it could not be, or none; any text or none. Any mix of values is answered for, also one the grading never makes.
+DEPENDS-ON none
+DESCRIPTION What is done next with one builder's file while a build is graded. It is asked again after the reading and after the loading with what each showed.
+BEHAVIOR
+R1 The checks are made in this order and the first that applies gives the answer, which is one step name.
+R2 When present is false: missing.
+R3 When composition is true and checked is false: checkComposition. refused is not looked at before the file has been read.
+R4 When refused is not none: refused. The empty text is a refusal. This holds when composition is false too.
+R5 When loaded is none: load.
+R6 When loaded is true: grade. When loaded is false: broken. broken's text is not looked at.
+R7 The answer is a new value made for each call and nothing handed in is changed.
+PROVENANCE recorded by rdv from cli/words/builds/builderNext.mjs
+ORACLE value -> oracles/builder_next.json CANONICAL-SHA256 1462c51e10971fbd503b1d175f2bcb49e9a0a19b694be26bb04ad21341786729
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

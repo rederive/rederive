@@ -1,0 +1,21 @@
+UNIT from_refusal
+KIND FUNCTIONAL
+ANCHOR cli/words/lock/fromRefusal.mjs export fromRefusal at git ee098405, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE FromFacts = record[from: text, exp: text, found: bool, locked: text, traceError: text | none, calls: i64, parentExport: text]
+SIG from_refusal(f: FromFacts) -> text | none
+ENVELOPE f is what rdv lock finds when a function is to be locked from the real calls a locked function makes (--from). from: the name given with --from. exp: the function to lock. found: something is locked under that name. locked: the names that are locked, written out (looked at only when found is false). traceError: why running the parent over its recorded inputs failed (none when it ran). calls: how many times the parent called the function while it ran, from -9007199254740991 to 9007199254740991. parentExport: the parent's own name. Any texts.
+DEPENDS-ON none
+DESCRIPTION Why a function cannot be locked from the calls a locked function makes: the parent is not locked, it could not be traced, or it never called the function. None when it can.
+BEHAVIOR
+R1 The rules are tried in order and the first that applies gives the answer.
+R2 When found is false: "--from ", from, ": nothing by that name is locked. locked: ", locked.
+R3 When traceError is a text (the empty text too): "Cannot lock ", exp, " from ", from, ": ", traceError.
+R4 When calls is 0 or less: "Cannot lock ", exp, " from ", from, ": ", parentExport, " never called it while running over its recorded inputs."
+R5 Otherwise the answer is none.
+R6 Every text is put in exactly as given.
+PROVENANCE recorded by rdv from cli/words/lock/fromRefusal.mjs
+ORACLE value -> oracles/from_refusal.json CANONICAL-SHA256 bbff8526d151c200c3d5749e7821760758382fb3e5235444811b541abb0f62f1
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

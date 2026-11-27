@@ -8,6 +8,7 @@
 // static import, not a runtime read: rdv ships as a CJS bundle where import.meta.url is empty, so the model is
 // compiled into dist/cli.cjs from this exact file — there is no second copy for it to drift from.
 import capabilities from './capabilities.json' with { type: 'json' };
+import { installedDrivers } from './lang/installed.mjs';
 import { parse, sirLines, quotedSpans, splitAttributes } from './sir/sir-parse.mjs';
 
 /** The capability model (the single source of truth). */
@@ -29,8 +30,10 @@ export const harnessedLanguages = () => new Set(capabilities.toolchain.languages
 /** What a harnessed language needs on the consumer's machine ({ resolves, hint }), or undefined when it needs nothing. */
 export const toolchainOf = (lang) => capabilities.toolchain.toolchains?.[lang];
 
-/** The closed language registry. A <unit>.<lang>.sir suffix or lang:<id> key outside it is an error. */
-export const languageRegistry = () => new Set(capabilities.toolchain.languageRegistry);
+/** The language registry: the ids this rdv ships knowing, and the id of every language driver installed on this machine
+ *  (cli/lang/drivers.mjs). A <unit>.<lang>.sir suffix or lang:<id> key outside it is an error: a language is added by
+ *  installing its driver, never by naming it. */
+export const languageRegistry = () => new Set([...capabilities.toolchain.languageRegistry, ...installedDrivers().map((d) => d.id)]);
 
 // A SIR file name whose basename has a segment between the unit and `.sir` NAMES a language — and must name a registered one.
 // FAIL CLOSED (selfhost languages_of, 2026-10-26): the old pattern silently ignored names it could not parse (`x.TS.sir`,

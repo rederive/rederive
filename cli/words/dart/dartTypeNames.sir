@@ -1,0 +1,22 @@
+UNIT dart_type_names
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/dart/dartTypeNames.mjs export dartTypeNames at git 923eea2c, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG dart_type_names(type: json) -> list[text]
+SCOPE any-json: a type is a tree as deep as the type is nested, which a record of fixed shape cannot say
+ENVELOPE A type is a tree as dart_type answers it. It is either a named type, a map with name (text) and args (a list of types), or a record type, a map with record (true), pos (a list of types) and named (a list of pairs, each a field name and a type). Either may also have nullable (true). Names are Dart identifiers, possibly with full stops in them.
+DEPENDS-ON none
+DESCRIPTION The names in a Dart type that have to be looked up before it can be said in SIR: every class or enum it mentions that is not one of Dart's own.
+BEHAVIOR
+R1 The type is walked, and names are gathered in the order they are first met; a name already gathered is not gathered again. Whether a type is marked nullable changes nothing.
+R2 A record type gathers nothing itself: each type in pos is walked, in order, and then the type of each pair in named, in order.
+R3 A named type whose name is one of Dart's own gathers nothing and its args are not walked. Dart's own are exactly: String, DateTime, Uri, Duration, int, double, num, bool, Uint8List, dynamic, Object, void, Set, Future, FutureOr, Stream, Function, Null, Never, Symbol, Type and Record.
+R4 A named type called List or Iterable gathers nothing itself: its first arg is walked, when it has one, and no other. A named type called Map gathers nothing itself: its second arg is walked, when it has one, and its first arg is never walked.
+R5 Any other named type gathers its name, exactly as written, and its args are not walked.
+PROVENANCE recorded by rdv from cli/words/dart/dartTypeNames.mjs
+R6 Of the args of a Map only the second is ever walked: a third arg, or any after it, is not walked, as the first is not. EARNED challenge-1 adversaries asked whether a third arg of a Map is walked; the code was run on a Map with the args A, B and Foo and gathered only B
+R7 A pair in named is a list of two things: the field name first, then the type. EARNED challenge-1 adversaries asked what shape a pair has; it is the shape dart_type answers, and the code reads the second thing of each pair as the type
+ORACLE value -> oracles/dart_type_names.json CANONICAL-SHA256 aadb65c8c9141d8a7e7982bfe66e4220f6eabbcd82d48a6ac9c4ba3245f475fa
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

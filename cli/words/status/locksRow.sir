@@ -1,0 +1,18 @@
+UNIT locks_row
+KIND FUNCTIONAL
+ANCHOR cli/words/status/locksRow.mjs export locksRow at git 6c2ddf8a, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG locks_row(state: text, name: text, total: i64, source: text, missCount: i64, why: text) -> text
+ENVELOPE One held function as rdv locks lists it: state is "ok" when it still matches, "changed" when some recorded answers changed, or another word for any other stop; name; total, how many answers are recorded, and missCount, how many changed (0 to 10000000); source, its file; why, the reason for a stop. Each text is any text of printable ASCII (codes 32 to 126), the empty text included.
+DEPENDS-ON none
+DESCRIPTION One row of rdv locks for a held function: whether it still matches, its name, answers and file, and in brackets why it stopped.
+BEHAVIOR
+R1 ROW is "ok  " (ok and two spaces) when state is exactly "ok" and "STOP" otherwise; two spaces; name padded on the right with spaces to 28 characters (a longer name is not cut); one space; total in decimal digits padded on the left with spaces to 4; " answers  " (a space, answers, two spaces); source.
+R2 When state is exactly "ok" the answer is ROW.
+R3 When state is exactly "changed" the answer is ROW, three spaces, "(", missCount in decimal digits, " changed)".
+R4 For any other state the answer is ROW, three spaces, "(", why, ")".
+PROVENANCE recorded by rdv from cli/words/status/locksRow.mjs
+ORACLE value -> oracles/locks_row.json CANONICAL-SHA256 8ebaf7d53ea30936eb1512d619c92baf930d71ef140a707d2225024d6ead1aa9
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

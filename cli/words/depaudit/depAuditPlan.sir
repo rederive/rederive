@@ -1,0 +1,23 @@
+UNIT dep_audit_plan
+KIND FUNCTIONAL
+ANCHOR cli/words/depaudit/depAuditPlan.mjs export depAuditPlan at git b3dd0aa5, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE DepAuditFacts = record[dir: text, hasPackageJson: bool, lockEntries: i64, hasNodeModules: bool, asJson: bool]
+TYPE DepAuditPlan = record[refusal: text | none, steps: list[text], source: text]
+SIG dep_audit_plan(f: DepAuditFacts) -> DepAuditPlan
+ENVELOPE f is what rdv audit finds in a project folder before it reads anything further. dir: the folder as it is shown. hasPackageJson: it has a package.json. lockEntries: how many installed packages its package-lock.json lists (0 when it has no lockfile, or one that lists none), from 0 to 9007199254740991. hasNodeModules: it has a node_modules folder. asJson: --json was given. Any text.
+DEPENDS-ON none
+DESCRIPTION What rdv audit does for a project: refuse when there is nothing to read; else where the installed packages are read from, the steps it takes in order, and how the result is shown. The lockfile is preferred because it carries the exact tree.
+PINNED text DASH = U+2014 EM DASH, one character CITED assumption coding agent 2026-11-23: the dash cli/rdv.mts wrote in these texts when this was part of cmdAudit
+BEHAVIOR
+R1 The rules are tried in order and the first that applies gives the answer. SHOW is "json" when asJson is true and "report" when it is false.
+R2 When hasPackageJson is false: refusal is "rdv audit: no package.json in " followed by dir, steps is empty and source is the empty text.
+R3 When lockEntries is 1 or more: refusal is none, steps is "useLock", "inspect", SHOW in that order, and source is "package-lock.json". hasNodeModules is not looked at.
+R4 When hasNodeModules is false (and lockEntries is 0): refusal is "rdv audit: no package-lock.json and no node_modules ", DASH, " run npm install (or npm i --package-lock-only) first", steps is empty and source is the empty text.
+R5 Otherwise: refusal is none, steps is "walk", "inspect", SHOW in that order, and source is "node_modules walk (no lockfile ", DASH, " runtime/dev split unavailable)".
+R6 dir is put in exactly as given. The answer has exactly the three fields refusal, steps and source.
+PROVENANCE recorded by rdv from cli/words/depaudit/depAuditPlan.mjs
+ORACLE value -> oracles/dep_audit_plan.json CANONICAL-SHA256 afaaa978e10a6990b075569ffffd2f22c4932439f4047daef87fbc68d1d10cca
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

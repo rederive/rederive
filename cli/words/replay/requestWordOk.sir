@@ -1,0 +1,17 @@
+UNIT request_word_ok
+KIND FUNCTIONAL
+ANCHOR cli/words/replay/requestWordOk.mjs export requestWordOk at git 7aba855d, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG request_word_ok(w: json) -> bool
+ENVELOPE w is one entry of the list of words in a request sent to the remote verifier, as it was read from JSON: any JSON value.
+DEPENDS-ON none
+DESCRIPTION Is one word of a request something the remote verifier will look at? A word that is not is answered refused and never run.
+BEHAVIOR
+R1 The answer is true only when all of these hold: w is a map; its name is a text of at most 200 UTF-16 code units; its exportName is a text of at most 200 code units; its head is a text of at most 400000 code units; its base is none or a text of at most 400000 code units; and its recorded is a list of at most 5000 entries.
+R2 In every other case the answer is false: w is none, a text, a number, true, false or a list; a named field is missing (a missing base is not none); a text field holds anything but a text; a text is one code unit too long; recorded is not a list or holds 5001 entries or more.
+R3 An empty text passes wherever a text is asked for, and so does an empty recorded. The entries of recorded are not looked at, and no other field of w is.
+PROVENANCE recorded by rdv from cli/words/replay/requestWordOk.mjs
+ORACLE value -> oracles/request_word_ok.json CANONICAL-SHA256 9f3cd44d67a618109b95f00a58934692d484a7511fbc0ac0fc584320bf2bae8a
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

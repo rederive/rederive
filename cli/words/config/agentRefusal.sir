@@ -1,0 +1,22 @@
+UNIT agent_refusal
+KIND FUNCTIONAL
+ANCHOR cli/words/config/agentRefusal.mjs export agentRefusal at git 7f6472afb, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+FIDELITY package
+SIG agent_refusal(key: text, said: text, there: bool, global: bool) -> text | none
+ENVELOPE key is the key of a setting being written, any text of at most 60 characters; said its value as typed, any text of at most 60 characters; there says whether this project has a file .claude/agents/<said>.md; global says whether --global was given.
+DEPENDS-ON none
+DESCRIPTION Why rdv config refuses to write an agent setting, as one sentence; none when it may. An agent's model is written into a definition of this project, so not with --global; a role may be pointed at the project's own definition only once that file is there.
+BEHAVIOR
+R1 A model key is agents., then one or more small letters a to z, then .model, and nothing else. A type key is the same with .type in place of .model. The letters between are the role.
+R2 For a model key: when global is true the answer is the GLOBAL text of TABLE SENTENCES; when global is false the answer is none. said and there do not matter for it.
+R3 For a type key whose said begins with rdv- and whose there is false, the answer is the MISSING text of TABLE SENTENCES. global does not matter for it.
+R4 For every other key, and for a type key whose said does not begin with rdv- or whose there is true, the answer is none.
+R5 In the texts of the table, {key}, {said} and {role} stand for those texts exactly as handed in or found; <model> is written as it stands (a less-than sign, the five letters model, a greater-than sign). Each text is exactly the whole cell after the bar and its space, its last character included: the GLOBAL text ends with the full stop after --global, and the MISSING text ends with <model> and no full stop. The apostrophe is the straight U+0027; there is no line feed at the end. EARNED round-3 agentRefusal("agents.builder.model", "rdv-", false, true): builders read the old wording two ways at the final full stop.
+TABLE SENTENCES — the refusals: name | text
+  GLOBAL | rdv config: {key} is written into this project's .claude/agents, never for every project: leave out --global.
+  MISSING | rdv config: {key} may be {said} only once .claude/agents/{said}.md is there. To make it: rdv config set agents.{role}.model <model>
+PROVENANCE recorded by rdv from cli/words/config/agentRefusal.mjs
+ORACLE value -> oracles/agent_refusal.json CANONICAL-SHA256 3719b46b819e6d6bed96320d0e339fc873e636c757065cbffec2852c509c2ac0
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

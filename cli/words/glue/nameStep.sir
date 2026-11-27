@@ -1,0 +1,20 @@
+UNIT name_step
+KIND FUNCTIONAL
+ANCHOR cli/words/glue/nameStep.mjs export nameStep at git b134fdb1, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE NameStep = record[step: enum[named, inside, none], name: text | none]
+SIG name_step(naming: enum[fn, var, member, class, assign] | none, label: text | none, isFunction: bool) -> NameStep
+ENVELOPE naming says which kind of naming a node of a syntax tree can do, none for a node that can do none: fn for a function declaration, var for one binding of a const, let or var, member for a property or method, class for a class declaration, assign for an assignment. label is the name written there, none when there is none to read. isFunction says whether the node is or holds a function.
+DEPENDS-ON none
+DESCRIPTION What a node does to the name of the function being measured: it starts a function of that name, it adds a part to the path of names, or nothing.
+BEHAVIOR
+R1 When naming is none, or label is none or the empty text, the answer is step none with name none.
+R2 Otherwise, when isFunction is true, the answer is step named with name label, whatever naming is.
+R3 Otherwise, when naming is assign, the answer is step none with name none: an assignment of something that is no function names nothing.
+R4 Otherwise (naming is fn, var, member or class, and isFunction is false) the answer is step inside with name label.
+R5 Only the two values of the answer are part of this contract: its step and its name. Whether the record is made new for each call is not. EARNED the asker of 2026-11-20 asked whether the record must be fresh; no answer can tell
+PROVENANCE recorded by rdv from cli/words/glue/nameStep.mjs
+ORACLE value -> oracles/name_step.json CANONICAL-SHA256 7b89a0bffb4cc510946d5b1406e281cb6fa1db78dbc6281256f3eee8f470f4a2
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

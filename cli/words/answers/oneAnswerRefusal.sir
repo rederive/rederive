@@ -1,0 +1,18 @@
+UNIT one_answer_refusal
+KIND FUNCTIONAL
+ANCHOR cli/words/answers/oneAnswerRefusal.mjs export oneAnswerRefusal at git c2d1aa05, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG one_answer_refusal(recorded: i64, distinct: i64, failed: text | none, answer: text) -> text | none
+ENVELOPE recorded is how many answers were recorded and distinct how many different answers there are among them; each a whole number from 0 to 1000000. failed is the message the first input failed with, already shortened, or none when the first input gave an answer. answer is that answer as text, already shortened; any text.
+DEPENDS-ON none
+DESCRIPTION Why rdv lock will not hold a function whose every recorded answer is the same: such a lock could notice nothing. With fewer than five recorded answers it is not refused here.
+BEHAVIOR
+R1 The answer is none when recorded is 4 or less, or when distinct is anything but 1.
+R2 Otherwise, when failed is not none, the answer is "every input made it fail ("FAILED"), so there is nothing to compare. The inputs are probably the wrong shape for it." with failed between plain double quote characters, unchanged, an empty failed included.
+R3 Otherwise the answer is "it gave the same answer for every input (ANSWER), so the lock could not notice a change. Add inputs that make it answer differently." with answer unchanged.
+R4 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/answers/oneAnswerRefusal.mjs
+ORACLE value -> oracles/one_answer_refusal.json CANONICAL-SHA256 d21988f1001376fb54e31be21a150d8ea2a7b035ed020ad4c0149e6b31e7af1a
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

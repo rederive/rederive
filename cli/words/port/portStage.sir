@@ -1,0 +1,20 @@
+UNIT port_stage
+KIND FUNCTIONAL
+ANCHOR cli/words/port/portStage.mjs export portStage at git 66194998, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE PortStep = enum[refuseUnnamed, refuseNotHeld, open, refuseNoRules, readSig, refuse, refuseToolchain, grade, native, refuseNative, refuseFewHeldBack, writeLangFile, rebindLangFile, validate, stageRoom, writeCard, writePlan, sayStaged]
+SIG port_stage(nativeError: text | none, heldBack: i64, langFile: text | none) -> list[PortStep]
+ENVELOPE nativeError is why the language cannot carry the word's signature, or none when it can. heldBack is how many of the word's recorded answers are held back from builders, a whole number from 0 to 100000. langFile is the text of the word's language file as it is on disk now, or none when there is no such file yet. Each text is printable ASCII (codes 32 to 126), line feeds and carriage returns, the empty text included.
+DEPENDS-ON none
+DESCRIPTION The steps that stage a port's builders: refuse a signature the language cannot carry or too few held-back answers, else write the language file (or only move its binding when someone has worked on it), validate, and stage the room.
+BEHAVIOR
+R1 When nativeError is a text, the empty text included, the answer is the one step refuseNative, whatever the rest is.
+R2 Otherwise, when heldBack is below 5, the answer is the one step refuseFewHeldBack. Exactly 5 is enough.
+R3 Otherwise the answer is six steps: a first step, then validate, stageRoom, writeCard, writePlan, sayStaged, in that order.
+R4 The first step of R3 is writeLangFile when langFile is none, or when langFile has a line that begins with exactly "NOTE written by rdv port" (rdv wrote the file and nobody has taken it over). Otherwise it is rebindLangFile.
+R5 In R4 a line begins at the start of the text and right after every line feed and every carriage return. The marker must sit at the very start of a line: leading spaces, or other letter case, do not count. What follows the marker on its line does not matter. The empty text has no such line, so it gives rebindLangFile.
+PROVENANCE recorded by rdv from cli/words/port/portStage.mjs
+ORACLE value -> oracles/port_stage.json CANONICAL-SHA256 ce8359ee539671c5d1a036fdf57a6e68cccf0df01bf5793ceb68c44259344448
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,19 @@
+UNIT wording_words
+KIND FUNCTIONAL
+ANCHOR cli/words/validate/wordingWords.mjs export wordingWords at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG wording_words(v: text, stated: text) -> list[text]
+ENVELOPE v is one text of a recorded answer and stated is the whole text of the contract. Each is any text made of the characters with codes 9, 10 and 32 to 126 (tab, line feed and printable ASCII), the empty text included.
+DEPENDS-ON none
+DESCRIPTION The words of a recorded answer that contract debt asks about: runs of three or more letters, once escapes are set aside. A percent-escape the contract states is the contract's own piece, and a written unicode escape is not wording.
+BEHAVIOR
+R1 A hex digit is one of 0 to 9, A to F, a to f. A letter is an ASCII letter, A to Z or a to z.
+R2 First, percent-escapes. v is read from left to right; a percent-escape is "%" followed by two hex digits, three characters in all. Each one found is replaced by a single space when those same three characters, in the same case, stand anywhere in stated; otherwise it is left as it is. Reading goes on after the three characters either way. In "%%41" the escape is "%41"; the first "%" is left.
+R3 Then, in what R2 gave, every written unicode escape is replaced by a single space. A written unicode escape is a backslash (code 92), then "u", then either exactly four hex digits, or "{" with one or more hex digits and "}". Reading is left to right and the four-digit form is tried first: backslash "u00e9a" loses its first six characters and keeps the "a". Backslash "u12" and backslash "u{}" are not escapes and stay.
+R4 Then the words are taken from what R3 gave: every maximal run of letters that is three or more letters long, in order, repeats kept, each as written. A run of one or two letters gives nothing. Digits, underscores and every other character end a run: "ab1cde" gives "cde".
+R5 The answer is that list; the empty list when there is no such run. stated is read only in R2.
+PROVENANCE recorded by rdv from cli/words/validate/wordingWords.mjs
+ORACLE value -> oracles/wording_words.json CANONICAL-SHA256 059d82e5c63cb8a1d7862a7a4c22a7dba920509638ffeae7cf9787b7c92ddd27
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

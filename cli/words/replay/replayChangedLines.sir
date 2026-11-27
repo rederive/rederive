@@ -1,0 +1,21 @@
+UNIT replay_changed_lines
+KIND FUNCTIONAL
+ANCHOR cli/words/replay/replayChangedLines.mjs export replayChangedLines at git 3e3a8c3f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE ReplayCase = record[id: text, call: text, was: text, now: text]
+TYPE ReplayChanged = record[head: text, ran: i64, coarse: bool, differ: list[ReplayCase]]
+SIG replay_changed_lines(f: ReplayChanged) -> list[text]
+ENVELOPE f is the result of a differential audit for one word that answered differently on hidden cases. head is the word's name already padded for the column; any text. ran is how many hidden cases were run, a whole number from 0 to 1000000. coarse says the report must show no case. differ is the cases that differed, in order, each with its id, the call as text, and what the word answered before (was) and answers now; any texts, and the list may be empty.
+DEPENDS-ON none
+DESCRIPTION The lines of a differential audit's report for a word that changed on hidden cases. The coarse form names the cases by id only and shows no call and no answer; the full form shows the first five cases with what the word answered before and now.
+BEHAVIOR
+R1 The first item is "  CHANGED  " (two spaces, CHANGED, two spaces), then head unchanged, then the number of items in differ, " of ", ran as a number, and " hidden cases".
+R2 When coarse is true the first item goes on with three spaces, an opening square bracket, the ids of the first twelve items of differ (or of all of them when there are fewer) joined by one space, then, only when differ has more than twelve items, a space and the single ellipsis character U+2026, then a closing square bracket. With an empty differ that is three spaces and "[]". The answer is then that one item alone.
+R3 When coarse is false the first item ends after " hidden cases", and one item follows for each of the first five items of differ (or all of them when there are fewer), in order. Each is one text of three lines joined by line feeds: six spaces and the call; ten spaces, "before", two spaces and was; ten spaces, "now", five spaces and now.
+R4 When coarse is false and differ has more than five items, one last item follows: six spaces, the ellipsis character U+2026, "and ", the number of items beyond the first five, and " more (--json has them all)".
+R5 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/replay/replayChangedLines.mjs
+ORACLE value -> oracles/replay_changed_lines.json CANONICAL-SHA256 8ad3ac4e23e24acec8604e50248045bc0bf6d22bc1b2e2f442f07cb1040e53a0
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

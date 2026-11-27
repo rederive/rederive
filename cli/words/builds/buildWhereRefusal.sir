@@ -1,0 +1,21 @@
+UNIT build_where_refusal
+KIND FUNCTIONAL
+ANCHOR cli/words/builds/buildWhereRefusal.mjs export buildWhereRefusal at git 6e9abb0f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE BuildWhere = record[name: text, go: bool, dart: bool, keep: bool, deps: list[text]]
+SIG build_where_refusal(f: BuildWhere) -> text | none
+ENVELOPE f is what rdv build knows about where a word's code is before it stages builders. name is the word's name. go says the file to build into is a Go file; dart says it is a Dart file. keep says the code is already here and is hardened where it stands. deps is the names on the contract's DEPENDS-ON line, in order, and is empty for a word that is not composed from others. Every text may be any text, the empty text included, and any mix of true and false is answered for.
+DEPENDS-ON none
+DESCRIPTION Why rdv build will not stage independent builds for a word because of where and what its code is: Go is not built yet, and a Dart word and a composition are built only where their code already stands. The answer is the refusal to print, or none when it may be staged.
+BEHAVIOR
+R1 Three checks are made in this order and the first that holds gives the answer. NAME is name of f, unchanged.
+R2 First: when go is true, "NAME is a Go function. Independent builds are not made for Go yet: it is held to its recorded answers, and that is all." This is so whatever dart, keep and deps are.
+R3 Second: when dart is true and keep is false, "NAME is a Dart function, and a Dart word is built where its code already stands: write it, lock it (rdv lock <file.dart> <function> --sig …), then build." The character after "--sig " is the single ellipsis character U+2026.
+R4 Third: when deps has at least one item and keep is false, "NAME is composed from other words (DEPENDS-ON LIST). A composition is built where its code already stands, so that what it is handed is the project's own words: write it first, lock it, then build." where LIST is the items of deps in order joined by a comma and a space. The apostrophe is the plain one (U+0027).
+R5 Otherwise the answer is none: so it is none whenever go is false and keep is true.
+R6 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/builds/buildWhereRefusal.mjs
+ORACLE value -> oracles/build_where_refusal.json CANONICAL-SHA256 4964e99d069f9a446197da46104e33653acd8426d68c132d64318e5c8ea85217
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

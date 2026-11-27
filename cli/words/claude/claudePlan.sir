@@ -1,0 +1,23 @@
+UNIT claude_plan
+KIND FUNCTIONAL
+ANCHOR cli/words/claude/claudePlan.mjs export claudePlan at git 0b4468d1, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE ClaudeFacts = record[apiKey: bool, allowKey: bool, install: bool, absentLine: text | none, initialized: bool, init: bool]
+TYPE ClaudePlan = record[refusal: text | none, lines: list[text], runInit: bool]
+SIG claude_plan(f: ClaudeFacts) -> ClaudePlan
+ENVELOPE f is what rdv claude finds before it starts Claude Code. apiKey: ANTHROPIC_API_KEY is set. allowKey: --allow-api-key was given. install: --install was given. absentLine: the line about optional tools that were not found (none when all were). initialized: the project has a rederive.lock or a managed CLAUDE.md section. init: --init was given. Any text.
+DEPENDS-ON none
+DESCRIPTION What rdv claude does before it starts Claude Code: refuse while an API key is set; else the lines it says first, in order, and whether it runs rdv init. Fleets of builders never run on API-key billing.
+PINNED text DASH = U+2014 EM DASH, one character CITED assumption coding agent 2026-11-23: the dash cli/claude.mts wrote in these lines when this was part of cmdClaude
+BEHAVIOR
+R1 When apiKey is true and allowKey is false: refusal is "rdv claude: refusing to launch ", DASH, " ANTHROPIC_API_KEY is set. Emitter fleets never run on API-key billing (rederive policy): unset ANTHROPIC_API_KEY, or pass --allow-api-key to override.", lines is empty and runInit is false. Nothing else is looked at.
+R2 Otherwise refusal is none and lines holds, in this order, each only when its condition holds, the lines of R3, R4 and R5.
+R3 When install is true: "rdv claude: the install flag installs nothing ", DASH, " install sir-factory yourself (npm i -D sir-factory@^0.4.0)."
+R4 When absentLine is a text (the empty text too): absentLine, exactly as given.
+R5 When initialized is false: when init is true, "rdv claude: repo not initialized (no rederive.lock or managed CLAUDE.md section) ", DASH, " running rdv init..." (three full stops, U+002E); when init is false, "rdv claude: no rederive.lock in this repo ", DASH, " run `rdv init --yes` (or `rdv init --lang <lang> --type <type>`), or pass --init, first." with grave accents (U+0060) around the two commands.
+R6 runInit is true when initialized is false and init is true (and there is no refusal); in every other case it is false.
+R7 The answer has exactly the three fields refusal, lines and runInit.
+PROVENANCE recorded by rdv from cli/words/claude/claudePlan.mjs
+ORACLE value -> oracles/claude_plan.json CANONICAL-SHA256 c57c023fc33e03ce69c24cb070f38acfa54c33ea4eaf7e2099a4bfb5a14861e1
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

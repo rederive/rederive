@@ -1,0 +1,25 @@
+UNIT points_to_add
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/settle/pointsToAdd.mjs export pointsToAdd at git c59329cf, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+TYPE Point = record[id: i64, from: text, text: text, by: text | none, answer: text | none, decided: text | none]
+SIG points_to_add(points: list[Point], from: text, texts: list[text]) -> list[text]
+ENVELOPE points is the points already on record about a word, in order; it may be empty. from says who is raising the texts now (a builder round, an adversarial pass, an audit); any text. texts is what they raised, in order; any texts, possibly empty ones.
+DEPENDS-ON none
+DESCRIPTION Which of the texts just raised about a word become new points: one already on record is not kept twice, except a report that the builds split on an input, which belongs to the pass that found it.
+BEHAVIOR
+R1 Each text is first cleaned. Leading white space is removed. Then, when what follows is a list mark, the mark and the white space after it are removed: a list mark is an optional capital Q and one or more digits followed by one of full stop, closing round bracket or colon, or it is a single hyphen or a single asterisk; and it is a list mark only when at least one white space character follows it. Then white space at both ends is removed. Only one list mark is removed.
+R2 A cleaned text that is empty is dropped.
+R3 Two texts are the same when they are equal after both are put in small letters.
+R4 A cleaned text that is the same as one already kept from this list is dropped.
+R5 A cleaned text is a split report when it begins with exactly: Builds that followed the same rules give different answers for (those words, with that capital B, then one space). R4 applies to a split report as to any other text: one repeated in this list is kept once. Of the points on record, though, only those whose from is exactly the given from count against a split report: it is dropped when one of them has the same text, and a point with another from does not matter for it.
+R6 A cleaned text that is not a split report is dropped when any point on record has the same text, whatever that point's from.
+R7 The answer is the cleaned texts that were not dropped, in the order they came. Nothing handed in is changed.
+PROVENANCE recorded by rdv from cli/words/settle/pointsToAdd.mjs
+R8 White space, everywhere in these rules, is one of the characters of WS and no other: a no-break space, a form feed, a vertical tab and a byte order mark are white space; the next-line character (0085) and the file separator (001C) are not. A digit in R1 is one of the ten ASCII digits 0 to 9, and the full stop, closing round bracket, colon, hyphen, asterisk and capital Q of a list mark are those ASCII characters only: a digit of another script or a look-alike mark is not a list mark, and the text keeps it. EARNED challenge-1 adversaries asked which characters are white space, digits and marks; the code was run on a text beginning with each of a no-break space, a form feed, a vertical tab, a byte order mark, the next-line character, the file separator, an Arabic-Indic digit and an ideographic full stop
+R9 "Put in small letters" in R3 is the lower-case mapping of the Unicode Standard that does not depend on any language setting, applied to the whole text, with nothing else done to it (no normalisation, no folding): so the German sharp s is not the same as SS, a capital sigma at the end of a word becomes the final small sigma, and two texts that differ only in accents or in how an accent is written are different. EARNED challenge-1 adversaries asked which case mapping is meant; the code was run on sharp s against SS, on capital alpha and sigma against both small sigmas, and on a dotted capital I
+PINNED charset WS = the code points 0009 000A 000B 000C 000D 0020 00A0 1680 2000 to 200A 2028 2029 202F 205F 3000 FEFF (hexadecimal) CITED spec ECMA-262 (ECMAScript Language Specification), the WhiteSpace and LineTerminator productions, which together are the characters its \s class matches; written from knowledge of that specification, not fetched
+ORACLE value -> oracles/points_to_add.json CANONICAL-SHA256 591609edc1868fc6ac8fd1bad71cdfd17815a6be01e8a89bb59f777a95f8f595
+NOTE declared working as expected by Lane Thompson on 2026-11-20. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

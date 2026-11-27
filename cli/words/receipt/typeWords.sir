@@ -1,0 +1,31 @@
+UNIT type_words
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/receipt/typeWords.mjs export typeWords at git 4adee2f, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG type_words(t: json) -> text
+ENVELOPE t is any JSON value; one that is not a type tree is refused (R7). A type tree is a parsed SIR type: a map with a member k naming its kind (text, bytes, bool, none, i64, u64, f64, json, union, list, map, tuple, record, or any other text), the members that kind carries (alts for a union, item for a list, key and val for a map, items for a tuple, fields for a record as a list of [name, type] pairs), and, on a type that was written by name, a text member named. A type of kind text may carry a member oneOf, a list of names: it is then an enum.
+DESCRIPTION A type in plain words, for a receipt.
+BEHAVIOR
+R1 When t has a member named that is text, the answer is that text, whatever its kind and whatever else it holds.
+R2 Otherwise a union is the words of each of its alts, in order, joined by " or ".
+R3 A list is "list of " followed by the words of its item. A map is "lookup from ", the words of its key, " to ", the words of its val.
+R4 A tuple is "(", the words of each of its items joined by ", ", ")". A record is "{ ", then for each field its name, ": " and the words of its type, joined by ", ", then " }".
+R5 Every other kind is said by TABLE PLAIN; a kind that is not in the table is said as the kind text itself.
+TABLE PLAIN — kind | words
+  text | text
+  bytes | bytes
+  bool | yes/no
+  none | nothing
+  i64 | whole number
+  u64 | whole number (0 or more)
+  f64 | number
+  json | any JSON value
+R6 After R1 and before the other rules: when the kind is text and t has a member oneOf that is a list, the answer is "one of " followed by the names in oneOf, in order, joined by ", " (an empty list gives "one of " with nothing after it). A oneOf that is not a list, or that stands on a type of another kind, is not looked at.
+R7 A tree that is not a type is refused by throwing, with the message "this is not a type tree, so it cannot be said in words", and the check is made at every depth, on each type as it is reached. These throw: a t that is not a map (none, a text, a number, a yes/no, a list); after R1 has been tried, a t whose k is missing or is not a text; a union whose alts is not a list; a tuple whose items is not a list; a record whose fields is not a list, or has a field that is not a list of exactly two things with a text first. An item, key, val, alt or field type that is missing or is not a map throws the same way when it is reached, by the first check. R1 comes before the check of k: a map with a text named is said by that name whatever else it holds.
+R8 There is no limit of its own on how deep a type may nest, and none is promised: a tree nested deeper than the host can follow is outside this contract. Names are put in the answer as they are, whatever characters they hold. EARNED challenge-2 adversaries asked whether a depth limit is part of the contract; the code has none
+R9 The names in oneOf are texts, as the type grammar gives them. A member that is none is put in as nothing at all, so the separators around it stand next to each other ("one of a, , b"); what a member of any other kind is put in as is outside this contract. EARNED audit-1 two readers of the code wrote that a member that is none shows as empty text, which the contract did not say; the code was run on a oneOf of a, none, b and answered "one of a, , b"
+PROVENANCE recorded by rdv from cli/words/receipt/typeWords.mjs
+ORACLE value -> oracles/type_words.json CANONICAL-SHA256 09bc84a8f5eddcbdde9d5777a92719b2bd78126258d944b2fa213f3a4c2a6a87
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

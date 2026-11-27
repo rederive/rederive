@@ -1,0 +1,24 @@
+UNIT lang_extra_segs
+KIND FUNCTIONAL
+ANCHOR cli/words/check/langExtraSegs.mjs export langExtraSegs at git fd816609, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE Seg = record[tone: enum[plain, good, bad, dim, bold, warn, goodBold, badBold, warnBold], text: text]
+TYPE TypeCheckShown = record[ok: bool, report: text]
+TYPE FirstMiss = record[args: text, expected: text, got: text]
+TYPE LangExtra = record[typeCheck: TypeCheckShown | none, note: text | none, narrowed: i64, lang: text, firstMiss: FirstMiss | none]
+SIG lang_extra_segs(x: LangExtra) -> list[Seg]
+ENVELOPE x is the rest of what rdv check found for one language variant. typeCheck: the result of its type check and the words reported (none when the language has none). note: why it could not be graded (none or the empty text when it could). narrowed: how many vectors lie outside what the language can hold, from 0 to 9007199254740991. lang: the language. firstMiss: the first answer it got wrong (none when it got none wrong): the arguments already written out, what was expected and what it gave. Any texts.
+DEPENDS-ON none
+DESCRIPTION The rest of rdv check's line for a language variant: its type check, a note, the vectors narrowed out, and the first answer it missed.
+BEHAVIOR
+R1 The answer is a list of pieces in order; a piece is written here as its tone, a colon, and its text. It may be empty. The parts below come in this order, each only when its condition holds.
+R2 When typeCheck is a record, two pieces: plain: three spaces. Then good: its report when its ok is true, or bad: its report when its ok is false.
+R3 When note is a text of one or more characters, two pieces: plain: three spaces. Then bad: note.
+R4 When narrowed is not 0, one piece, dim: three spaces, narrowed in decimal, " vector(s) narrowed (outside lang:", lang, "'s envelope)", the apostrophe being U+0027.
+R5 When firstMiss is a record, one piece, bad: one line feed (U+000A), seven spaces, "first miss (", its args, ") expected ", its expected, " got ", its got.
+R6 Texts are put in exactly as given. Every piece is a new record with exactly the two fields tone and text.
+PROVENANCE recorded by rdv from cli/words/check/langExtraSegs.mjs
+ORACLE value -> oracles/lang_extra_segs.json CANONICAL-SHA256 a7ab382996a36e64f495e1865b8ba891aa3a659f9cb291b61602b688d4618f52
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

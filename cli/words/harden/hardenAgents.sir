@@ -1,0 +1,21 @@
+UNIT harden_agents
+KIND FUNCTIONAL
+ANCHOR cli/words/harden/hardenAgents.mjs export hardenAgents at git e1f2d5fb, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE HardenAgent = enum[builders, adversaries, readers, differ, settler]
+TYPE HardenStep = enum[stageBuild, stageAttack, stageReaders, wait, gradeBuild, gradeAttack, stageDiffer, stageSettler, gradeAudit, recordAnswers, show]
+SIG harden_agents(steps: list[HardenStep], settling: bool, attack: bool, audit: bool) -> list[HardenAgent]
+ENVELOPE steps is the steps rdv harden has just taken, in order; any list of steps, also empty or with a step more than once. settling says there are points raised by builders or adversaries that a settler is to answer. attack says whether the project has the adversarial pass on, and audit whether it has the audit on (rdv config).
+DEPENDS-ON none
+DESCRIPTION Which agents rdv harden names to be started after the steps it has just taken, in the order it lists them.
+BEHAVIOR
+R1 The answer is made of two parts, in this order; either may be empty, and so may the whole.
+R2 First part, when audit is true: builders, then adversaries only when attack is true, then readers, in that order, when stageReaders is among steps (anywhere, once or more); nothing otherwise; stageBuild and stageAttack being among steps does not matter. When audit is false: builders when stageBuild is among steps, then adversaries when attack is true and stageAttack is among steps; never readers.
+R3 Second part: when stageSettler is among steps, differ (only when audit is true), followed by settler when settling is true; nothing when stageSettler is not among steps, whatever settling is. stageDiffer being among steps does not matter. With audit false no differ is named, because none was staged.
+R4 Each part appears at most once however often its step is in steps. The answer is a new value made for each call and nothing handed in is changed.
+R5 With attack and audit both true every answer is the one it gave before the two switches were added. EARNED Lane Thompson 2026-11-23: "The big gap in adoption is really the velocity, so letting people opt in and out of hardening features makes a lot of sense"
+PROVENANCE recorded by rdv from cli/words/harden/hardenAgents.mjs
+ORACLE value -> oracles/harden_agents.json CANONICAL-SHA256 a50a21062116d60449c1c7856923a3e910ef603c1328faf9caa3a6996de2279c
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

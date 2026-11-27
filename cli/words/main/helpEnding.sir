@@ -1,0 +1,22 @@
+UNIT help_ending
+KIND FUNCTIONAL
+ANCHOR cli/words/main/helpEnding.mjs export helpEnding at git 405101b2, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE HelpEnd = record[unknown: text | none, page: enum[usage, front], toError: bool, code: i64]
+TYPE OutLine = record[to: enum[out, err], kind: enum[text, initUsage, usage, front], text: text]
+TYPE Ending = record[lines: list[OutLine], code: i64]
+SIG help_ending(end: HelpEnd) -> Ending
+ENVELOPE end is how rdv ends when its first argument names no command: a line about an unknown command (none when there is none to say), which help page to show (usage, the full one, or front, the short one), whether it goes to the error output, and the exit code, a whole number from 0 to 255. Any text; any combination.
+DEPENDS-ON none
+DESCRIPTION What rdv prints, where, and its exit code, when its first argument names no command.
+BEHAVIOR
+R1 The answer is an Ending: the lines to print in order, and the exit code. Each line says where it goes (to: out or err) and what it is: kind text with the words in text, or kind usage or front, which stand for a help page, with text empty.
+R2 When unknown is a text (the empty text too) the first line is: to err, kind text, text unknown exactly as given. When unknown is none there is no such line.
+R3 Then always one line for the page: to err when toError is true and to out when it is false; kind the page of end (usage or front); text empty.
+R4 code is the code of end.
+R5 The answer is a new record with exactly the two fields lines and code; each line has exactly the three fields to, kind and text.
+PROVENANCE recorded by rdv from cli/words/main/helpEnding.mjs
+ORACLE value -> oracles/help_ending.json CANONICAL-SHA256 573bc6e1673ca40452cbdf93439d094f38b32cc06a23dd1ef015591a51e6ab68
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

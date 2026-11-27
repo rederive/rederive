@@ -1,0 +1,23 @@
+UNIT canonical_tally
+KIND FUNCTIONAL
+ANCHOR cli/words/check/canonicalTally.mjs export canonicalTally at git b8b32285, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SliceTally = record[heldoutPass: i64, heldoutRan: i64, frozenPass: i64, frozenRan: i64, heldoutNarrowed: i64, frozenNarrowed: i64, exact: bool, missNames: list[text]]
+TYPE ExtTally = record[pass: i64, ran: i64, exact: bool]
+TYPE CanonicalTally = record[pass: i64, total: i64, full: bool, miss: list[text], narrowed: i64, ext: ExtTally | none]
+SIG canonical_tally(g: SliceTally, x: SliceTally | none) -> CanonicalTally
+ENVELOPE g is how one language variant did on the unit's canonical oracle; x is how it did on the oracle that extends its envelope (none when the variant has no such oracle). In each: how many held-out and frozen answers it gave right and how many were run, how many vectors of each kind lie outside what the language can hold, exact, whether every answer run was right, and the names of the answers it missed, in order. The numbers are whole numbers from 0 to 4503599627370495; they need not agree with each other or with exact. Any names, any number of them.
+DEPENDS-ON none
+DESCRIPTION What a language variant scored on the canonical oracle, counting its envelope extension when it has one. It is full only when every answer of both is right.
+BEHAVIOR
+R1 pass is g's heldoutPass and total is g's heldoutRan: the score shown is on the held-out answers of the unit's own oracle only.
+R2 full is true when g's exact is true and x is none, or when g's exact is true and x's exact is true. In every other case it is false.
+R3 narrowed is g's frozenNarrowed plus g's heldoutNarrowed. x's are not counted.
+R4 miss is the first 8 of these names (all of them when there are 8 or fewer): g's missNames in order, then, when x is a record, x's missNames in order, each followed by one space and "(js extension)".
+R5 ext is none when x is none. When x is a record, ext is a record with pass set to x's heldoutPass plus x's frozenPass, ran set to x's heldoutRan plus x's frozenRan, and exact set to x's exact.
+R6 The answer is a new record with exactly the six fields pass, total, full, miss, narrowed and ext; g and x are not changed.
+PROVENANCE recorded by rdv from cli/words/check/canonicalTally.mjs
+ORACLE value -> oracles/canonical_tally.json CANONICAL-SHA256 29d55b5c6d20bd9aafc41062f263b598a28aa89165f0e796d73b019af9e1251b
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

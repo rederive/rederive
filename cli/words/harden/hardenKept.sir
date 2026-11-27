@@ -1,0 +1,22 @@
+UNIT harden_kept
+KIND FUNCTIONAL
+ANCHOR cli/words/harden/hardenKept.mjs export hardenKept at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE HardenStage = enum[none, wave, close, done]
+TYPE HardenKept = record[stage: HardenStage, settling: bool]
+TYPE HardenStep = enum[stageBuild, stageAttack, stageReaders, wait, gradeBuild, gradeAttack, stageDiffer, stageSettler, gradeAudit, recordAnswers, show]
+SIG harden_kept(step: HardenStep, keptStage: HardenStage, keptSettling: bool, open: i64, attack: bool, audit: bool) -> HardenKept
+ENVELOPE step is the step of rdv harden that has just run; any HardenStep. keptStage and keptSettling are what was remembered before it ran. open is how many of the word's points are open now, a whole number from -9007199254740991 to 9007199254740991. attack says whether the project has the adversarial pass on, and audit whether it has the audit on (rdv config).
+DEPENDS-ON none
+DESCRIPTION What rdv harden remembers after a step has run: how far the hardening has got, and whether a settler was staged with the differ.
+BEHAVIOR
+R1 stage is wave when step is stageReaders, close when step is stageSettler, and done when step is gradeAudit, whatever attack and audit are. Only when audit is false, three more: wave when step is stageAttack (whatever attack is); wave when step is stageBuild and attack is false; done when step is show and keptStage is close. For every other step, and for those three when audit is true, it is keptStage, which may move the stage back as well as on.
+R2 settling: when step is stageSettler it is true when open is 1 or more and false when open is 0 or less, whatever keptSettling is. For every other step it is keptSettling, whatever open is.
+R3 The answer is a record with exactly stage and settling.
+R4 The answer is a new value made for each call: it is not one handed in, not part of one, and not an answer given before, so changing it afterwards changes nothing else. EARNED an adversary of pass 1 asked whether the answer may be shared between calls; the code was read: it makes the answer anew on every call
+R5 With attack and audit both true, R1 gives what it gave before the two switches were added. EARNED Lane Thompson 2026-11-23: "The big gap in adoption is really the velocity, so letting people opt in and out of hardening features makes a lot of sense"
+PROVENANCE recorded by rdv from cli/words/harden/hardenKept.mjs
+ORACLE value -> oracles/harden_kept.json CANONICAL-SHA256 c3c23515b7fccfc18a50bda974874b1c51ff1bfd113337625367fa5011cee74e
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,20 @@
+UNIT port_build_fault
+KIND FUNCTIONAL
+ANCHOR cli/words/port/portBuildFault.mjs export portBuildFault at git 66194998, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE PortBuild = record[wrote: bool, prepareError: text | none, typeChecked: bool, typeOk: bool, typeReport: text]
+TYPE PortFault = record[missing: bool, broken: text | none]
+SIG port_build_fault(b: PortBuild) -> PortFault | none
+ENVELOPE b is what rdv port --grade knows of one builder's work before grading it: wrote, whether the builder left anything; prepareError, what went wrong making it ready to run, or none; typeChecked, whether the language has a type check that was run on it; typeOk, whether that check passed; typeReport, what the check said. Each text is printable ASCII (codes 32 to 126) and line feeds, the empty text included.
+DEPENDS-ON none
+DESCRIPTION Why one builder's work for a port cannot be graded: it wrote nothing, it does not build, or it fails the type check; none when it can be graded.
+BEHAVIOR
+R1 When wrote is false the answer is missing true and broken none, whatever the rest is.
+R2 Otherwise, when prepareError is a text, the answer is missing false and broken the first line of prepareError: everything before its first line feed, or all of it when it has none. An empty first line gives the empty text.
+R3 Otherwise, when typeChecked is true and typeOk is false, the answer is missing false and broken typeReport exactly as given, every line of it.
+R4 Otherwise the answer is none: typeOk is not read when typeChecked is false, and typeReport is read only in R3.
+PROVENANCE recorded by rdv from cli/words/port/portBuildFault.mjs
+ORACLE value -> oracles/port_build_fault.json CANONICAL-SHA256 dab1471871e769b67241cef2953e2109f20db6921fd8cd138dc6bcc098828a4e
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

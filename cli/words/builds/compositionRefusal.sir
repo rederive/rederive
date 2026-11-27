@@ -1,0 +1,21 @@
+UNIT composition_refusal
+KIND FUNCTIONAL
+ANCHOR cli/words/builds/compositionRefusal.mjs export compositionRefusal at git 19bfe7e8, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE ComposedFile = record[imports: list[text], unreadable: text | none, decisions: i64, max: i64, allowance: text, changes: list[text], uncalled: list[text], handed: list[text]]
+SIG composition_refusal(c: ComposedFile) -> text | none
+ENVELOPE c is what was read of a file a builder wrote for a composition: the modules it imports, in order; unreadable, why it could not be read as a program, or none; how many decisions it makes and the most it may (0 to 100000); allowance, that most in words ("at most once"); changes, the arguments it changes itself; uncalled, the words it was handed and does not call; handed, every word it was handed. Lists hold at most 100 texts; each text is any text of printable ASCII (codes 32 to 126), the empty text included.
+DEPENDS-ON none
+DESCRIPTION Why a builder's file is not a composition of the words it was handed, as one message, or none when it is one. The first rule that fits gives the answer.
+BEHAVIOR
+R1 An import is the handed words' own when it is exactly "./words." followed by one of these endings: js, ts, mjs, mts, cjs, cts. When imports holds any other text, the answer is "it imports ", the first such text in the order of imports, ": a composition imports the words it was handed and nothing else".
+R2 Otherwise, when unreadable is a text, the answer is "it cannot be read: " followed by it.
+R3 Otherwise, when decisions is more than max, the answer is "it decides ", decisions in decimal digits, " times: a composition calls words and decides ", allowance, then " (the setting it was staged at)" unless max is exactly 1, then ". What it decides belongs in a word of its own".
+R4 Otherwise, when changes is not empty, the answer is "it changes ", the texts of changes joined by " and ", " itself. A composition has no footprint of its own: whatever changes, a word changes it, and that word's contract says so (STATE)".
+R5 Otherwise, when uncalled is not empty, the answer is "it does not call ", the texts of uncalled joined by " or ", ". A composition calls every word its contract names (it was handed ", the texts of handed joined by ", ", and ")".
+R6 Otherwise the answer is none.
+PROVENANCE recorded by rdv from cli/words/builds/compositionRefusal.mjs
+ORACLE value -> oracles/composition_refusal.json CANONICAL-SHA256 4e3fe3087c7985a6e6bba95bbc040b16d12b588b689d3b93b98eabb4090aeb16
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

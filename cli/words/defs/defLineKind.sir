@@ -1,0 +1,21 @@
+UNIT def_line_kind
+KIND FUNCTIONAL
+ANCHOR cli/words/defs/defLineKind.mjs export defLineKind at git 5f040937, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE DefLineKind = record[kind: enum[head, top, blank, asOf, body], name: text | none]
+SIG def_line_kind(line: text) -> DefLineKind
+ENVELOPE line is one line of a definitions file, without its line feed: printable ASCII (codes 32 to 126), tabs and carriage returns, the empty text included.
+DEPENDS-ON none
+DESCRIPTION What one line of a definitions file is: the head of a definition (with its name), another line at the left margin, a blank line, an AS-OF line, or any other indented line.
+BEHAVIOR
+R1 The rules are tried in order and the first that holds gives the answer. name is none in every answer but R2's.
+R2 head: the line begins with exactly TYPE, PINNED or TABLE (upper case), then one or more characters that are each a space, a tab or a colon, then a name. A name is one ASCII letter or underscore followed by as many ASCII letters, digits and underscores as come next; name in the answer is that name, and whatever follows it on the line does not matter.
+R3 blank: the line is empty, or holds nothing but spaces, tabs and carriage returns.
+R4 top: the first character of the line is neither a space nor a tab. A line such as "TYPE" alone, "TYPE: 9x" or "TYPEX" is top, because R2 did not hold.
+R5 asOf: the line begins with one or more spaces or tabs, then exactly AS-OF (upper case), and then either the line ends or the next character is a space, a tab or a carriage return. "  AS-OFF" and "  as-of x" are not asOf.
+R6 body: every other line, which is to say an indented line that is not blank and not asOf.
+PROVENANCE recorded by rdv from cli/words/defs/defLineKind.mjs
+ORACLE value -> oracles/def_line_kind.json CANONICAL-SHA256 6b2217fce60f7cd7eb81815e6c510216fe1ba80bdd946ba2f029f13a93d8c76e
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

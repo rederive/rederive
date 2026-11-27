@@ -1,0 +1,21 @@
+UNIT dart_call_expression
+KIND FUNCTIONAL
+ANCHOR cli/words/dart/dartCallExpression.mjs export dartCallExpression at git 86859e91, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE DartPassed = record[name: text, named: bool]
+TYPE DartCall = record[fn: text, className: text | none, isStatic: bool, isGetter: bool, self: bool, params: list[DartPassed], names: list[text]]
+SIG dart_call_expression(c: DartCall) -> text
+ENVELOPE c says how one Dart function is reached from the harness rdv writes for its file, where the file is imported under the name target. fn is the function's own name. className is the class it is declared in, none for a function at the top level. isStatic: it is a static method. isGetter: it is a getter and takes no argument list. self: it is called on a value, which is then the first of names. params is its own parameters in order, each with its name and whether it is passed by name. names is the names of the values in hand, one for the receiver when self is true and then one for each parameter; it has at least that many entries. Any texts; params may be empty.
+DEPENDS-ON none
+DESCRIPTION How a harness calls one held Dart function: on what, by what name, and with which arguments. The answer is a Dart expression.
+BEHAVIOR
+R1 ON is: the first entry of names when self is true; otherwise "target" when className is none; otherwise "target.", className when isStatic is true; otherwise "target.", className, "()" (a class with no receiver handed over is made on the spot).
+R2 ARGS is empty when isGetter is true. Otherwise it is "(", then one piece for each entry of params in order, joined with ", " (a comma and a space), then ")". The piece for the parameter at position i (counted from nought) is the value name for it, which is the entry of names at position i when self is false and at position i plus one when self is true; when the parameter is passed by name the piece is its name, a colon, a space, and that value name. With no params ARGS is "()".
+R3 The answer is ON, a full stop, fn, ARGS.
+R4 When self is true, className and isStatic are not looked at. Entries of names beyond those used are not looked at.
+R5 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PROVENANCE recorded by rdv from cli/words/dart/dartCallExpression.mjs
+ORACLE value -> oracles/dart_call_expression.json CANONICAL-SHA256 65718a4e68f0a5b2e1c60eecb60ded8640352cb488149d145d18d95188eebf52
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

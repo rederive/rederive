@@ -1,0 +1,22 @@
+UNIT test_file_lines
+KIND FUNCTIONAL
+ANCHOR cli/words/review/testFileLines.mjs export testFileLines at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE KeysChangedTest = record[name: text, keys: list[text]]
+TYPE MovedTest = record[name: text, from: text, to: text]
+SIG test_file_lines(otherChanged: list[KeysChangedTest], fileChanged: list[text], reordered: bool, moved: list[MovedTest]) -> list[text]
+ENVELOPE otherChanged is the tests of a test file in which a pull request changed some key other than the input and the expected answer: name is the test's name and keys the names of the changed keys. fileChanged is the names of the keys of the file itself that changed. reordered is true when the order of the tests changed. moved is the tests that went from one set to the other: from and to are each "visible" or "hidden", and any text is answered for. Every text may be any text and is already made safe for a comment where it needs to be. Every list may have any length, empty included; keys may be empty too.
+DEPENDS-ON none
+DESCRIPTION The review's lines, in its Tests part, for what changed in a test file besides answers and inputs: other keys of a test, keys of the file, the order of the tests, and tests moved between the visible and the hidden set.
+BEHAVIOR
+R1 Each entry of otherChanged gives the line: "- Test `", name, "`: its ", KEYS, " changed", where KEYS is each key of the entry between two grave accents (U+0060), joined with ", " (a comma and a space) in their given order. With no keys KEYS is empty and the line reads "- Test `name`: its  changed" with two spaces before changed.
+R2 Each entry of fileChanged gives the line: "- The test file's `", the entry, "` changed", and then, only when the entry is exactly "encoding" (lowercase, nothing else), ": this changes what every value means". The apostrophe in file's is U+0027.
+R3 When reordered is true there is one line: "- The order of the tests changed." It is the only line whose fixed words end with a full stop. When reordered is false there is no such line.
+R4 Each entry of moved gives the line: "- Test `", name, "` moved from the ", from, " set to the ", to, " set", and then, only when to is exactly "visible", ": the builders can now see it".
+R5 The answer is the lines of otherChanged in the order of its entries, then those of fileChanged, then the line of R3 when there is one, then those of moved. When there is nothing to say the answer is the empty list.
+R6 Nothing is added after the last piece of a line: no line break and, but for the line of R3, no full stop. Every text of an entry is put in exactly as given and nothing is trimmed, so a line ends the way its last piece ends. The lists and their entries are left as they were; the answer is a new list.
+PROVENANCE recorded by rdv from cli/words/review/testFileLines.mjs
+ORACLE value -> oracles/test_file_lines.json CANONICAL-SHA256 d606490f707ce1d0bcfd641a8b4fb2ab3640d51666c5c47f166ecdd48ad6d80d
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

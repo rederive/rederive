@@ -1,0 +1,30 @@
+UNIT rust_room_brief
+KIND FUNCTIONAL
+ANCHOR cli/words/rust/rustRoomBrief.mjs export rustRoomBrief at git f2441592, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE RustRoomFacts = record[emit: text, unit: text, named: list[text], typesPath: text, serde: bool]
+SIG rust_room_brief(f: RustRoomFacts) -> text
+ENVELOPE f is what the Rust driver knows when it stages a builder of one word. emit: the folder the builder writes into. unit: the word's name as Rust writes it. named: the names of the records declared by name that its signature uses, in order (empty when it uses none). typesPath: the file that declares them. serde: its signature names a map or a json value. Any texts.
+DEPENDS-ON none
+DESCRIPTION What a builder of a Rust word is told about the file to write: that it is one module of the project's words crate, how the native types read, where the shared types are, and what it may use.
+PINNED text MODULE-HEAD = "It is one module of a larger crate, not a crate: write no Cargo.toml, no lib.rs and no main. It defines pub fn " CITED assumption coding agent 2026-11-23: the words cli/lang/rust.mjs gave a builder of a Rust word at this place when this was part of its driver
+PINNED text MODULE-TAIL = "(…) with exactly the native signature in your language file; private helper functions in the same file are fine." CITED assumption coding agent 2026-11-23: the words cli/lang/rust.mjs gave a builder of a Rust word at this place when this was part of its driver
+PINNED text NATIVE = "Native types: text is &str as an argument and String as a result; f64, i64, u64 and bool are themselves; ''T | none'' is Option<T>; a list is &[T] as an argument and Vec<T> as a result; a tuple is a tuple by value; a map or json value is &serde_json::Value as an argument and an owned serde_json::Value as a result." CITED assumption coding agent 2026-11-23: the words cli/lang/rust.mjs gave a builder of a Rust word at this place when this was part of its driver; where two apostrophes stand together here (around T | none), the text has one quotation mark (U+0022)
+PINNED text TYPES-A = ": declared in the crate's types module, which is already written (read " CITED assumption coding agent 2026-11-23: the words cli/lang/rust.mjs gave a builder of a Rust word at this place when this was part of its driver
+PINNED text TYPES-B = "; do not copy or redeclare it). Begin your file with  use crate::types::{" CITED assumption coding agent 2026-11-23: the words cli/lang/rust.mjs gave a builder of a Rust word at this place when this was part of its driver
+PINNED text TYPES-C = "};  A struct argument comes by reference; build the result with every field set." CITED assumption coding agent 2026-11-23: the words cli/lang/rust.mjs gave a builder of a Rust word at this place when this was part of its driver
+PINNED text SERDE = " (and serde_json::Value, where the signature names it)" CITED assumption coding agent 2026-11-23: the words cli/lang/rust.mjs gave a builder of a Rust word at this place when this was part of its driver
+PINNED text NOTHING-ELSE = ": no other crate, no unsafe, no I/O, no mod or include of another file." CITED assumption coding agent 2026-11-23: the words cli/lang/rust.mjs gave a builder of a Rust word at this place when this was part of its driver
+BEHAVIOR
+R1 The answer is lines joined by one line feed (U+000A), with no line feed at the end. A pinned text is used without the quotation marks around it, every space inside it kept (some hold two spaces together).
+R2 First two lines: "WRITE one Rust source file at:" and then two spaces, emit, a slash, unit, ".rs".
+R3 Then one line: MODULE-HEAD, unit, MODULE-TAIL.
+R4 Then one line: NATIVE.
+R5 Only when named holds one name or more, one line: the names joined by a comma and one space, TYPES-A, typesPath, TYPES-B, the names joined by a comma and one space again, TYPES-C.
+R6 Last, one line: "The standard library only", then SERDE only when serde is true, then NOTHING-ELSE.
+R7 Every text of f is put in exactly as given.
+PROVENANCE recorded by rdv from cli/words/rust/rustRoomBrief.mjs
+ORACLE value -> oracles/rust_room_brief.json CANONICAL-SHA256 3fb832da90995ef68594612362c1f255dfa9d45bd11981dd9987b61f13dad68c
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

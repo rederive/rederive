@@ -7,7 +7,7 @@
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { probeFactory, probeTypikon, probeToolchain, rdvInfo, probeInstalledPlugin, readProfileMeta, FactoryInfo, LabInfo, TypikonInfo, ToolchainInfo, PluginInfo, RdvInfo } from './lib/judge.mts';
+import { probeFactory, probeToolchain, rdvInfo, probeInstalledPlugin, readProfileMeta, FactoryInfo, LabInfo, ToolchainInfo, PluginInfo, RdvInfo } from './lib/judge.mts';
 
 export const LOCK_FILE = 'rederive.lock';
 
@@ -19,7 +19,8 @@ export interface Lock {
   /** LEGACY, read-only: the @rederive/lab a lock written before sir-factory recorded. Never written now; doctor reports
    * a lock that has only this as LEGACY-LOCK (re-run `rdv init` to lock sir-factory). */
   lab?: { package: string } & LabInfo;
-  typikon: TypikonInfo;
+  /** LEGACY, read-only: a lock written before 0.7.2 recorded a separate tool here. Never written now and never compared. */
+  typikon?: { commit: string; version: string };
   rdv: RdvInfo;
   toolchain: ToolchainInfo;
   profile: { lang: string; type: string; version: string };
@@ -34,7 +35,6 @@ export interface Lock {
 export interface LiveJudge {
   plugin: PluginInfo;
   factory: { package: string } & FactoryInfo;
-  typikon: TypikonInfo;
   rdv: RdvInfo;
   toolchain: ToolchainInfo;
 }
@@ -46,7 +46,6 @@ export function liveJudge(root: string, profilesDir: string, env: NodeJS.Process
   return {
     plugin: probeInstalledPlugin(root),
     factory: { package: 'sir-factory', ...probeFactory(env, root) },
-    typikon: probeTypikon(env),
     rdv: rdvInfo(),
     toolchain: probeToolchain(),
   };
@@ -67,7 +66,6 @@ export function buildLock(opts: { root: string; lang: string; type: string; prof
     lock: 1,
     plugin: { name: 'rederive', version: live.plugin.version, marketplace: opts.marketplace, portable: isPortableMarketplace(opts.marketplace) },
     factory: live.factory,
-    typikon: live.typikon,
     rdv: live.rdv,
     toolchain: live.toolchain,
     profile: { lang: opts.lang, type: opts.type, version: meta?.version ?? 'unknown' },

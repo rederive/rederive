@@ -1,0 +1,37 @@
+UNIT settle_person
+KIND FUNCTIONAL
+ANCHOR cli/words/settle/settlePerson.mjs export settlePerson at git 3eeb97e7, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SettleOutcome = record[bad: text | none, by: text | none, answer: text | none, decided: text | none]
+SIG settle_person(id: i64, pointText: text, pointAnswer: text | none, decided: json, sentence: text | none) -> SettleOutcome
+ENVELOPE id is the number of a point, a whole number from -9007199254740991 to 9007199254740991. pointText is the point's own text and pointAnswer the answer it already has, or none when it has none. decided is what the row holds under "decided", as a JSON reader gives it, or none when it has no such key: any JSON value. sentence is the row's answer as one sentence, or none when the row gives no usable one. Every text may be any text, the empty text included.
+DEPENDS-ON none
+DESCRIPTION A point answered "by": "person". Either the person has decided it and their words are recorded, or it is put to them as one plain sentence. The answer says what the point becomes, or why the row cannot stand.
+BEHAVIOR
+R1 White space here means the characters of TABLE WHITE_SPACE, and no others.
+R2 When decided is a text that still has at least one character after all white space is removed from its start and its end: bad is none, by is "person", decided (of the answer) is that trimmed text, and answer is pointAnswer, or pointText when pointAnswer is none. An empty pointAnswer is not none and is kept. sentence is not looked at.
+R3 Otherwise (decided is not a text, or is empty, or is only white space), when sentence is none: bad is ID followed by ": a point for the person needs the question in one plain sentence ("answer")" where ID is id as a number and the quotation marks are plain double quote characters; by, answer and decided are none.
+R4 Otherwise: bad is none, by is "person", answer is sentence unchanged (an empty sentence too) and decided is none.
+R5 The answer is a record with exactly bad, by, answer and decided.
+R6 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+TABLE WHITE_SPACE — the characters that are white space when a text is trimmed or cut into words: code point | what it is
+  U+0009 | character tabulation
+  U+000A | line feed
+  U+000B | line tabulation
+  U+000C | form feed
+  U+000D | carriage return
+  U+0020 | space
+  U+00A0 | no-break space
+  U+1680 | ogham space mark
+  U+2000 through U+200A | the eleven spaces from en quad to hair space
+  U+2028 | line separator
+  U+2029 | paragraph separator
+  U+202F | narrow no-break space
+  U+205F | medium mathematical space
+  U+3000 | ideographic space
+  U+FEFF | zero width no-break space
+PROVENANCE recorded by rdv from cli/words/settle/settlePerson.mjs
+ORACLE value -> oracles/settle_person.json CANONICAL-SHA256 6ca89367c61d701e278fc0241b6c4020585c3cb02c72479637ea10be6ef82c00
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

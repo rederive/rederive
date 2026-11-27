@@ -1,0 +1,21 @@
+UNIT contract_findings
+KIND FUNCTIONAL
+ANCHOR cli/words/review/contractFindings.mjs export contractFindings at git c91668a4, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE LineFinding = record[level: text, path: text, line: i64, title: text, message: text]
+TYPE FileFinding = record[level: text, path: text, title: text, message: text]
+TYPE ContractSeen = record[unit: text, path: text, firstLine: i64 | none, citations: list[text], stale: list[text]]
+SIG contract_findings(f: ContractSeen) -> list[LineFinding | FileFinding]
+ENVELOPE f is what the review knows about one changed contract when it writes the annotations about the contract as a whole. unit is its unit and path its file. firstLine is the first line of the file the review put a note on, a whole number from 1 to 9007199254740991, or none when it put none. citations is the texts of its warnings that say a changed part now contradicts what it cites, in order. stale is the languages whose files are still bound to the old contract. Lists of any length, empty included; any texts.
+DEPENDS-ON none
+DESCRIPTION The review's annotations about a changed contract as a whole: one for each part that now contradicts what it cites, and one when language files were left on the old contract.
+BEHAVIOR
+R1 Each entry of citations gives one finding, in order: level "error", path as given, title unit, ": contradicts its own citation", and message the entry. When firstLine is a number the finding also has line set to it; when firstLine is none the finding has no line at all (four entries, not five).
+R2 Then, only when stale has one entry or more, one last finding with no line: level "warning", path as given, title unit, ": language files left on the old contract", and message the entries of stale joined with ", " (a comma and a space) followed by " still bound to the old version (STALE): rdv check refuses them until re-bound."
+R3 With no citations and an empty stale the answer is the empty list. The words of R2 are the same for one language as for several.
+R4 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PROVENANCE recorded by rdv from cli/words/review/contractFindings.mjs
+ORACLE value -> oracles/contract_findings.json CANONICAL-SHA256 6a55f6d4dd319d340c48da50226fd74ee425d3cb2b073053049eb5a9f4910937
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

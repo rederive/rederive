@@ -1,0 +1,21 @@
+UNIT dart_file_kind
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/glue/dartFileKind.mjs export dartFileKind at git 57c6e029, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG dart_file_kind(path: text, src: text) -> enum[generated, flutter, plain]
+ENVELOPE path is the path of a Dart file as the project names it, with forward slashes: any text. src is its source: printable ASCII characters, spaces, tabs, line feeds and carriage returns, possibly empty. White space is a space or a tab.
+DEPENDS-ON none
+DESCRIPTION What kind of Dart file this is for the measure of where logic lives: one a tool wrote, one that needs Flutter to run, or plain Dart.
+BEHAVIOR
+R1 The answer is "generated" when path ends with a full stop, one of the words of MADE, and then ".dart", letters matched exactly as written; or when a line of src, after any white space at its start, begins with exactly "// GENERATED CODE". A generated file is not anybody's logic to hold, whatever it imports.
+R2 Otherwise the answer is "flutter" when a line of src, after any white space at its start, begins with the word import, then one or more white-space characters, then a single or a double quote, then exactly "package:flutter/" or "dart:ui". Such a file cannot be run without Flutter, so nothing in it can be held where it is.
+R3 Otherwise the answer is "plain".
+R4 A line is what stands between line feeds; a carriage return before a line feed is part of the line and changes nothing here. An import written inside a comment that begins its line is not an import; one written after other code on the same line is not looked for.
+R5 This word reads lines, not comments or strings: a line that begins as R1 or R2 says counts wherever it stands, inside a block comment or a string that runs over several lines included. That errs toward calling a file generated or flutter, never toward calling one plain that is not. EARNED challenge-1 adversaries asked whether an import on a line of its own inside a block comment counts; the code was run on one and answered flutter
+R6 In R2 nothing after "package:flutter/" or "dart:ui" is looked at: the import counts whatever follows, so a library whose name only begins with dart:ui (dart:ui_web) counts as well. EARNED audit-1 two readers of the code wrote that anything may follow; the code was run on an import of dart:ui_web and answered flutter
+PINNED list MADE = g freezed mapper gen gr config chopper mocks CITED assumption coding agent 2026-11-20: the suffixes the common Dart code generators write (build_runner's json_serializable and others, freezed, dart_mappable, flutter_gen, auto_route, injectable, chopper, mockito), from knowledge of those tools and the LocalSend repository; not a complete list
+PROVENANCE recorded by rdv from cli/words/glue/dartFileKind.mjs
+ORACLE value -> oracles/dart_file_kind.json CANONICAL-SHA256 31c17eaca76f02811683074fdfd25da162407b0c244e010e76706f07e0f7b25d
+NOTE declared working as expected by Lane Thompson on 2026-11-20. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

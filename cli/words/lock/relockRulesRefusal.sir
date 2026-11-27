@@ -1,0 +1,21 @@
+UNIT relock_rules_refusal
+KIND FUNCTIONAL
+ANCHOR cli/words/lock/relockRulesRefusal.mjs export relockRulesRefusal at git 3eeb97e7, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE Declared = record[by: text, at: text]
+TYPE RelockFacts = record[name: text, ruled: bool, rulesArg: text | none, rulesFile: text | none, changed: i64, accepted: Declared | none]
+SIG relock_rules_refusal(f: RelockFacts) -> text | none
+ENVELOPE f is what rdv relock --accept knows about a word whose answers changed, before it reads any new rules. name is the word's name; ruled says whether it has written rules; rulesArg is what was given after --rules on the command line, or none when nothing was; rulesFile is the path of its rules file as the lock keeps it, or none; changed is how many recorded answers changed, a whole number from -9007199254740991 to 9007199254740991; accepted says who declared the word working and on what date, or none when nobody has. Every text may be any text, the empty text included.
+DEPENDS-ON none
+DESCRIPTION Why rdv relock --accept will not record a change to a word that has written rules, before its new rules are read. The rules must move with the behaviour in the same command, and rules a person has declared working are locked. The answer is the refusal to print, or none when it may go on.
+BEHAVIOR
+R1 When ruled of f is false the answer is none, whatever the rest is.
+R2 Otherwise, when rulesArg of f is none, or is the empty text, or begins with the two characters "--", the answer is: NAME, then " has written rules, and ", then changed as a number, then " of its recorded answers changed. A changed answer means a rule changed, or a rule was missing. Update its rules to say the new behaviour, then:", then a line feed, two spaces, "rdv relock NAME --accept --reason "<their words>" --rules " and then rulesFile of f, or the text "<its rules file>" when rulesFile is none (an empty rulesFile is given as it is, so nothing follows the space). NAME is name of f both times; the quotation marks are plain double quote characters. This is so whether or not accepted is none.
+R3 Otherwise, when accepted of f is not none, the answer is: "The rules for NAME are locked: BY declared it working as expected on AT. To change them, reopen it first: rdv accept NAME --reopen --by <name> --reason "<why>"" where BY and AT are the by and at of accepted, unchanged.
+R4 Otherwise the answer is none.
+R5 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/lock/relockRulesRefusal.mjs
+ORACLE value -> oracles/relock_rules_refusal.json CANONICAL-SHA256 fad7a9d7a4f818c8201b2eec119490d2585d7e12d59b1feee0cdc88e792297af
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

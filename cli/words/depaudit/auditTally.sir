@@ -1,0 +1,20 @@
+UNIT audit_tally
+KIND FUNCTIONAL
+ANCHOR cli/words/depaudit/auditTally.mjs export auditTally at git 16eaf1ac, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE AuditEntry = record[name: text, dev: bool, hook: bool]
+TYPE AuditTally = record[delivered: i64, devOnly: i64, runtime: i64, hooks: i64, hookPackages: list[text], shown: text]
+SIG audit_tally(entries: list[AuditEntry]) -> AuditTally
+ENVELOPE entries are the packages a project really has installed, one entry each: its name, whether it is needed for development only (dev), and whether it carries a preinstall, install or postinstall script (hook). Any number, none too; a name may come more than once (two copies of a package). Names are any texts made of characters at or below U+FFFF that are not surrogates.
+DEPENDS-ON none
+DESCRIPTION What rdv audit counts in a project's installed packages: how many were delivered, how many are for development only, and which can run code at install time.
+BEHAVIOR
+R1 delivered is the number of entries. devOnly is the number of entries whose dev is true. runtime is delivered minus devOnly.
+R2 hookPackages is the names of the entries whose hook is true, every one of them (a name that comes twice is there twice), sorted so that a name comes before another when, at the first character where they differ, its character has the lower code point, and a name comes before every longer name it begins. Upper-case letters therefore come before lower-case ones. hooks is the number of names in hookPackages.
+R3 shown is the first 8 names of hookPackages (all of them when there are 8 or fewer) joined by a comma and one space (", "), followed, only when hooks is 9 or more, by ", +", hooks minus 8 in decimal, " more". With no hook package shown is the empty text.
+R4 The answer is a new record with exactly the six fields delivered, devOnly, runtime, hooks, hookPackages and shown. entries is not changed.
+PROVENANCE recorded by rdv from cli/words/depaudit/auditTally.mjs
+ORACLE value -> oracles/audit_tally.json CANONICAL-SHA256 5eb52418fb954049224546763781cba17ecd7328f6de18fecd12786b61df0d07
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

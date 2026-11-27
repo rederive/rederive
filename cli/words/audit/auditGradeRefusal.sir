@@ -1,0 +1,24 @@
+UNIT audit_grade_refusal
+KIND FUNCTIONAL
+ANCHOR cli/words/audit/auditGradeRefusal.mjs export auditGradeRefusal at git 3eeb97e7, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE AuditGradeFacts = record[name: text, staged: bool, codeSame: bool, contractSame: bool, readings: list[text], read: i64, differStaged: bool, differIn: bool, differPath: text]
+SIG audit_grade_refusal(f: AuditGradeFacts) -> text | none
+ENVELOPE f is what rdv audit --grade finds on disk about one word's audit. name is the word's name. staged says an audit was staged. codeSame says the word's code is the code the readers were given. contractSame says its contract is the contract the audit was staged for. readings is the path of every reader's reading file, in order, and read is how many of them have been written, a whole number from -9007199254740991 to 9007199254740991. differStaged says the differ's brief has been written, differIn that the differ's file is there, and differPath is the path of that file. Every text may be any text and the list may be empty; any mix of values is answered for.
+DEPENDS-ON none
+DESCRIPTION Why rdv audit --grade cannot grade yet: what must be on disk first, in the order it is asked for. The answer is the refusal to print, or none when it can grade.
+BEHAVIOR
+R1 Six checks are made in this order and the first that fails gives the answer; parts of f that later checks use are not looked at. NAME is name of f, unchanged, every time it appears.
+R2 First: when staged is false, "Nothing is staged for an audit of NAME. First: rdv audit NAME".
+R3 Second: when codeSame is false, "NAME has been edited since its readers were staged, so what they read is not what is here. Stage again: rdv audit NAME".
+R4 Third: when contractSame is false, "NAME's contract has changed since its audit was staged. Stage again: rdv audit NAME". The apostrophe is the plain one (U+0027).
+R5 Fourth: when read is 0 or less, "No reader has written a reading yet (LIST)." where LIST is the items of readings in order, joined by a comma and a space; for an empty list LIST is empty, giving "()".
+R6 Fifth: when differStaged is false, "The readings are in. Now stage the differ: rdv audit NAME --diff".
+R7 Sixth: when differIn is false, "The differ has not written PATH yet. It writes that file even when there is no difference (then it holds the one line: NONE)." where PATH is differPath unchanged.
+R8 When no check fails the answer is none.
+R9 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/audit/auditGradeRefusal.mjs
+ORACLE value -> oracles/audit_grade_refusal.json CANONICAL-SHA256 806eb43ed9dfe19b0ea6819769fa07be6abcab9b65de7b3a7f23609b01f3ca1a
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

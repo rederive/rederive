@@ -1,0 +1,24 @@
+UNIT batch_line_outcome
+KIND FUNCTIONAL
+ANCHOR cli/words/rust/batchLineOutcome.mjs export batchLineOutcome at git f2441592, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE BatchLine = record[line: text | none, stderr: text, parses: bool, kind: text | none, throwText: text | none, harnessText: text | none]
+TYPE LineOutcome = record[is: enum[threw, narrowed, ok], text: text]
+SIG batch_line_outcome(f: BatchLine) -> LineOutcome
+ENVELOPE f is one line the Rust verification harness wrote for one call, and what was made of it. line: the line (none when the harness wrote none for this call). stderr: what the harness wrote to its error output. parses: the line could be read as a value. kind: what the value read is: throw (exactly a refusal with its message), harness (the harness could not carry the call), bad (not an answer and not a refusal), ok (an answer); none when the line could not be read. throwText: the message of a refusal (a text whenever kind is throw). harnessText: what the harness said (a text whenever kind is harness). Every text is made only of characters at or below U+FFFF that are not surrogates.
+DEPENDS-ON none
+DESCRIPTION What one line a Rust harness wrote stands for: an answer, a refusal, or a call the harness could not carry, which is set aside and counted on its own. A fault of the harness is never read as a value, and never as a refusal the oracle could match.
+BEHAVIOR
+R1 The rules are tried in order and the first that applies gives the answer.
+R2 When line is none or the empty text: is threw, text "no output: " followed by the last 120 characters of stderr (all of it when it is shorter).
+R3 When parses is false: is threw, text "unparseable: " followed by the first 80 characters of line (all of it when it is shorter).
+R4 When kind is exactly "throw": is threw, text throwText as given.
+R5 When kind is exactly "harness": is narrowed, text "harness: " followed by harnessText.
+R6 When kind is exactly "bad": is threw, text "harness: not an {ok}/{throw} envelope: " followed by the first 80 characters of line.
+R7 Otherwise (kind is "ok", or any other text, or none with parses true): is ok and text is the empty text.
+R8 The answer has exactly the two fields is and text.
+PROVENANCE recorded by rdv from cli/words/rust/batchLineOutcome.mjs
+ORACLE value -> oracles/batch_line_outcome.json CANONICAL-SHA256 b51120d58917533723252519a39143e43bcc30c722fe7e32871758d0b89109f7
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

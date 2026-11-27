@@ -1,0 +1,21 @@
+UNIT assemble_why_left
+KIND FUNCTIONAL
+ANCHOR cli/words/port/assembleWhyLeft.mjs export assembleWhyLeft at git f7e36631, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE AssemblePort = record[ported: bool, verified: bool, fileHere: bool, stagedSha: text | none, contractSha: text]
+TYPE AssembleWhy = enum[notPorted, notVerified, fileGone, contractChanged]
+SIG assemble_why_left(p: AssemblePort) -> AssembleWhy | none
+ENVELOPE p is what rdv assemble knows of one word's port to the language being assembled: ported, whether a port was ever graded; verified, whether that grading verified it (never true when ported is false); fileHere, whether a file that was graded is still on disk; stagedSha, the fingerprint of the contract the port was staged for, or none when it cannot be read; contractSha, the fingerprint of the contract as it is now. Each text is printable ASCII (codes 32 to 126), the empty text included.
+DEPENDS-ON none
+DESCRIPTION Why a word is left out of an assembled package: not ported, not verified, its graded file gone, or its contract changed since; none when it goes in.
+BEHAVIOR
+R1 When verified is false and ported is false the answer is notPorted, whatever the rest is.
+R2 When verified is false and ported is true the answer is notVerified, whatever the rest is.
+R3 Otherwise, when fileHere is false, the answer is fileGone, whatever the fingerprints are.
+R4 Otherwise, when stagedSha is none, or is not exactly the same text as contractSha (case matters), the answer is contractChanged.
+R5 Otherwise the answer is none: the word goes into the package.
+PROVENANCE recorded by rdv from cli/words/port/assembleWhyLeft.mjs
+ORACLE value -> oracles/assemble_why_left.json CANONICAL-SHA256 f694e89d25860f27e3deeac4fd7ba198cd2daf5bdf1240a1fbb05f7a9b97b567
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

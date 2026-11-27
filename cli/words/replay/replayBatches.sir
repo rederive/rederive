@@ -1,0 +1,22 @@
+UNIT replay_batches
+KIND FUNCTIONAL
+ANCHOR cli/words/replay/replayBatches.mjs export replayBatches at git 08b151a2b, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE ListSpan = record[from: i64, to: i64]
+SIG replay_batches(sizes: list[i64], mostWords: i64, mostUnits: i64) -> list[ListSpan]
+ENVELOPE sizes holds the size of each word to be sent to the held-out verifier, in the order they are sent: at most 2000 whole numbers, each from 0 to 100000000. mostWords is how many words one request may hold and mostUnits how much size together: each a whole number from 1 to 1000000000.
+DEPENDS-ON none
+DESCRIPTION How the words to be sent are cut into requests. Each request is a run of words that follow one another, given as from (the position of its first word, counted from 0) and to (the position just past its last).
+BEHAVIOR
+R1 An empty sizes gives an empty list.
+R2 The words are taken in order, and the runs are found from the left: a run starts at the first word not yet in a run and takes each next word for as long as, with that word, the run would hold no more than mostWords words and the sizes of its words would add up to no more than mostUnits. The first word that would break either limit starts the next run.
+R3 A run always takes its first word, whatever its size, so a word larger than mostUnits on its own still goes. The two limits are tested only from the second word of a run onward.
+R4 A sum exactly equal to mostUnits is allowed, and a run of exactly mostWords words is allowed.
+R5 The answer lists the runs in order. They cover every position once: the first has from 0, each next has from equal to the to before it, the last has to equal to the length of sizes, and every run has to greater than from. Each item has exactly the fields from and to.
+R6 Nothing handed in is changed.
+PROVENANCE recorded by rdv from cli/words/replay/replayBatches.mjs
+R7 The sum tested for a run counts every word in it, its first included, oversize or not: after a first word that is larger than mostUnits on its own, the next word starts a new run even when its size is zero, and that new run starts its sum afresh. The answer is made anew for each call, the empty one too, and shares nothing with what was handed in; the order of the two fields in an item carries no meaning. EARNED the coding agent ran the code on these on 2026-11-24.
+ORACLE value -> oracles/replay_batches.json CANONICAL-SHA256 767cebebbf090a2c5d8a90ac3756f9bce8cd422ff80ba8940359f5a9eb2bffb9
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

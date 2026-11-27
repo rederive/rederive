@@ -1,0 +1,20 @@
+UNIT unit_tests_cell
+KIND FUNCTIONAL
+ANCHOR cli/words/review/unitTestsCell.mjs export unitTestsCell at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE TestsTally = record[state: text, rewritten: i64, delta: text]
+SIG unit_tests_cell(tally: TestsTally | none, tested: bool) -> text
+ENVELOPE tally is none when the pull request did not change the contract's test file. Otherwise state is what the file is after the pull request ("ok" when it can be read as a test file, another text when it cannot; any text), rewritten is the number of existing tests whose expected answer was changed (a whole number from 0 to 9007199254740991), and delta is the already worded count of tests added and removed (any text). tested is true when the pull request changed a part of the contract that tests hold.
+DEPENDS-ON none
+DESCRIPTION The tests cell of the review's report for one changed contract.
+BEHAVIOR
+R1 When tally is none: the answer is "✗ unchanged" when tested is true (a tested part changed and no test did) and "✓ unchanged" when tested is false. The marks are U+2717 and U+2713, each followed by one space.
+R2 When tally is not none, tested is not looked at, and the first of these that applies gives the answer. First: state is any text other than exactly "ok": "✗ unreadable".
+R3 Second: rewritten is 1 or more: "✗ ", rewritten, " answer rewritten" when rewritten is 1, and "✗ ", rewritten, " answers rewritten" when it is 2 or more.
+R4 Otherwise: "✓ ", delta. delta is put in exactly as given, the empty text included.
+R5 Numbers are written in decimal digits with no sign, no separators and no leading zeros.
+PROVENANCE recorded by rdv from cli/words/review/unitTestsCell.mjs
+ORACLE value -> oracles/unit_tests_cell.json CANONICAL-SHA256 1101515c5403c74c9502335c91218ec6495df5d2c4c8989c8ea01e1f467509c2
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

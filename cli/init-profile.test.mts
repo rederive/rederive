@@ -46,7 +46,7 @@ function fixtureProfile(lang: string, type: string, version = '0.9.0'): string {
   mkdirSync(join(pdir, 'tools'), { recursive: true });
   writeFileSync(join(pdir, 'profile.json'), JSON.stringify({ lang, type, version, description: 'fixture', requires: {} }));
   writeFileSync(join(pdir, 'CLAUDE.section.md'), '## fixture profile\nProfile-specific rules go here.\n');
-  writeFileSync(join(pdir, 'typikon.yaml'), 'aspects: []\n');
+  writeFileSync(join(pdir, 'notes.yaml'), 'notes: []\n');
   writeFileSync(join(pdir, 'Cargo.toml'), '[workspace]\nmembers = []\n');
   writeFileSync(join(pdir, 'tools', 'lab'), '#!/bin/sh\necho lab "$@"\n');
   chmodSync(join(pdir, 'tools', 'lab'), 0o755);
@@ -60,7 +60,7 @@ test('init --lang/--type scaffolds profile files, the marker section, settings, 
   assert.equal(code, 0);
 
   assert.ok(existsSync(join(d, 'Cargo.toml')), 'profile file copied');
-  assert.ok(existsSync(join(d, 'typikon.yaml')), 'profile file copied');
+  assert.ok(existsSync(join(d, 'notes.yaml')), 'profile file copied');
   assert.ok(existsSync(join(d, 'tools/lab')), 'profile file copied, tools/ made executable');
   assert.ok(!existsSync(join(d, 'profile.json')), 'profile.json is metadata, not copied into the repo');
 
@@ -75,7 +75,7 @@ test('init --lang/--type scaffolds profile files, the marker section, settings, 
   assert.deepEqual(settings.extraKnownMarketplaces.rederive, { source: { source: 'github', repo: 'rederive/rederive' } });
   assert.equal(settings.enabledPlugins['rederive@rederive'], true);
   const stopCmds = settings.hooks.Stop.flatMap((e: any) => e.hooks.map((h: any) => h.command));
-  assert.ok(stopCmds.some((c: string) => c.includes('typikon" stop-hook')), 'typikon Stop hook wired (profile ships typikon.yaml)');
+  assert.equal(stopCmds.length, 1, 'a profile adds no Stop hook of its own: denials and reach are rdv\'s, through the plugin');
   assert.ok(stopCmds.some((c: string) => c.includes('verify-changed.mjs')), 'the generic rdv-check Stop hook is still present too');
 
   const lock = readLock(d)!;
@@ -90,7 +90,7 @@ test('init --lang/--type scaffolds profile files, the marker section, settings, 
   assert.ok(lock.lockedAt, 'lockedAt stamped');
   assert.ok(lock.factory && lock.factory.package === 'sir-factory' && 'commit' in lock.factory, 'sir-factory shape present even when unresolvable');
   assert.equal('lab' in lock, false, 'the retired lab is never locked');
-  assert.ok('commit' in lock.typikon, 'typikon shape present even when unresolvable');
+  assert.equal('typikon' in lock, false, 'no separate tool is locked beside sir-factory and rdv');
 });
 
 test('second init --lang/--type is a no-op on profile files (= not ~)', async () => {
@@ -152,13 +152,12 @@ test('--lang/--type with no matching profile errors and lists the available ones
   assert.ok(!existsSync(join(d, 'rederive.lock')));
 });
 
-test('init creates the git-cannot-carry-empty-dirs scaffold (units/, observer/, .typikon/rulings/) with .gitkeep', async () => {
+test('init creates the git-cannot-carry-empty-dirs scaffold (units/, observer/) with .gitkeep', async () => {
   const d = scaffold();
   const profilesDir = fixtureProfile('rust', 'game');
   await cmdInit(d, { lang: 'rust', type: 'game', profilesDir });
   assert.ok(existsSync(join(d, 'units/.gitkeep')));
   assert.ok(existsSync(join(d, 'observer/.gitkeep')));
-  assert.ok(existsSync(join(d, '.typikon/rulings/.gitkeep')));
 });
 
 test('the scaffold dirs are left alone (no re-write) once they already exist — a unit landing in units/ is not clobbered', async () => {
@@ -272,13 +271,12 @@ test('[real profile] rust-game: tools/* are executable, empty dirs scaffolded, l
   const { code, out } = await captureLog(() => cmdInit(d, { lang: 'rust', type: 'game' }));
   assert.equal(code, 0);
 
-  for (const tool of ['lab', 'install', 'typikon', 'emit']) {
+  for (const tool of ['lab', 'install', 'emit']) {
     const p = join(d, 'tools', tool);
     if (existsSync(p)) assert.equal(statSync(p).mode & 0o777, 0o755, `tools/${tool} is 0755`);
   }
   assert.ok(existsSync(join(d, 'units/.gitkeep')));
   assert.ok(existsSync(join(d, 'observer/.gitkeep')));
-  assert.ok(existsSync(join(d, '.typikon/rulings/.gitkeep')));
   assert.ok(!existsSync(join(d, '.claude/agents/sir-reemitter.md')), 'legacy roster not written when the plugin is wired');
   assert.doesNotMatch(out, /sir-toolkit/);
 

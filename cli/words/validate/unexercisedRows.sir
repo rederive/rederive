@@ -1,0 +1,19 @@
+UNIT unexercised_rows
+KIND FUNCTIONAL
+ANCHOR cli/words/validate/unexercisedRows.mjs export unexercisedRows at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG unexercised_rows(table: text, keys: list[text], seen: list[text]) -> text | none
+ENVELOPE table is the text of a TABLE line after the word TABLE; keys is the keys of its rows and seen is the keys found in the recorded answers. Every text is made of tab (code 9) and printable ASCII (codes 32 to 126); the lists may be empty and hold at most 1000 texts each.
+DEPENDS-ON none
+DESCRIPTION The contract debt of a TABLE some of whose rows no recorded answer reaches, as one message; or none when every row is reached or the table is not one this check can judge.
+BEHAVIOR
+R1 Blank means a space or a tab. The pieces of a key are what is left when it is cut at every run of one or more blanks; a run at the very start or the very end of the key leaves an empty piece there, which is counted.
+R2 The answer is none unless all three of these hold: every key has fewer than three pieces (one or two); twice the number of texts in seen is equal to or more than the number of texts in keys; and the number of texts in seen is less than the number of texts in keys. The numbers are the lengths of the two lists as given, repeats counted. With no keys the answer is none.
+R3 Otherwise the answer is one text. NAME is table up to its first blank, or all of table when it has none (the empty text when table begins with a blank). MISSING is the keys that are not equal to any text of seen, in the order of keys, repeats kept. M is how many MISSING holds and K is how many keys there are, each written in decimal digits.
+R4 The text is: "TABLE ", NAME, ": ", M, " of its ", K, " row(s) appear in no recorded answer (", then the first four of MISSING (all of them when there are four or fewer) joined by ", ", then ", …" when M is more than four (the last character is the one ellipsis character, code 8230), then "). Every row of a table is verified by a vector: record inputs that reach them".
+R5 MISSING can be empty while R2 holds (keys "a" and "a", seen "a"): the text then reads "0 of its 2 row(s) appear in no recorded answer ()" between its fixed parts.
+PROVENANCE recorded by rdv from cli/words/validate/unexercisedRows.mjs
+ORACLE value -> oracles/unexercised_rows.json CANONICAL-SHA256 eabcbf720a7af4d056a7bafde4fc5f9f137f7ac7262749eba0f9526defa9ae38
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

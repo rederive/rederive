@@ -1,0 +1,22 @@
+UNIT behavior_blocks
+KIND FUNCTIONAL
+ANCHOR cli/words/editor/behaviorBlocks.mjs export behaviorBlocks at git c91668a4, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE DirectiveSpan = record[name: text, start: i64, end: i64]
+TYPE BlockFold = record[after: i64, startLine: i64, endLine: i64]
+SIG behavior_blocks(items: list[DirectiveSpan]) -> list[BlockFold]
+ENVELOPE items is the directives of a SIR file in the order they stand: for each its name (one character or more), its first line start and its last line end, counted from nought, whole numbers from 0 to 9007199254740991. A list of any length, empty included. A rule is a directive whose name is a capital "R" followed by one or more digits 0 to 9 and nothing else.
+DEPENDS-ON none
+DESCRIPTION The folds the editor offers for a contract's rules as a whole: from each BEHAVIOR line to the last rule under it. Each comes with after, the place in the editor's list of folds where it belongs: straight after the fold of the directive at that position in items (counted from nought), or at the very end when after is the number of items.
+BEHAVIOR
+R1 The items are gone through in order, keeping at most one OPEN block. A directive named exactly "BEHAVIOR" opens a block with startLine its start and endLine its end; a block that was open before it is dropped without being given.
+R2 A rule, while a block is open, moves the block's endLine to the rule's end. A rule with no block open does nothing.
+R3 Any other directive, while a block is open, closes it: when the block's endLine is greater than its startLine it is given, with after set to the position of that directive; when it is not greater it is dropped. With no block open such a directive does nothing.
+R4 When the items are used up and a block is still open it is closed the same way, with after set to the number of items.
+R5 The answer is the blocks given, in the order they were closed. No BEHAVIOR directive gives the empty list.
+R6 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PROVENANCE recorded by rdv from cli/words/editor/behaviorBlocks.mjs
+ORACLE value -> oracles/behavior_blocks.json CANONICAL-SHA256 2a03d6fc6ac9e38b2026b525a12e7f412a3dfb0766664d2f1831beb1ff05d753
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

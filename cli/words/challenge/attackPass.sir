@@ -1,0 +1,23 @@
+UNIT attack_pass
+KIND FUNCTIONAL
+ANCHOR cli/words/challenge/attackPass.mjs export attackPass at git fcac346f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE AttackFacts = record[name: text, ran: i64, splits: i64, unreadable: i64, outside: i64, slow: i64]
+TYPE AttackPass = record[kind: enum[nothing, split, few, clean], says: text]
+SIG attack_pass(f: AttackFacts) -> AttackPass
+ENVELOPE f is what came of grading one adversarial pass on a word. name is the word's name; any text. ran is how many distinct attack inputs every build was run on and answered. splits is how many of those the builds answered differently. unreadable is how many adversaries wrote an attack file that could not be read as JSON. outside is how many attack inputs were set aside because they are not values of the signature's types. slow is how many were set aside because no build answered in time. Each number is a whole number from 0 to 1000000, in any relation to the others.
+DEPENDS-ON none
+DESCRIPTION What a graded adversarial pass amounts to, and what is said of it. A pass that ran no attack input has shown nothing and is not a pass. A pass on which builds split, or with fewer than twenty inputs, was not survived. Only a pass of twenty or more inputs with no split is clean.
+BEHAVIOR
+R1 kind is nothing when ran is 0 and slow is 0, whatever the rest is. Then says is: a line feed, "No attack input was run (WHY), so this is not a pass: nothing is recorded for it, and it shows nothing about NAME. Stage the adversaries again: rdv challenge NAME".
+R2 WHY in R1 is the first of these that applies: when unreadable is 1 or more, unreadable as a number and " attack file(s) could not be read as JSON"; otherwise, when outside is 1 or more, "none of the ", outside as a number, and " attack input(s) written is a value of the signature's types"; otherwise "no attack input was written".
+R3 Otherwise kind is split when splits is 1 or more, and says is "Tighten the rule that covers these and build again. NAME stays pending." with no line feed before it.
+R4 Otherwise kind is few when ran is 19 or less, and says is a line feed and "Only RAN attack inputs were written, which is too few to count as a pass. NAME stays pending." with ran as a number. So ran 0 with slow 1 or more is few.
+R5 Otherwise (ran 20 or more and no split) kind is clean, and says is a line feed and "No attack input split the builds."
+R6 NAME is name of f unchanged. The apostrophe is the plain one (U+0027). The answer is a record with exactly kind and says.
+R7 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/challenge/attackPass.mjs
+ORACLE value -> oracles/attack_pass.json CANONICAL-SHA256 fc4de993a4ea3b79cd09092b6b3d38700d0efdb0a18b4af88d31c789b2f6fcb4
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

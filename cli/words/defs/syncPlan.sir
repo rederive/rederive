@@ -1,0 +1,19 @@
+UNIT sync_plan
+KIND FUNCTIONAL
+ANCHOR cli/words/defs/syncPlan.mjs export syncPlan at git 5f040937, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SyncStep = enum[refuseUsage, sayInStep, refuseNoRules, rewrite, saySynced]
+SIG sync_plan(held: bool, drift: i64, rulesFile: bool) -> list[SyncStep]
+ENVELOPE held says whether the word named to rdv defs --sync is held in the project. drift is how many shared tables that word carries a copy of that is out of step with the declared one, a whole number from 0 to 10000, and 0 when nothing is held. rulesFile says whether the word has a rules file on record that is still on disk.
+DEPENDS-ON none
+DESCRIPTION The steps rdv defs --sync takes: show its usage when the word is not held, say its tables are in step, refuse a word with no rules file to write to, or rewrite the file and say so.
+BEHAVIOR
+R1 When held is false the answer is the one step refuseUsage, whatever the rest is.
+R2 Otherwise, when drift is 0, the answer is the one step sayInStep, whatever rulesFile is.
+R3 Otherwise, when rulesFile is false, the answer is the one step refuseNoRules.
+R4 Otherwise the answer is rewrite and then saySynced.
+PROVENANCE recorded by rdv from cli/words/defs/syncPlan.mjs
+ORACLE value -> oracles/sync_plan.json CANONICAL-SHA256 a224dabebfe4fb26484a2336835f959d3db31ef315fff06fdf0ea8dc2aa87cef
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

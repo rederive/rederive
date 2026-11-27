@@ -1,0 +1,24 @@
+UNIT check_verdict
+KIND FUNCTIONAL
+ANCHOR cli/words/check/checkVerdict.mjs export checkVerdict at git d31394af, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE CheckFacts = record[ok: bool, only: list[text] | none, skipped: list[text], v05: bool, dirShown: text]
+TYPE CheckVerdict = record[tone: enum[partial, verified, failed], text: text, code: i64]
+SIG check_verdict(c: CheckFacts) -> CheckVerdict
+ENVELOPE c is how a run of rdv check came out. ok: every unit that was checked is verified. only: the languages named with --lang, in the order given (none when --lang was not given; the list may be empty). skipped: the names of the variants that were not checked because of --lang, as "lang:js", in the order first met (empty when none). v05: the bundle is held to the v0.5 rules. dirShown: the bundle's folder as the person would type it. Any values of these types.
+DEPENDS-ON none
+DESCRIPTION How rdv check ends: verified, verified for the named languages only, or failed, with its closing line and its exit code.
+PINNED text DASH = U+2014 EM DASH, one character CITED assumption coding agent 2026-11-20: the dash cli/rdv.mts wrote in these lines when this was part of cmdCheck
+PINNED text ARROW = U+2192 RIGHTWARDS ARROW, one character CITED assumption coding agent 2026-11-20: the arrow cli/rdv.mts wrote in this line when it was part of cmdCheck
+BEHAVIOR
+R1 Every text begins with one line feed (U+000A) and two spaces. The word puts no line feed of its own after the last piece of a text; a line feed that an entry or dirShown itself holds stays where it is, at the end too (R6).
+R2 When only is a list (empty or not), skipped holds one entry or more, and ok is true: tone is partial, code is 0, and text is, after the beginning of R1: "VERIFIED FOR ", the entries of only each with "lang:" before it and joined by a comma and one space (", "), " ONLY ", DASH, one space, the entries of skipped joined by a comma and one space, " NOT CHECKED. Drop --lang (with every toolchain installed) for the full check."
+R3 Otherwise, when ok is true: tone is verified, code is 0, and text is, after the beginning of R1: "ALL UNITS VERIFIED ", DASH, " shipped src matches its contract."
+R4 Otherwise (ok is false, whatever only and skipped are): tone is failed, code is 1, and text is, after the beginning of R1: "VERIFICATION FAILED ", DASH, " do not trust this src; " and then the clause of R5.
+R5 When v05 is true the clause is: "re-derive it from its contract with the sir-factory loop (sir-factory prepare ", ARROW, " blind emitters ", ARROW, " sir-factory grade ", ARROW, " pack-v05)". When v05 is false the clause is "rebuild with: rdv resynth " followed by dirShown. Nothing follows the clause.
+R6 Entries and dirShown are put in exactly as given; skipped entries get nothing put before them. The answer is a new record with exactly the three fields tone, text and code; c is not changed.
+PROVENANCE recorded by rdv from cli/words/check/checkVerdict.mjs
+ORACLE value -> oracles/check_verdict.json CANONICAL-SHA256 4ac8d926b25e9268c95332fa52a1d9403f2a2714ec36be3f3e5487bc78ec8215
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

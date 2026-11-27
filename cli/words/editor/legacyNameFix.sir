@@ -1,0 +1,22 @@
+UNIT legacy_name_fix
+KIND FUNCTIONAL
+ANCHOR cli/words/editor/legacyNameFix.mjs export legacyNameFix at git 4b415e55, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE Position = record[line: i64, character: i64]
+TYPE Span = record[start: Position, end: Position]
+TYPE QuickFix = record[title: text, range: Span, newText: text]
+SIG legacy_name_fix(code: text, line: i64, text: text, names: map[text, text]) -> QuickFix | none
+ENVELOPE One finding the editor showed: code is its code, line the line it is on, counted from nought, a whole number from 0 to 9007199254740991, and text the text of that line. names gives, for a legacy directive name, the name v0.5 writes instead; its keys are made of capital letters, digits and hyphens, and its values are texts of one character or more. Every other text may be any text.
+DEPENDS-ON none
+DESCRIPTION The editor's quick fix for a directive written under its legacy name: write the name v0.5 uses. A fix is a title, the span of the file to replace, and the text to put there. A span runs from its start up to, not including, its end; characters are counted from nought in UTF-16 code units; both ends are on the finding's line.
+BEHAVIOR
+R1 When code is not exactly "W_LEGACY_DIRECTIVE" the answer is none.
+R2 Otherwise NAME is looked for at the very start of text: a capital letter A to Z and as many capital letters, digits 0 to 9 and hyphens as follow it. When text does not start with a capital letter the answer is none. Only the ASCII letters A to Z, the digits 0 to 9 and the hyphen-minus U+002D make a NAME: it stops at the first other character, whatever that is ("NOTESx a" has the NAME "NOTES").
+R3 When NAME is not a key of names, the answer is none. When NAME is exactly "SIR" the answer is none even when names has it: that one is not rewritten in place.
+R4 Otherwise title is "Write " followed by the value names has for NAME; the span is NAME (from nought to the length of NAME); newText is that value. Both ends of the span carry the given line as their line. The fix is given even when the value is the same text as NAME.
+R5 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PROVENANCE recorded by rdv from cli/words/editor/legacyNameFix.mjs
+ORACLE value -> oracles/legacy_name_fix.json CANONICAL-SHA256 47bddecd629bcd7135e71da460230100fb61aa3939922300bb53a1f05fcc0ab8
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

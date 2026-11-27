@@ -1,0 +1,26 @@
+UNIT sig_refusal
+KIND FUNCTIONAL
+ANCHOR cli/words/lock/sigRefusal.mjs export sigRefusal at git 65e745b1, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SigFacts = record[lang: text, given: bool, name: text, snake: text, unread: text | none]
+SIG sig_refusal(f: SigFacts) -> text | none
+ENVELOPE f is what rdv lock knows about the signature of a function it is asked to hold. lang is the language of its file. given says a signature or a rules file was given on the command line. name is the function's name and snake that name in snake case. unread is why a Dart function's signature could not be read from its declaration, or none when it was read or was not tried. Any texts.
+DEPENDS-ON none
+DESCRIPTION Why rdv lock cannot hold a Go or Dart function without being told its signature. The answer is the refusal to print, or none when the signature is known or can be worked out.
+BEHAVIOR
+R1 When given is true the answer is none.
+R2 Otherwise, when lang is exactly go, the answer is NAME, the text of TABLE SIG_TEXTS named go-before, SNAKE, and the text named go-after, with nothing between them.
+R3 Otherwise, when lang is exactly dart and unread is not none, the answer is NAME, the text named dart-before, unread unchanged, the text named dart-middle, SNAKE, and the text named dart-after, with nothing between them.
+R4 Otherwise the answer is none: for dart with unread none, and for every other language.
+R5 NAME is name of f and SNAKE is snake of f, unchanged. In the table a row is a name, one vertical bar with a space on each side, and then the text, which is everything after that first bar and may itself hold vertical bars. [sp] at the start or the end of a text stands for one space that belongs to the text, and … is the single ellipsis character U+2026. The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+TABLE SIG_TEXTS — the fixed texts of the refusal to lock a Go or Dart function without a signature: name | text
+  go-before | [sp]is a Go function. Say what it takes and answers, in SIR types, so that it can be called: --sig "
+  go-after | (data: bytes) -> bytes"   (string is text, []byte is bytes, int kinds are i64, uint kinds u64, a slice is list[…], a struct is record[…], a returned error is a throw and is not written)
+  dart-before | [sp]is a Dart function, and what it takes and answers could not be read from its declaration:[sp]
+  dart-middle | . Say it in SIR types: --sig "
+  dart-after | (amount: i64, country: text) -> i64"   (String is text, int is i64, double is f64, Uint8List is bytes, List<T> is list[…], Map<String, T> is map[text, …], T? is "… | none", a class or a record is record[field: type, …] with the class's own field names, dynamic for JSON is json; a Future is awaited, and a throw is a refusal and is not written)
+PROVENANCE recorded by rdv from cli/words/lock/sigRefusal.mjs
+ORACLE value -> oracles/sig_refusal.json CANONICAL-SHA256 8fbd00295ecb815c09d71005d885c9c410389325c0041618a85356fca20eddb8
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -34,7 +34,7 @@ function fixtureProfile(lang: string, type: string): string {
   mkdirSync(join(pdir, 'tools'), { recursive: true });
   writeFileSync(join(pdir, 'profile.json'), JSON.stringify({ lang, type, version: '0.9.0' }));
   writeFileSync(join(pdir, 'CLAUDE.section.md'), '## fixture\n');
-  writeFileSync(join(pdir, 'typikon.yaml'), 'aspects: []\n');
+  writeFileSync(join(pdir, 'notes.yaml'), 'notes: []\n');
   writeFileSync(join(pdir, 'tools', 'lab'), '#!/bin/sh\necho lab\n');
   chmodSync(join(pdir, 'tools', 'lab'), 0o755);
   return profilesDir;
@@ -48,7 +48,8 @@ test('doctor with no rederive.lock prints one line and exits 0', () => {
   let code: number;
   try { code = cmdDoctor(d); } finally { console.log = orig; }
   assert.equal(code, 0);
-  assert.equal(out.trim(), 'no rederive.lock — run rdv init');
+  assert.match(out.trim(), /^Nothing to check: this project has no rederive\.lock.*Nothing is wrong\. For where the project stands, run: rdv$/);
+  assert.doesNotMatch(out, /run rdv init/, 'never a loop back to a command that writes no lock');
 });
 
 test('doctor without --strict exits 0 even when rows are DRIFT/MISSING', async () => {
@@ -65,7 +66,7 @@ test('doctor detects a deterministic DRIFT (rdv version) and --strict exits 1', 
   await cmdInit(d, { lang: 'rust', type: 'game', profilesDir });
 
   // rdv's own version is always a concrete, known value (this package's package.json),
-  // unlike sir-factory/typikon which may legitimately be 'unknown' on a machine without them
+  // unlike sir-factory which may legitimately be 'unknown' on a machine without them
   // installed — so mutating it is the deterministic way to force a real DRIFT row.
   const lock = readLock(d)!;
   lock.rdv.version = '0.0.0-drift-test';
@@ -101,7 +102,7 @@ test('doctor --brief prints exactly one line, of the documented shape', async ()
   try { cmdDoctor(d, { profilesDir, brief: true }); } finally { console.log = orig; }
   const lines = out.trim().split('\n');
   assert.equal(lines.length, 1);
-  assert.match(lines[0], /^rederive: plugin .* · sir-factory .* · typikon .* · rdv .* — (OK|DRIFT: .+)$/);
+  assert.match(lines[0], /^rederive: plugin .* · sir-factory .* · rdv .* — (OK|DRIFT: .+)$/);
 });
 
 test('doctor --brief with no lock is still exactly one line', () => {
@@ -159,7 +160,7 @@ test('doctor: a legacy lock with a `lab` key and no `factory` -> LEGACY-LOCK, ne
   assert.doesNotMatch(full.out, /^\s+lab:/m, 'no lab row');
   const brief = capture(() => cmdDoctor(d, { profilesDir, brief: true }));
   assert.equal(brief.out.trim().split('\n').length, 1);
-  assert.match(brief.out, /^rederive: plugin .* · sir-factory \(legacy lab 0\.5\.0@abc1234\) · typikon .* — .*LEGACY-LOCK: sir-factory/);
+  assert.match(brief.out, /^rederive: plugin .* · sir-factory \(legacy lab 0\.5\.0@abc1234\) · rdv .* — .*LEGACY-LOCK: sir-factory/);
   assert.equal(capture(() => cmdDoctor(d, { profilesDir, strict: true })).code, 1, '--strict gates on a legacy lock');
 });
 

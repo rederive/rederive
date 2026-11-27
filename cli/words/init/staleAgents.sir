@@ -1,0 +1,24 @@
+UNIT stale_agents
+KIND FUNCTIONAL
+ANCHOR cli/words/init/staleAgents.mjs export staleAgents at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE AgentFile = record[name: text, plain: bool]
+TYPE StaleAgents = record[remove: list[text], lines: list[text]]
+SIG stale_agents(files: list[AgentFile], prune: bool) -> StaleAgents
+ENVELOPE files are the entries named sir-*.md found in a project's .claude/agents folder, in the order they are to be reported (any number, none too). name is the entry's file name; plain says it is a file or a symbolic link, false says it is anything else (a directory). prune says rdv init was given --prune-agents. Any texts.
+DEPENDS-ON none
+DESCRIPTION What rdv init, run with a profile, does and reports about a project's own sir-*.md agent files. The plugin ships that roster, so a project copy shadows it: it is flagged, and removed only when the person asked with --prune-agents.
+PINNED text DASH = U+2014 EM DASH, one character CITED assumption coding agent 2026-11-20: the dash cli/init.mts wrote in these lines when this was part of cmdInit
+BEHAVIOR
+R1 For each entry, REL is ".claude/agents/" followed by its name exactly as given.
+R2 When files is empty: remove is the empty list and lines holds the one line: two spaces, "- .claude/agents/sir-*.md (skipped ", DASH, " the rederive plugin ships this roster as rederive:sir-*)". prune is not looked at.
+R3 Otherwise each entry gives exactly one line, and lines holds them in the order of files.
+R4 When prune is false, the entry's line is: two spaces, "! ", REL, " present ", DASH, " the plugin's rederive:sir-* roster is authoritative; remove with --prune-agents". plain is not looked at and remove stays empty.
+R5 When prune is true and plain is true, the entry's line is: two spaces, "- ", REL, " (--prune-agents: removed ", DASH, " the plugin's rederive:sir-* roster is authoritative)", and REL is added to remove.
+R6 When prune is true and plain is false, the entry's line is: two spaces, "! ", REL, " is a directory ", DASH, " --prune-agents only removes files/symlinks, left alone", and nothing is added to remove.
+R7 remove holds the REL of each entry of R5 in the order of files. The apostrophe in "plugin's" is U+0027. The answer is a new record with exactly the two fields remove and lines; files is not changed.
+PROVENANCE recorded by rdv from cli/words/init/staleAgents.mjs
+ORACLE value -> oracles/stale_agents.json CANONICAL-SHA256 36d7ec3b7f5f8a0b0b3e024be2e6b9f5a1cb446770eb354c328ffd90553cac89
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

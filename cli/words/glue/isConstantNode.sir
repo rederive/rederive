@@ -1,0 +1,19 @@
+UNIT is_constant_node
+KIND FUNCTIONAL
+ANCHOR cli/words/glue/isConstantNode.mjs export isConstantNode at git b134fdb1, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SyntaxNode = json
+SIG is_constant_node(n: SyntaxNode) -> bool
+ENVELOPE n is one node of a syntax tree in the ESTree form, or none. Only its type, operator, argument and value are read. Minus signs nest at most 500 deep.
+DEPENDS-ON none
+DESCRIPTION Is this node a number written out, other than 0 and 1, with any number of minus signs in front of it? Arithmetic with such a number is counted as a calculation.
+BEHAVIOR
+R1 When n is none, or has no type, the answer is false.
+R2 When n.type is exactly UnaryExpression and n.operator is exactly the minus sign, the answer is the answer for n.argument, by these same rules, however many minus signs are stacked.
+R3 Otherwise the answer is true when n.type is exactly Literal and n.value is a number that is neither 0 nor 1. Negative zero is 0 here, and 1.0 is 1.
+R4 In every other case the answer is false: a Literal whose value is 0, 1, a text (the text 2 included), true, false or none; a UnaryExpression with any other operator, such as plus or not; and every other type.
+PROVENANCE recorded by rdv from cli/words/glue/isConstantNode.mjs
+ORACLE value -> oracles/is_constant_node.json CANONICAL-SHA256 87bc0d92621d340474c467c1958eabf9fed41aa52ce2800f38a83fb83eed242c
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

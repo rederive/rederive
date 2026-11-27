@@ -1,0 +1,114 @@
+UNIT exact_lock
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/lock/exactLock.mjs export exactLock at git 23653cc, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+TYPE Block = record[name: text, lines: list[text]]
+TYPE Slip = record[line: i64, what: text, text: text]
+TYPE Relock = record[at: text, changed: i64, of: i64, from: text | none, reason: text | none]
+TYPE Source = record[id: i64, class: text, cite: text | none, at: text, afterBuild: bool]
+TYPE Aside = record[name: text, why: text]
+TYPE StateArg = record[index: i64, arg: text]
+TYPE RulesFile = record[path: text, digest: text | none]
+TYPE Contract = record[description: text | none, envelope: text | none, fidelity: text | none, anchor: text | none, dirs: list[Block]]
+TYPE StrengthRecord = record[at: text, sourceSha: text, caught: i64, total: i64, hung: i64, missed: list[Slip]]
+TYPE OutsideCount = record[why: text, n: i64]
+TYPE PortDriver = record[id: text, version: text, sha256: text | none, builtIn: bool]
+TYPE Port = record[at: text, rounds: i64, verified: bool, agreed: i64, builders: i64, heldBack: i64, setAside: i64, decision: text | none, driver: PortDriver | none, artifacts: list[text]]
+TYPE Verified = record[at: text, builders: i64, agreed: i64, visible: i64, heldBack: i64, builder: i64, kept: bool, loose: i64, questions: i64, sourceSha: text | none]
+TYPE Point = record[id: i64, from: text, text: text, by: text | none, answer: text | none, decided: text | none]
+TYPE Challenge = record[at: text, adversaries: i64, inputs: i64, disagreements: i64, questions: i64, clean: bool]
+TYPE Audit = record[at: text, readers: i64, claimed: i64, ran: i64, notBorneOut: i64, differences: i64, clean: bool, sourceSha: text, contractSha: text | none]
+TYPE AcceptedRecord = record[by: text, at: text, was: text | none, note: text | none, points: i64, undecided: i64, openQuestions: i64]
+TYPE FromWord = record[unit: text | none, word: text, calls: i64, added: i64]
+TYPE Lock = record[unit: text, source: text, export: text, symbol: text | none, reference: text | none, lang: text, lockedAt: text, git: text | none, relocks: list[Relock], sigInferred: bool, sigNamed: text | none, types: map[text, text], sources: list[Source] | none, setAside: list[Aside], clock: text | none, seams: list[text], state: StateArg | none, rules: list[text], rulesFile: RulesFile | none, contract: Contract | none, authored: bool, strength: StrengthRecord | none, outside: list[OutsideCount], ports: map[text, Port], buildRounds: i64, verified: Verified | none, points: list[Point], questions: list[json], questionsFor: text | none, challenges: list[Challenge], audits: list[Audit], accepted: AcceptedRecord | none, history: list[json], from: FromWord | none, extra: map[text, json]]
+SIG exact_lock(raw: json) -> Lock
+ENVELOPE raw is any json value: a stored lock, a lock an older version wrote, a lock with members of the wrong kind, or something that is not a lock at all. It is nested no more than 1000 deep and no list in it has more than 100000 items.
+DESCRIPTION A lock as an exact record: every field always there, and no value written none. Whatever was stored, every reader sees one shape. Nothing is refused: a member that is missing or of the wrong kind reads as that field's empty value.
+BEHAVIOR
+R1 When raw is not a map (it is none, a list, text, a number or a bool) it is read as a map with no members.
+R2 KINDS. TEXT: the member when it is text, otherwise the empty text. OPT-TEXT: the member when it is text, otherwise none. INT: the member when it is a whole number (a finite number with no fractional part, from -9007199254740991 to 9007199254740991; a number outside that range, an infinity and not-a-number are not whole numbers; nor is text that spells one), otherwise 0; negative zero is a whole number and is read as 0, never kept as negative zero. FLAG: true when the member is exactly the bool true, otherwise false. LIST of K: when the member is a list, the list of its items each read as K, in order; otherwise an empty list. A missing member is of the wrong kind for every kind.
+R3 RECORD. A field whose kind is a record type, or that type "or none", is read like this: when the member is a map, the answer is that record, each of its fields read by its own kind from the map's member of the same name; when the member is anything else, the answer is none. An item of a LIST of a record type is read the same way except that an item which is not a map gives the record with every field at its empty value, never none.
+R4 The fields of the answer and of every record inside it are read by the kinds in TABLE FIELDS, from the member of the same name. A field listed with a type name is a RECORD of that type (R3).
+R5 lang is the member when it is text, otherwise "js". git is the member when it is text and not empty, otherwise none.
+R6 sources is none when the member is not a list; otherwise the list of its items as Source records. It is the only list field that can be none.
+R7 types is a map: when the member is a map, each of its entries with the value read as TEXT; otherwise an empty map. ports is a map: when the member is a map, each of its entries with the value read as a Port record (a value that is not a map gives a Port with every field at its empty value); otherwise an empty map.
+R8 questions and history: when the member is a list, the same items unchanged, in order; otherwise an empty list.
+R9 extra starts as the entries of raw's own member "extra" when that member is a map, otherwise as an empty map. Then every member of raw whose name is not one of the 35 field names of Lock is added to it under its own name, replacing an entry of the same name.
+R10 The answer is a new value; raw is not changed. The order of the entries of a map (types, ports, extra) and of the fields of a record is not part of the answer: answers with the same entries and fields are the same answer. Whether an item of questions or history is the very item of raw or a copy of it is not promised. EARNED pass-1 the adversaries asked about order and sharing
+R11 Whether a value held in extra is the very value of raw or a copy of it is not promised either: only that raw itself is not changed by the call. EARNED pass-2 an adversary asked whether the values of extra are shared
+TABLE FIELDS — kind | record | fields
+  TEXT | Lock | unit, source, export, lockedAt
+  OPT-TEXT | Lock | symbol, reference, sigNamed, clock, questionsFor
+  FLAG | Lock | sigInferred, authored
+  INT | Lock | buildRounds
+  LIST of Relock | Lock | relocks
+  LIST of Aside | Lock | setAside
+  LIST of TEXT | Lock | seams, rules
+  LIST of OutsideCount | Lock | outside
+  LIST of Point | Lock | points
+  LIST of Challenge | Lock | challenges
+  LIST of Audit | Lock | audits
+  StateArg or none | Lock | state
+  RulesFile or none | Lock | rulesFile
+  Contract or none | Lock | contract
+  StrengthRecord or none | Lock | strength
+  Verified or none | Lock | verified
+  AcceptedRecord or none | Lock | accepted
+  FromWord or none | Lock | from
+  TEXT | Relock | at
+  INT | Relock | changed, of
+  OPT-TEXT | Relock | from, reason
+  INT | Source | id
+  TEXT | Source | class, at
+  OPT-TEXT | Source | cite
+  FLAG | Source | afterBuild
+  TEXT | Aside | name, why
+  INT | StateArg | index
+  TEXT | StateArg | arg
+  TEXT | RulesFile | path
+  OPT-TEXT | RulesFile | digest
+  OPT-TEXT | Contract | description, envelope, fidelity, anchor
+  LIST of Block | Contract | dirs
+  TEXT | Block | name
+  LIST of TEXT | Block | lines
+  TEXT | StrengthRecord | at, sourceSha
+  INT | StrengthRecord | caught, total, hung
+  LIST of Slip | StrengthRecord | missed
+  INT | Slip | line
+  TEXT | Slip | what, text
+  TEXT | OutsideCount | why
+  INT | OutsideCount | n
+  TEXT | Port | at
+  INT | Port | rounds, agreed, builders, heldBack, setAside
+  FLAG | Port | verified
+  OPT-TEXT | Port | decision
+  PortDriver or none | Port | driver
+  LIST of TEXT | Port | artifacts
+  TEXT | PortDriver | id, version
+  OPT-TEXT | PortDriver | sha256
+  FLAG | PortDriver | builtIn
+  TEXT | Verified | at
+  INT | Verified | builders, agreed, visible, heldBack, builder, loose, questions
+  FLAG | Verified | kept
+  OPT-TEXT | Verified | sourceSha
+  INT | Point | id
+  TEXT | Point | from, text
+  OPT-TEXT | Point | by, answer, decided
+  TEXT | Challenge | at
+  INT | Challenge | adversaries, inputs, disagreements, questions
+  FLAG | Challenge | clean
+  TEXT | Audit | at, sourceSha
+  INT | Audit | readers, claimed, ran, notBorneOut, differences
+  FLAG | Audit | clean
+  OPT-TEXT | Audit | contractSha
+  TEXT | AcceptedRecord | by, at
+  OPT-TEXT | AcceptedRecord | was, note
+  INT | AcceptedRecord | points, undecided, openQuestions
+  OPT-TEXT | FromWord | unit
+  TEXT | FromWord | word
+  INT | FromWord | calls, added
+PROVENANCE recorded by rdv from cli/words/lock/exactLock.mjs
+ORACLE value -> oracles/exact_lock.json CANONICAL-SHA256 79254585b63042fbf208c5d635f937b09a6297a822418813eda52f541fbf1a26
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

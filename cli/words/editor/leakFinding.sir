@@ -1,0 +1,18 @@
+UNIT leak_finding
+KIND FUNCTIONAL
+ANCHOR cli/words/editor/leakFinding.mjs export leakFinding at git 4b415e55, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE CodedMessage = record[code: text, message: text]
+SIG leak_finding(isPrimary: bool, what: text) -> CodedMessage
+ENVELOPE A line was found that says what belongs in the other kind of file. isPrimary is true when the file is a contract (a primary) and false when it is a language file. what names what was found; any text.
+DEPENDS-ON none
+DESCRIPTION What the editor underlines where a contract and its language files say each other's part: language in a contract, behaviour in a language file.
+BEHAVIOR
+R1 When isPrimary is true: code is "E_LANGUAGE_LEAK" and message is "language leak — ", what, ": the primary is language-neutral; say it in a language file's ABI or MECHANISM". The long dash is U+2014 with one space on each side; the apostrophe is U+0027.
+R2 When isPrimary is false: code is "E_REGISTER" and message is exactly "behavior in a language file: rules belong to the primary; a language file says how (ABI, MECHANISM, PINNED)"; what is not used.
+R3 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PROVENANCE recorded by rdv from cli/words/editor/leakFinding.mjs
+ORACLE value -> oracles/leak_finding.json CANONICAL-SHA256 86af96197807a5e354cb097bfab82c98e758d0a0a4f79503793afd5501286338
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,19 @@
+UNIT change_row
+KIND FUNCTIONAL
+ANCHOR cli/words/review/changeRow.mjs export changeRow at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE ChangeShown = record[label: text, kind: text, chip: text, isDiff: bool, shown: text, why: text | none]
+SIG change_row(c: ChangeShown) -> text
+ENVELOPE c is one changed part of a contract, ready to be shown in a GitHub comment. label is the name of the part ("Rule 2"). kind is "changed", "added" or "removed"; any text is answered for. chip is the mark that says whether tests hold the part. isDiff is true when shown is a word diff of the part's old and new text, false when shown is the part's whole text. why is the word diff of the part's reason, or none when the reason did not change. Every text is already made safe for a comment and may be any text, the empty text included.
+DEPENDS-ON none
+DESCRIPTION One changed part of a contract as the review comment shows it: a heading, what changed, and why when the reason changed.
+BEHAVIOR
+R1 The first line is "#### ", label, " · ", kind, " · ", chip. Each " · " is a space, a middle dot U+00B7 and a space. The line ends with one line feed (U+000A).
+R2 Then comes BODY. When isDiff is true, BODY is shown as it is, whatever kind is. When isDiff is false and kind is exactly "removed", BODY is "<del>", shown, "</del>". When isDiff is false and kind is anything else ("added", "changed", the empty text, "Removed"), BODY is "<ins><b>", shown, "</b></ins>".
+R3 Then, only when why is not none: two line feeds, "<sub>Why: ", why, "</sub>". A why that is the empty text is not none and gives "<sub>Why: </sub>".
+R4 Nothing comes after that, and nothing is trimmed anywhere: the answer is the pieces of R1, R2 and R3 joined code unit by code unit. So when BODY is the empty text and why is none, the answer ends with the line feed of R1; when shown or why ends with a line feed, that line feed is kept. label, kind, chip, shown and why are put in exactly as given; nothing in them is escaped again.
+PROVENANCE recorded by rdv from cli/words/review/changeRow.mjs
+ORACLE value -> oracles/change_row.json CANONICAL-SHA256 c0c0997e1fec6f3f4dd97b93015820275509d0365291e94b3581e3bbe4d9471e
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

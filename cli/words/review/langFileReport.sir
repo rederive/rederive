@@ -1,0 +1,23 @@
+UNIT lang_file_report
+KIND FUNCTIONAL
+ANCHOR cli/words/review/langFileReport.mjs export langFileReport at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE FileFinding = record[level: text, path: text, title: text, message: text]
+TYPE UnitRow = record[unit: text, path: text, status: text, change: text, tests: text, bindings: text, citations: text]
+TYPE LangFileSaid = record[block: text, row: UnitRow, finding: FileFinding | none]
+SIG lang_file_report(unit: text, file: text, lang: text, status: text | none) -> LangFileSaid
+ENVELOPE A pull request changed a contract's language file and not the contract itself. unit is the contract's unit, file the path of the language file, lang its language (js, ts, rust, …). status is none when the pull request removed the file; otherwise it is how the file is bound to its contract after the pull request: "ok" when bound to the contract as it reads, and another text when not (stale, legacy, unbound, no-primary, …). Every text may be any text.
+DEPENDS-ON none
+DESCRIPTION What the review says about a language file changed on its own: block is its part of the comment, row its row of the report, and finding the annotation on the check when its binding is broken.
+BEHAVIOR
+R1 block always begins with HEAD: "### `", file, "` · ", lang, " language file", and one line feed (U+000A). file stands between two grave accents (U+0060); " · " is a space, a middle dot U+00B7 and a space.
+R2 row always has unit as given, path set to file, tests "–" and citations "–" (each one en dash U+2013).
+R3 When status is none: block is HEAD, "Removed." row has status "pass", change lang, " file removed", and bindings "–" (one en dash). finding is none.
+R4 When status is exactly "ok": block is HEAD, "Changed. Still bound to the current primary." row has status "pass", change lang, " file only", and bindings lang, " ✓" (a space and U+2713). finding is none.
+R5 For every other status (the empty text and "OK" included): block is HEAD, "🛑 Changed, and its binding is **", status, "**: `rdv check` refuses it until it is re-bound." The stop sign is U+1F6D1 and rdv check stands between two grave accents. row has status "fail", change lang, " file only", and bindings lang, " ✗ ", status (U+2717 with one space before and one after). finding has level "error", path set to file, title unit, ": ", lang, " file ", status, and message "Changed, and its binding is ", status, ": rdv check refuses it until it is re-bound." with no grave accents and no asterisks.
+R6 The status of row ("pass" or "fail") is not the given status. Every text is put in exactly as given. block does not end with a line break. row has exactly the seven entries unit, path, status, change, tests, bindings and citations; a finding has exactly the four entries level, path, title and message, and no line.
+PROVENANCE recorded by rdv from cli/words/review/langFileReport.mjs
+ORACLE value -> oracles/lang_file_report.json CANONICAL-SHA256 d1d98471214273c3e395114232a5d661ac93785612c47894be17802421efa683
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

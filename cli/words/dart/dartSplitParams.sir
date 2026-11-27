@@ -1,0 +1,23 @@
+UNIT dart_split_params
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/dart/dartSplitParams.mjs export dartSplitParams at git f39a5d07, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG dart_split_params(inner: text) -> list[record[text: text, named: bool, optional: bool]]
+ENVELOPE inner is what stands between the round brackets of a Dart function's parameter list: printable ASCII characters, spaces, tabs, line feeds, vertical tabs, form feeds and carriage returns, possibly empty. Whitespace means space, tab, line feed (code 10), vertical tab (code 11), form feed (code 12) and carriage return (code 13). A word character is an ASCII letter, a digit or an underscore.
+DEPENDS-ON none
+DESCRIPTION The parameters of a Dart function cut apart, each with whether it is a named one and whether it is an optional positional one.
+BEHAVIOR
+R1 inner is read one character at a time, from the left, keeping: the piece being gathered, which starts empty; two marks, named and optional, which both start false and are never set back to false; a count of round and angle brackets, which starts at 0; a count of list and map brackets, which starts at 0; and whether a default value has begun, which starts as no. For each character, the steps R2 to R7 are tried in this order.
+R2 If both counts are 0 and the piece so far is empty or only whitespace: an opening curly bracket sets named to true, an opening square bracket sets optional to true, and in either case the character is dropped and nothing more is done with it.
+R3 If both counts are 0 and the character is a closing curly bracket or a closing square bracket, the piece is ended (R8), the character is dropped and nothing more is done with it.
+R4 If the count of round and angle brackets is 0: an opening curly or square bracket adds 1 to the count of list and map brackets; a closing curly or square bracket takes 1 from it when it is above 0. The character is not dropped by this step.
+R5 If both counts are 0 and the character is an equals sign, a default value has begun.
+R6 An opening round bracket adds 1 to the count of round and angle brackets and a closing round bracket takes 1 from it. An opening angle bracket adds 1 and a closing angle bracket takes 1, but only while no default value has begun: after it has, angle brackets change nothing.
+R7 If both counts are now 0 and the character is a comma, the piece is ended (R8) and the comma is dropped. Otherwise the character is added to the piece.
+R8 Ending the piece: whitespace is removed from both its ends; if anything is left, it is added to the answer as text, with named and optional as the two marks stand at that moment. Then the piece is empty again and no default value has begun.
+R9 After the last character the piece is ended once more. The answer is the list in the order the pieces were ended. It may be empty.
+PROVENANCE recorded by rdv from cli/words/dart/dartSplitParams.mjs
+ORACLE value -> oracles/dart_split_params.json CANONICAL-SHA256 f582b2580308781c7810dda5496bc6f23a5e99eef557c7715d47ffc372016475
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

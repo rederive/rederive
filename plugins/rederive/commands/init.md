@@ -15,13 +15,13 @@ What it writes:
   workflow, plus `.claude/agents/sir-reemitter(-cr).md` role stubs.
 - **Hook layer** — `.claude/settings.json` merged with a `PreToolUse` guard over contract artifacts (`sir/**`,
   `oracles/**`, `specs/**`, `sir.manifest.json`) and a `Stop` hook that refuses "done" while a touched unit's
-  `rdv check` (or, for a profile repo, `tools/typikon stop-hook`) is red.
+  `rdv check` is red.
 - **Seal layer** — a `.git/hooks/pre-commit` and a GitHub Action re-proving every vendored unit on push/PR —
   the one layer that is harness-agnostic: git is the chokepoint every agent passes.
 - With `--lang <lang> --type <type>` naming a profile this plugin ships (currently `rust game`): the profile's
-  `CLAUDE.section.md`, `typikon.yaml`, `contracts/<type>.contract.yaml` shape, `tools/{lab,install,typikon,emit}`,
+  `CLAUDE.section.md`, `contracts/<type>.contract.yaml` shape, `tools/{lab,install,emit}`,
   a Cargo workspace skeleton, and `RULINGS.md`/`HARNESS-FEEDBACK.md` headers, plus a written `rederive.lock`
-  (plugin version, sir-factory version+commit, typikon commit, rdv version, toolchain versions, profile).
+  (plugin version, sir-factory version+commit, rdv version, toolchain versions, profile).
 
 Then run `rdv doctor` and report its OK/DRIFT lines verbatim — that is the confirmation the scaffold is live,
 not a guess.

@@ -1,0 +1,23 @@
+UNIT audit_plan
+KIND FUNCTIONAL
+ANCHOR cli/words/audit/auditPlan.mjs export auditPlan at git e16f025e, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE AuditStep = enum[readDifferences, runCases, recordAudit, adoptContract, stageDiffer, stageReaders]
+TYPE AuditFacts = record[name: text, mode: enum[stage, diff, grade], rules: i64, recordedOnly: bool, gradeRefusal: text | none, diffRefusal: text | none, contractSame: bool]
+TYPE AuditPlan = record[refusal: text | none, steps: list[AuditStep]]
+SIG audit_plan(f: AuditFacts) -> AuditPlan
+ENVELOPE f is what rdv audit knows before it does anything. name is the word's name; any text. mode is how it was run: stage (no flag), diff (--diff) or grade (--grade). rules is how many written rules the word has, a whole number from 0 to 1000000. recordedOnly says the word is only recorded from a reference and has no code of its own. gradeRefusal is why grading cannot go ahead, or none when it can; diffRefusal is why a differ cannot be staged, or none when it can; each is any text or none, whatever mode is. contractSame says the word's contract is the one the audit was staged for.
+DEPENDS-ON none
+DESCRIPTION What rdv audit does, in order, for the mode it was run in: the refusal that stops it, or the steps it takes.
+BEHAVIOR
+R1 When rules is 0 the refusal is "NAME has no written rules, so there is nothing to compare a reading of its code with. Give it a contract first: rdv lock NAME --rules <file>", whatever the rest is. NAME is name of f, unchanged.
+R2 Otherwise, when recordedOnly is true the refusal is "NAME is only recorded from a reference; there is no code of its own to read yet."
+R3 Otherwise the refusal is gradeRefusal when mode is grade, diffRefusal when mode is diff, and none when mode is stage. A refusal that is the empty text is a refusal.
+R4 When there is a refusal the answer has that refusal and an empty list of steps.
+R5 When the refusal is none the answer has refusal none and these steps, in order: for mode grade, readDifferences, runCases, recordAudit; for mode diff, stageDiffer alone when contractSame is true, and adoptContract then stageDiffer when it is false; for mode stage, stageReaders alone. contractSame matters only for mode diff.
+R6 The answer is a record with exactly refusal and steps. The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/audit/auditPlan.mjs
+ORACLE value -> oracles/audit_plan.json CANONICAL-SHA256 7a432e5db57424d14b9161aeed5e9608b4a29175cd112d18435b650dbcc44806
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

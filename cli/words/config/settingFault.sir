@@ -1,0 +1,21 @@
+UNIT setting_fault
+KIND FUNCTIONAL
+ANCHOR cli/words/config/settingFault.mjs export settingFault at git 16c4e870, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SettingKind = record[key: text, holds: enum[choice, whole, onoff], choices: list[text], min: i64, max: i64, may: text, fallback: text, about: text, shorthand: bool, followed: bool]
+SIG setting_fault(key: text, kind: SettingKind | none, said: text) -> text | none
+ENVELOPE key is the key someone typed: any text of at most 60 characters made only of the characters U+0020 to U+007E. kind is none, or a SettingKind; when its holds is whole, min is not above max and both are whole numbers from -9999999 to 9999999. said is the value someone typed: any text of at most 40 characters made only of the characters U+0020 to U+007E, the empty text included.
+DEPENDS-ON none
+DESCRIPTION Why a value typed for a setting is refused, as one plain sentence naming the key and what it may be. none when the value is allowed.
+BEHAVIOR
+R1 When kind is none the answer is: "rdv config: there is no setting called " then key then ". To see every setting: rdv config" (whatever said is).
+R2 Otherwise said is allowed or not, by what kind holds. choice: allowed when said is, letter for letter and case for case, one of the texts in choices of kind. onoff: allowed when said is exactly on or exactly off, in small letters.
+R3 whole: allowed when said is a whole number written plainly and that number is not below min of kind and not above max of kind. Written plainly means: said is the single digit zero; or it is an optional minus sign, then one digit other than zero, then at most six more digits, and nothing else. So a plus sign, a leading zero, a minus sign before a zero, a decimal point, an exponent, a space anywhere, the empty text, and any number of eight or more digits are not allowed, whatever min and max are.
+R4 When said is allowed the answer is none.
+R5 When said is not allowed the answer is: "rdv config: " then key then " may be " then the may of kind then "; " then a double quote, said, a double quote, then " is not." The key in the sentence is the key handed in, not the key of kind.
+R6 Nothing handed in is changed.
+PROVENANCE recorded by rdv from cli/words/config/settingFault.mjs
+ORACLE value -> oracles/setting_fault.json CANONICAL-SHA256 74b5a28503656adf1e0064876e2f877f05d070286eac5223dcf03b57a96b05a8
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

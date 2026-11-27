@@ -1,0 +1,19 @@
+UNIT standing_of
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/status/standingOf.mjs export standingOf at git 7444803, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+TYPE StandingFacts = record[built: bool, recordedOnly: bool, hasRules: bool, editedSinceBuilt: bool, accepted: bool, attested: bool, outsideAnswers: i64, cleanChallenge: bool, cleanAudit: bool, openPoints: i64]
+SIG standing_of(f: StandingFacts) -> text
+ENVELOPE any facts; outsideAnswers and openPoints are 0 or more.
+DESCRIPTION The standing a held function is shown with, decided from the facts about it. Every receipt, status line and gate uses this one answer.
+BEHAVIOR
+R1 When built is false the answer is "RECORDED, not built yet" if recordedOnly is true, otherwise "DRAFT" if hasRules is true, otherwise "LOCKED". Nothing else is read in this case.
+R2 Otherwise, when editedSinceBuilt is true the answer is "LOCKED, edited since it was built".
+R3 Otherwise, when accepted is true the answer is "ACCEPTED".
+R4 Otherwise, EARNED is "VERIFIED" when outsideAnswers is 5 or more; else "CANDIDATE" when cleanChallenge is true and cleanAudit is true and openPoints is 0; else "PENDING".
+R5 Still in the case of R4 (built true, editedSinceBuilt false, accepted false; R1 to R3 come first and are not changed by attested): when attested is true and EARNED is "VERIFIED" or "CANDIDATE", the answer is the text "ATTESTED by the coding agent, no person has declared it" (exactly so: ATTESTED in capitals, then " by the coding agent, no person has declared it"). Otherwise the answer is EARNED. So an attestation counts only while the word would otherwise be a candidate or verified, never above ACCEPTED, and a PENDING word stays PENDING whatever attested is. EARNED Lane Thompson 2026-11-23: "Some obvious things would be allow for self attestation"; "Its own standing, ATTESTED"
+PROVENANCE recorded by rdv from cli/words/status/standingOf.mjs
+ORACLE value -> oracles/standing_of.json CANONICAL-SHA256 0e094e2cac002d2d800fa13c16c01ca96181215dd1ab590451fe63ad3e150b3c
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

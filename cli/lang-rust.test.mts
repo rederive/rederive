@@ -28,7 +28,7 @@ test('gate: @fixture/lang VERIFIES in js, ts and rust on the one canonical oracl
   assert.equal(r.status, 0, r.out);
   for (const l of ['js', 'ts', 'rust']) assert.match(row(r.out, l), /✓ lang:\S+\s+held-out 13\/13\s+hashes match[\s\S]*rung harness-verified\s+binding bound to primary/, l);
   assert.match(row(r.out, 'ts'), /tsc \S+ --strict ok, conforms to SIG/);
-  assert.match(row(r.out, 'rust'), /cargo check ok \(library crate\)/);
+  assert.match(row(r.out, 'rust'), /cargo build ok \(library crate type-checks\)/);
 });
 
 test('gate: a ts artifact with a widened return type FAILS at type-checked alone; js and rust unaffected', () => {
@@ -41,7 +41,7 @@ test('gate: a ts artifact with a widened return type FAILS at type-checked alone
 test('gate: a rust artifact whose empty case wraps to 2^64-1 FAILS on the u64 comparison alone, all 64 bits intact', () => {
   const r = check(FX + 'controls/rust-wrap');
   assert.equal(r.status, 1);
-  assert.match(row(r.out, 'rust'), /✗ lang:rust\s+held-out 9\/13 miss=[\s\S]*rung type-checked .*cargo check ok/);
+  assert.match(row(r.out, 'rust'), /✗ lang:rust\s+held-out 9\/13 miss=[\s\S]*rung type-checked .*cargo build ok/);
   assert.match(r.out, /first miss \(""\) expected 0 got 18446744073709551615/, 'the full u64 crosses the harness: never rounded to 18446744073709552000');
 });
 

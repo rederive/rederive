@@ -1,0 +1,23 @@
+UNIT draft_contract
+KIND FUNCTIONAL
+ANCHOR cli/words/contract/draftContract.mjs export draftContract at git c26f2230, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE DraftContract = record[unit: text, kind: enum[STATE, FUNCTIONAL], stateArg: text | none, anchor: text, sig: text, envelope: text | none, toolEnvelope: text | none, dependsOn: list[text], description: text | none, oracle: text, rules: list[text], written: list[text], notes: list[text], source: text]
+SIG draft_contract(f: DraftContract) -> list[text]
+ENVELOPE f is what rdv knows of a function it has just locked that has no written contract of its own. unit, anchor, sig, oracle and source are texts rdv has already formed (the unit's name, what the ANCHOR line says, the signature, the whole ORACLE line, the source file); kind is STATE or FUNCTIONAL; stateArg is the name of the argument the function changes in place, or none. envelope is what the author said of the inputs, or none; toolEnvelope is what rdv itself adds to that, or none; description is what the function is for, or none. dependsOn, rules, written and notes are lists of texts, each possibly empty: the words it depends on, its rules without their labels, further lines already formed, and notes already formed. Every text is any text, also the empty text, and every mix is answered for (kind is not checked against stateArg).
+DEPENDS-ON none
+DESCRIPTION The contract rdv itself writes for a function that was locked with no written contract of its own: its lines, in order.
+BEHAVIOR
+R1 The answer is these lines in this order; a line or group that R2 to R6 leave out is simply not there, and no empty line stands in for it. First six lines, always: "UNIT " and unit; "KIND " and kind; "FIDELITY package"; "ANCHOR " and anchor; "ORACLE-CLASS deterministic"; "SIG " and sig.
+R2 Then "STATE mutates " and stateArg, only when stateArg is not none (the empty text is a name).
+R3 Then one ENVELOPE line, only when envelope is not none or toolEnvelope is a text of one character or more. The line is "ENVELOPE " followed by those of envelope and toolEnvelope, in that order, that are texts of one character or more, joined by a semicolon and a space. So an envelope that is the empty text with no toolEnvelope gives the line "ENVELOPE " with nothing after the space, and a toolEnvelope that is the empty text counts as none.
+R4 Then one line for each item of dependsOn, in order: "DEPENDS-ON " and the item.
+R5 Then "DESCRIPTION " and description, only when description is not none (the empty text gives "DESCRIPTION " with nothing after the space).
+R6 Then oracle, as it is, always. Then, only when rules has one item or more: the line "BEHAVIOR" and one line for each rule in order, "R", the rule's number counting from 1, a space, and the rule.
+R7 Then every item of written, in order, as it is; then every item of notes, in order, as it is; and last, always, "PROVENANCE locked by rdv lock from " and source.
+R8 The answer is a new list made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign.
+PROVENANCE recorded by rdv from cli/words/contract/draftContract.mjs
+ORACLE value -> oracles/draft_contract.json CANONICAL-SHA256 38c8314c7047dcff567eaeff9e740272ef2bfed3a7c7f9d1691a58ff97a63f34
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

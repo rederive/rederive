@@ -1,0 +1,16 @@
+UNIT attack_restage
+KIND FUNCTIONAL
+ANCHOR cli/words/harden/attackRestage.mjs export attackRestage at git fcac346f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE HardenStep = enum[stageBuild, stageAttack, stageReaders, wait, gradeBuild, gradeAttack, stageDiffer, stageSettler, gradeAudit, recordAnswers, show]
+SIG attack_restage(step: HardenStep, status: i64 | none) -> bool
+ENVELOPE step is the step of rdv harden that was just run as a command; any HardenStep. status is the exit status that command ended with, a whole number from -1000000 to 1000000, or none when it ended without one.
+DEPENDS-ON none
+DESCRIPTION Whether rdv harden stages the adversaries again after a step. It does when the step that graded the attack ended with the status that says no attack input was run: such a grading is not a pass, so the hardening does not go on from it.
+BEHAVIOR
+R1 The answer is true when step is gradeAttack and status is the number 3. In every other case it is false: for any other step with status 3, and for gradeAttack with any other status or with none.
+PROVENANCE recorded by rdv from cli/words/harden/attackRestage.mjs
+ORACLE value -> oracles/attack_restage.json CANONICAL-SHA256 31db8d563b5e3d82c6d586989754265053bc45a12f9e8a6dc79607d9491062b9
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

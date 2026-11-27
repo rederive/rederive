@@ -1,0 +1,29 @@
+UNIT main_plan
+KIND FUNCTIONAL
+ANCHOR cli/words/main/mainPlan.mjs export mainPlan at git 405101b2, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE OutLine = record[to: enum[out, err], kind: enum[text, initUsage, usage, front], text: text]
+TYPE Ending = record[lines: list[OutLine], code: i64]
+TYPE MainFacts = record[cmd: text | none, ready: bool, lockCommands: list[text], initArgv: list[text], initFlags: list[text], initValueFlags: list[text], langGiven: bool, langValue: text | none, base: text | none, format: text, failOn: text, guardBase: text | none, guardHead: text | none, apply: bool, all: bool]
+TYPE MainPlan = record[route: text, ending: Ending | none, step: text]
+SIG main_plan(f: MainFacts) -> MainPlan
+ENVELOPE f is what rdv reads off its command line before it does anything. cmd: the first argument (none when there is none). ready: this Node can run the lock commands. lockCommands: their names. initArgv, initFlags, initValueFlags: the arguments after the command, the flags rdv init knows, and those of them that take a value. langGiven, langValue: whether --lang is there and what follows it. base, format, failOn: the values of --base, --format and --fail-on, the last two with their defaults put in. guardBase, guardHead: the second and third arguments. apply and all: whether --apply and --all are there. Texts and lists as the words called answer for.
+DEPENDS-ON rdvRoute, initArgsCheck, initArgsEnding, checkLangs, langsEnding, reviewFault, faultEnding, guardArgsEnding, rdvHelpEnd, helpEnding, mainStep
+DESCRIPTION What rdv does with its arguments: the command they name; how it ends at once when the arguments of that command are at fault or ask for help; and otherwise the one step to run.
+BEHAVIOR
+TABLE ENDINGS — route | the ending for it
+  init   | initArgsEnding, given what initArgsCheck answers for initArgv, initFlags, initValueFlags
+  check  | langsEnding, given what checkLangs answers for langGiven, langValue
+  review | faultEnding, given what reviewFault answers for base, format, failOn
+  guard  | guardArgsEnding, given guardBase, guardHead
+  help   | helpEnding, given what rdvHelpEnd answers for cmd, all
+R1 rdvRoute is called once with cmd, ready and lockCommands, in that order. What it answers is the route of the answer.
+R2 Each word named in ENDINGS is called once with the fields given there, in the order given, whatever the route is: all five rows are worked out.
+R3 The ending of the answer is what the row of ENDINGS for the route answered (an Ending or none). When the route has no row (version, status, setup, lock, doctor, claude, lsp, vis, audit, resynth, or any other text) the ending is none.
+R4 mainStep is called once with the route and apply. What it answers is the step of the answer. The step is given whether or not there is an ending.
+R5 The one thing this word decides itself is whether the route has a row in ENDINGS. The answer is a new record with exactly the three fields route, ending and step; f is not changed.
+PROVENANCE recorded by rdv from cli/words/main/mainPlan.mjs
+ORACLE value -> oracles/main_plan.json CANONICAL-SHA256 28af06e802e2d13fa65a2bf554233cca7cd1da927e16b81c859e8cb13e85fd13
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

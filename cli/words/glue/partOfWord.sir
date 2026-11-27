@@ -1,0 +1,19 @@
+UNIT part_of_word
+KIND FUNCTIONAL
+ANCHOR cli/words/glue/partOfWord.mjs export partOfWord at git 7aba855d, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG part_of_word(fn: text, held: bool, exported: list[text] | none, reached: list[text], mine: list[text]) -> bool
+ENVELOPE fn is the name of one function of a file as the measure writes it: its own name, or, for a function written inside another, the names from the outermost in, joined by full stops. held says this very function is a held word. exported is the names the file exports, or none when the file holds no word. reached is the names of the functions that held words of the file reach, and mine the names of the held words of the file. Any values of those types.
+DEPENDS-ON none
+DESCRIPTION Does what a function decides count as part of a held word? It does when the function is held, or when its file holds words, does not export it, and a held word of the file reaches it or it is written inside one.
+BEHAVIOR
+R1 When held is true the answer is true.
+R2 Otherwise, when exported is none the answer is false.
+R3 Otherwise FIRST is fn up to its first full stop, or all of fn when it has none. When exported holds FIRST the answer is false.
+R4 Otherwise LAST is what stands in fn after its last full stop, or all of fn when it has none. The answer is true when reached holds LAST, or when some entry m of mine is such that fn begins with m followed by a full stop. Otherwise it is false.
+R5 Every comparison is exact, character for character. An entry of mine equal to fn itself does not count under R4: a full stop must follow it.
+PROVENANCE recorded by rdv from cli/words/glue/partOfWord.mjs
+ORACLE value -> oracles/part_of_word.json CANONICAL-SHA256 90e990a0d170d4a9f99d85944b5387741f5b88ad83d64187fcd6485cdcb15584
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

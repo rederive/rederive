@@ -1,0 +1,20 @@
+UNIT diff_under
+KIND FUNCTIONAL
+ANCHOR cli/words/audit/diffUnder.mjs export diffUnder at git 3eeb97e7, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE DiffLine = record[none: bool, kind: text | none, text: text | none, throws: bool, key: text | none, value: text | none]
+TYPE DiffLast = record[any: bool, input: bool, expect: bool, badCase: bool]
+SIG diff_under(last: DiffLast, line: DiffLine) -> enum[skip, throws, next]
+ENVELOPE last says how the difference above this line stands: any (there is a difference above), input (it has an input to run), expect (it has an answer to compare with), badCase (a case was given for it that could not be read). line is this line as read. Any values of their types, in any mix.
+DEPENDS-ON none
+DESCRIPTION A line of a differ's file that does not start a difference, read against the difference above it: it is dropped, or it says the contract refuses, or it is to be read on as a line of a case.
+BEHAVIOR
+R1 The answer is skip when badCase of last is true and either throws of line is true or key of line is one of EXPECT, SAME-AS, DIFFERENT-FROM: an answer for a case that could not be read is dropped with it.
+R2 Otherwise the answer is throws when throws of line is true and input of last is true. It is so whether or not expect of last is true.
+R3 Otherwise the answer is next.
+R4 any and expect of last, and none, kind, text and value of line, are not looked at. A key of INPUT, a key that is none and any other key text never make R1 hold.
+PROVENANCE recorded by rdv from cli/words/audit/diffUnder.mjs
+ORACLE value -> oracles/diff_under.json CANONICAL-SHA256 dc1e0caf591788f38e80100ef02ae44f002195dfc3bd48b28d4a550b7c4a6327
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,20 @@
+UNIT go_build_failure
+KIND FUNCTIONAL
+ANCHOR cli/words/go/goBuildFailure.mjs export goBuildFailure at git c91668a4, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG go_build_failure(source: text, output: text) -> text
+ENVELOPE source is the path of a Go file that holds a function rdv holds. output is what the Go compiler wrote when the file's package did not build. Any texts.
+DEPENDS-ON none
+DESCRIPTION What is said when a Go file with a held function does not build: the first line the compiler wrote that is about the code. The compiler's own heading lines, which begin with a number sign, are passed over.
+BEHAVIOR
+R1 output has the white space at both of its ends removed (the characters of WS, PINNED below) and is then cut into lines at each line feed U+000A, and only there: a carriage return stays in its line.
+R2 FIRST is the first of those lines that does not begin with a number sign "#" (U+0023). An empty line does not begin with one, so it can be FIRST.
+R3 The answer is source, " does not build: ", FIRST. When every line begins with a number sign the answer is source, " does not build: go build failed".
+R4 So an output that is empty or only white space gives source, " does not build: " with nothing after it.
+R5 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PINNED charset WS = the code points 0009 000A 000B 000C 000D 0020 00A0 1680 2000 to 200A 2028 2029 202F 205F 3000 FEFF (hexadecimal) CITED spec ECMA-262 (ECMAScript Language Specification), the WhiteSpace and LineTerminator productions, which together are the characters its \s class matches and its trim removes; written from knowledge of that specification, not fetched
+PROVENANCE recorded by rdv from cli/words/go/goBuildFailure.mjs
+ORACLE value -> oracles/go_build_failure.json CANONICAL-SHA256 52a58ffcf855332d35c9ee06727b91c1d521cc9a0e361e6930dae61217bf2a58
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

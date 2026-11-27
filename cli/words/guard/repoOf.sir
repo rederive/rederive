@@ -1,0 +1,21 @@
+UNIT repo_of
+KIND FUNCTIONAL
+ANCHOR cli/words/guard/repoOf.mjs export repoOf at git fd816609, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE RepoName = record[owner: text, repo: text]
+SIG repo_of(url: text | none) -> RepoName | none
+ENVELOPE url is the repository address a package gives in the npm registry (none when it gives none), such as git+https://github.com/owner/name.git or git@github.com:owner/name.git. Any text made of characters at or below U+FFFF that are not surrogates.
+DEPENDS-ON none
+DESCRIPTION The GitHub owner and repository that a package's repository address names, for rdv guard to ask GitHub about. None when it names none.
+BEHAVIOR
+R1 When url is none or the empty text the answer is none.
+R2 Otherwise url is searched from its start for the first place where all of this stands: the ten characters "github.com", in any mix of upper and lower case; then one slash (U+002F) or one colon (U+003A); then OWNER, one character or more, none of them a slash; then one slash; then REPO, one character or more, none of them a slash, a full stop (U+002E) or a number sign (U+0023).
+R3 OWNER runs up to the next slash after it starts: it is every character from its start to just before the first slash that follows. REPO then runs as far as it can: up to the first slash, full stop or number sign after it starts, or to the end of url.
+R4 A place where "github.com" stands but the rest does not (nothing between the separator and the next slash, or nothing usable after that slash) is passed over and the search goes on from the next character.
+R5 When such a place is found the answer is a new record with owner set to OWNER and repo set to REPO, exactly as they stand in url, in their own case. When none is found the answer is none.
+R6 Nothing need stand before "github.com" or after REPO; any characters may. OWNER may hold full stops, colons, at signs and white space; so "github.com:a:b/c" gives owner "a:b".
+PROVENANCE recorded by rdv from cli/words/guard/repoOf.mjs
+ORACLE value -> oracles/repo_of.json CANONICAL-SHA256 b830bf3d53b48db99f292d6eb04cba923f35ed41e5d89fb8bd1edb9e4dc76dfe
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

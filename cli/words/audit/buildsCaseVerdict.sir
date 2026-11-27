@@ -1,0 +1,24 @@
+UNIT builds_case_verdict
+KIND FUNCTIONAL
+ANCHOR cli/words/audit/buildsCaseVerdict.mjs export buildsCaseVerdict at git 9137b208, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE BuildSaid = record[i: i64, threw: bool, said: text]
+TYPE BuildsCase = record[text: text, input: text, threw: bool, said: text, builds: list[BuildSaid], split: bool, withCode: bool]
+TYPE BuildsVerdict = record[judged: enum[unjudged, agrees, differs, split], text: text | none, same: bool | none]
+SIG builds_case_verdict(c: BuildsCase) -> BuildsVerdict
+ENVELOPE c is one difference a differ claimed between a contract and its code, with a case that was run and for which the differ wrote no answer of the contract's. text: the difference as written so far. input: the arguments of the case, written out and shortened. threw: the code refused the call. said: what the code did, shortened: the message it refused with, or the answer it gave. builds: what each of the word's graded independent builds did on the same input, in builder order (i is the builder's number, a whole number from 1 to 1000; threw and said as for the code); from no entry to 20 entries. split: at least one build does not answer as the first build does. withCode: the code answers as every build does. Any texts, the empty text too. split and withCode are taken as given and may be any combination with any builds: this word does not work them out again.
+DEPENDS-ON none
+DESCRIPTION How a run case with no answer from the contract is judged: by setting the code's answer beside what the independent builds answer on the same input. The builds were made from the contract alone. Where they answer alike and the code answers as they do, the claimed difference is set aside, and the text says on what ground; where the code answers otherwise, it stands; where the builds do not answer alike, the contract does not settle the case and it stands as a point. Fewer than two builds judge nothing.
+BEHAVIOR
+R1 SAYS of a run (the code, or one build) is "refuses (", its said, ")" when its threw is true, and "answers ", its said when its threw is false.
+R2 N is the number of entries of builds, written in decimal digits. When N is less than 2 (no build, or one), the answer is judged unjudged, text none, same none, whatever the rest of c is.
+R3 In every other case HEAD is: the text of c, one space, "Run on ", input, ", the code ", SAYS of the code (c.threw and c.said).
+R4 When N is 2 or more and split is true, whatever withCode is: judged is split, same is false, and text is HEAD, then "; the ", N, " independent builds, made from the contract alone, do not answer alike (", then for each build in the order given "builder ", its i in decimal digits, one space, SAYS of that build, these joined by "; " (a semicolon and one space), then "), so the contract does not settle this case."
+R5 When N is 2 or more, split is false and withCode is true: judged is agrees, same is true, and text is HEAD, then ", as the ", N, " independent builds do on this input (they were made from the contract alone and answer alike). No answer written out from the contract was checked."
+R6 When N is 2 or more, split is false and withCode is false: judged is differs, same is false, and text is HEAD, then "; each of the ", N, " independent builds, made from the contract alone, ", SAYS of the first build of the list, then a full stop.
+R7 Every text is put in exactly as given, nothing trimmed or escaped. The answer has exactly the three fields judged, text and same.
+PROVENANCE recorded by rdv from cli/words/audit/buildsCaseVerdict.mjs
+ORACLE value -> oracles/builds_case_verdict.json CANONICAL-SHA256 4dd86e6ca904d4d4c0559e49c8404593eed278aba25e4dde9ae2672577f2642d
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,19 @@
+UNIT scope_waives_types
+KIND FUNCTIONAL
+ANCHOR cli/words/validate/scopeWaivesTypes.mjs export scopeWaivesTypes at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG scope_waives_types(scope: text) -> bool
+ENVELOPE scope is any text made of tab (code 9) and printable ASCII (codes 32 to 126), the empty text included. It is meant to be the text of one SCOPE line of a contract.
+DEPENDS-ON none
+DESCRIPTION Whether one SCOPE line says, with a reason, that the word has no narrower types to give: it works on one language's own values (host-only), or it takes and answers any JSON value (any-json).
+BEHAVIOR
+R1 Blank means a space or a tab. A reason begins with any character that is not a blank.
+R2 The answer is true when the text holds, anywhere in it, this run of characters: "host-only", then one or more blanks, then one or more characters that are each a lower-case letter a to z or a digit 0 to 9, then any number of blanks (none too), then a colon ":", then any number of blanks (none too), then one character that is not a blank.
+R3 The answer is also true when the text holds, anywhere in it, this run: "any-json", then any number of blanks (none too), then a colon ":", then any number of blanks (none too), then one character that is not a blank.
+R4 Otherwise the answer is false. Everything is matched exactly as written: "Host-Only js: x" and "any-JSON: x" are false.
+R5 What follows: "host-only js: its values are JavaScript's" is true; "host-only: x" is false (no language is named); "host-only JS: x" is false; "host-only js ts: x" is false (the colon must come after the first run of letters and digits, with only blanks between); "host-only js:" and "host-only js:   " are false (no reason); "any-json:x" is true; "many-json : y" is true (the run may stand anywhere); "any-json x" is false.
+PROVENANCE recorded by rdv from cli/words/validate/scopeWaivesTypes.mjs
+ORACLE value -> oracles/scope_waives_types.json CANONICAL-SHA256 d58d8a819bbd014332c6f19d60689e63304394f24e82b561fbd861249b3d5338
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

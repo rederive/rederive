@@ -1,0 +1,32 @@
+UNIT guard_human_lines
+KIND FUNCTIONAL
+ANCHOR cli/words/guard/guardHumanLines.mjs export guardHumanLines at git fd816609, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE GLevel = enum[green, yellow, red]
+TYPE Seg = record[tone: enum[plain, good, bad, dim, bold, warn, goodBold, badBold, warnBold], text: text]
+TYPE GuardRow = record[name: text, version: text, from: text | none, direct: bool, level: GLevel, flags: list[text]]
+TYPE GuardReport = record[overall: GLevel, added: i64, bumped: i64, results: list[GuardRow]]
+SIG guard_human_lines(g: GuardReport) -> list[list[Seg]]
+ENVELOPE g is rdv guard's finding on a change of lockfile. overall: its verdict on the whole change. added and bumped: how many packages the change added and how many it bumped, from 0 to 9007199254740991. results: its verdict on each of them, in order: the package's name and version, the version it had before (none or the empty text for an added one), whether the project lists it itself, the verdict, and the reasons. Any texts; any number of results and of reasons, none too. overall need not agree with the results.
+DEPENDS-ON none
+DESCRIPTION rdv guard's report for a person: the verdict, each package worth naming with its reasons, the rest rolled up as a count, and what a build check will show. Only a package the project chose itself, or one that trips a hard signal, is named.
+BEHAVIOR
+TABLE TONES — a verdict | the tone of its dot | GitHub check | ADO
+  green  | good | success | pass
+  yellow | warn | neutral | warning
+  red    | bad  | failure | error + exit 1
+PINNED text DOT = U+25CF BLACK CIRCLE, one character CITED assumption coding agent 2026-11-21: the dot cli/rdv.mts printed before a verdict when this was part of cmdGuard
+PINNED text MID = U+00B7 MIDDLE DOT, one character CITED assumption coding agent 2026-11-21: the mark cli/rdv.mts printed before a reason and between the two checks when this was part of cmdGuard
+R1 The answer is a list of lines; a line is a list of pieces in order, and a piece is written here as its tone, a colon, and its text. Some pieces hold a line feed (U+000A).
+R2 The first line has seven pieces: plain: one line feed and two spaces. Then a piece with the dot tone of overall (TONES) and the text DOT. Then plain: one space. Then bold: "dep-guard: " followed by overall in upper case (GREEN, YELLOW, RED). Then plain: three spaces. Then dim: "(", added in decimal, " added, ", bumped in decimal, " bumped)". Then plain: one line feed.
+R3 A result is NAMED when its direct is true or its level is red (or both). A result that is not direct and not red is ROLLED UP: it gets no line of its own and is only counted.
+R4 Each NAMED result, in the order of results, gives one line, followed directly by one line for each of its flags in order. Its own line is: plain: two spaces. Then a piece with the dot tone of its level and the text DOT. Then plain: one space, name, an at sign (U+0040), version. Then, only when from is a text of one or more characters, dim: " (from ", from, ")". Then, only when direct is false, dim: " [transitive]".
+R5 The line of a flag is two pieces: plain: six spaces. Then dim: MID, one space, the flag.
+R6 After all results, only when one result or more is ROLLED UP, one line of two pieces: plain: one line feed and two spaces. Then dim: "+ ", the number of results rolled up in decimal, " transitive dep(s) added, none tripped a hard signal (rolled up).". The wording is the same whether those packages were added or bumped.
+R7 The last line, always, has three pieces: plain: one line feed and two spaces. Then dim: "GitHub check: ", the GitHub check of overall (TONES), two spaces, MID, two spaces, "ADO: ", the ADO of overall. Then plain: one line feed.
+R8 Texts are put in exactly as given. Every piece is a new record with exactly the two fields tone and text; g is not changed.
+PROVENANCE recorded by rdv from cli/words/guard/guardHumanLines.mjs
+ORACLE value -> oracles/guard_human_lines.json CANONICAL-SHA256 4741a1a973c4d49b8a15bb0259f64f96bc12e407c6bc7ad918b3418594f0e829
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

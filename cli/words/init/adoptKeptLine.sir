@@ -1,0 +1,19 @@
+UNIT adopt_kept_line
+KIND FUNCTIONAL
+ANCHOR cli/words/init/adoptKeptLine.mjs export adoptKeptLine at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE AdoptMode = enum[force, keep, offer]
+SIG adopt_kept_line(mode: AdoptMode, applying: bool, kept: i64, quoted: text) -> list[text]
+ENVELOPE mode is what rdv init does with an unmanaged copy of its section. applying says files are really being written (false for a plan). kept is how many of the project's own lines the copy holds, a whole number from -9007199254740991 to 9007199254740991; quoted is those lines already written as one quoted list. Any text.
+DEPENDS-ON none
+DESCRIPTION The line rdv init reports about the project's own lines in an unmanaged copy of its section: that they were kept or dropped, or would be. No line when there are none.
+BEHAVIOR
+R1 When kept is 0 or less the answer is the empty list, whatever the rest is.
+R2 Otherwise, when mode is force, the answer is a list of one line: two spaces, "! --force-adopt ", then "dropped" when applying is true or "would drop" when it is false, one space, kept in decimal, then " project-specific line(s): ", then quoted.
+R3 Otherwise (mode is keep or offer) the answer is a list of one line: two spaces, "! --adopt ", then "kept" when mode is keep and applying is true, or "would keep" in every other case (mode is offer whatever applying is, or applying is false), one space, kept in decimal, then " project-specific line(s) in ", a quotation mark (U+0022), "## Project rules", a quotation mark, ": ", then quoted.
+R4 kept in decimal is its digits with no sign, no separators and no leading zeros. quoted is put in exactly as given.
+PROVENANCE recorded by rdv from cli/words/init/adoptKeptLine.mjs
+ORACLE value -> oracles/adopt_kept_line.json CANONICAL-SHA256 6801e2159835c332e1f5092ed81da3d6683c6e5fbfc4e475743c92f073af17af
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

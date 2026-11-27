@@ -1,0 +1,21 @@
+UNIT added_removed_test_lines
+KIND FUNCTIONAL
+ANCHOR cli/words/review/addedRemovedTestLines.mjs export addedRemovedTestLines at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE CaseShown = record[name: text, hidden: bool, input: text, to: text]
+SIG added_removed_test_lines(added: list[CaseShown], removed: list[CaseShown]) -> list[text]
+ENVELOPE added is the tests a pull request added to a test file and removed the tests it took out. For each, name is the test's name, hidden is true when the test is in the set hidden from builders, input is its input as shown and to is its expected answer as shown. Every text is already made safe for a comment and may be any text. Both lists may have any length, empty included.
+DEPENDS-ON none
+DESCRIPTION The review's lines, in its Tests part, for tests a pull request added and tests it removed. One line for each test.
+BEHAVIOR
+R1 SET is "hidden" when the test's hidden is true and "visible" when it is false, in lowercase.
+R2 Each entry of added gives the line: "- New ", SET, " test `", name, "`: ", input, " → ", to. The name stands between two grave accents (U+0060); the arrow is U+2192 with one space before it and one after.
+R3 Each entry of removed gives the line: "- Removed ", SET, " test `", name, "`: ", input, " → ", to.
+R4 The answer is the lines of added in the order of its entries, then the lines of removed in the order of its entries. Two empty lists give the empty list.
+R5 Nothing is added after the last piece of a line: no full stop and no line break. Every text of an entry is put in exactly as given and nothing is trimmed, so a line ends the way its last text ends (a to that ends with a full stop or a line feed gives a line that ends with it).
+R6 The two lists and their entries are left as they were; the answer is a new list. EARNED an adversary asked in pass 1 whether the inputs may be changed; the code was read on 2026-11-20: it builds a new list and writes to nothing it was given
+PROVENANCE recorded by rdv from cli/words/review/addedRemovedTestLines.mjs
+ORACLE value -> oracles/added_removed_test_lines.json CANONICAL-SHA256 2d2af4297d3269a28f61eba4f792688c01077444335cf83efd619810903caf3f
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

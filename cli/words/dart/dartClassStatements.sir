@@ -1,0 +1,20 @@
+UNIT dart_class_statements
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/dart/dartClassStatements.mjs export dartClassStatements at git f420b333, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG dart_class_statements(text: text, cls: text) -> list[text] | none
+ENVELOPE text is Dart source with its comments already taken out: printable ASCII characters, spaces, tabs, line feeds, vertical tabs, form feeds and carriage returns, possibly empty. cls is a Dart identifier: an ASCII letter or underscore followed by ASCII letters, digits and underscores. Whitespace means space, tab, line feed (code 10), vertical tab (code 11), form feed (code 12) and carriage return (code 13).
+DEPENDS-ON none
+DESCRIPTION The statements a Dart class holds directly, with every body taken out, or none when the text declares no such class.
+BEHAVIOR
+R1 The class is looked for in text: the word class (not directly preceded by a letter, digit or underscore), then one or more whitespace characters, then cls (not directly followed by a letter, digit or underscore), then any characters that are not an opening curly bracket, then an opening curly bracket. Letters are matched exactly as written. The first place this is found is used. If it is found nowhere, the answer is none.
+R2 The characters after that opening curly bracket are walked one at a time, keeping two counts: a depth, which starts at 1, and a count of round brackets, which starts at 0. The walk stops when the depth reaches 0, or at the end of the text.
+R3 An opening round bracket adds 1 to the count of round brackets and a closing round bracket takes 1 from it; the count may go below 0. Round brackets are otherwise ordinary characters.
+R4 While the count of round brackets is exactly 0, an opening curly bracket adds 1 to the depth and is not kept; if the depth is then exactly 2, a semicolon is kept in its place. While the count of round brackets is exactly 0, a closing curly bracket takes 1 from the depth and is not kept.
+R5 Every other character, and a curly bracket met while the count of round brackets is not 0, is kept when the depth is exactly 1 and dropped otherwise.
+R6 The kept characters, in order, are cut at every semicolon into pieces. Whitespace is removed from both ends of each piece, and a piece that is then empty is dropped. The answer is the list of the pieces left, in order. It may be empty.
+PROVENANCE recorded by rdv from cli/words/dart/dartClassStatements.mjs
+ORACLE value -> oracles/dart_class_statements.json CANONICAL-SHA256 a78afc6c9667249d874b6973410ecb86e737dae943ecc34debb6d70347d90b88
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

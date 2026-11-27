@@ -1,0 +1,25 @@
+UNIT challenge_plan
+KIND FUNCTIONAL
+ANCHOR cli/words/challenge/challengePlan.mjs export challengePlan at git 22abf4ed, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE ChallengeStep = enum[stageAdversaries, setAsideOutside, runAttacks, followUp]
+TYPE ChallengePlanFacts = record[name: text, mode: enum[stage, grade], refusal: text | none, staged: bool, wrote: i64, builds: i64]
+TYPE ChallengePlan = record[refusal: text | none, steps: list[ChallengeStep]]
+SIG challenge_plan(f: ChallengePlanFacts) -> ChallengePlan
+ENVELOPE f is what rdv challenge knows before it does anything. name is the word's name; any text. mode is how it was run: stage (no --grade) or grade (--grade). refusal is why the word cannot be challenged at all (it has no build, or was edited since), or none; any text or none. staged says adversaries have been staged. wrote is how many of the staged adversaries have written anything and builds is how many of the builds still load from disk; each a whole number from 0 to 1000000. Any mix of values is answered for.
+DEPENDS-ON none
+DESCRIPTION What rdv challenge does, in order, for the mode it was run in: the refusal that stops it, or the steps it takes.
+BEHAVIOR
+R1 The answer is a record with exactly refusal and steps. When it carries a refusal its steps are an empty list; when it carries steps its refusal is none. The checks below are made in order and the first that applies gives the answer.
+R2 When refusal of f is not none, the answer carries that refusal unchanged, whatever the rest is. The empty text is a refusal.
+R3 Otherwise, when mode is stage the steps are stageAdversaries alone, whatever staged, wrote and builds are.
+R4 Otherwise (mode is grade), when staged is false the refusal is "No adversaries are staged for NAME. First: rdv challenge NAME", where NAME is name of f unchanged.
+R5 Otherwise, when wrote is 0 the refusal is "No adversary has written anything yet."
+R6 Otherwise, when builds is 0 or 1 the refusal is "Fewer than two of the builds are still on disk, so there is nothing to compare. Build it again (rdv build …) and then challenge it." The character after "rdv build " is the single ellipsis character U+2026.
+R7 Otherwise the steps are, in order: setAsideOutside, runAttacks, followUp.
+R8 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/challenge/challengePlan.mjs
+ORACLE value -> oracles/challenge_plan.json CANONICAL-SHA256 8368c65cab1262b3c09bb9ddd2d9d6c92cb10e1862691ed7621fc101ab01dba4
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

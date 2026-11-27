@@ -1,0 +1,23 @@
+UNIT rust_lib_rs
+KIND FUNCTIONAL
+ANCHOR cli/words/rust/rustLibRs.mjs export rustLibRs at git 3ac35bf0, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE LibWord = record[unit: text, about: text | none, rules: list[text]]
+TYPE RustLibFacts = record[generatedBy: text, named: bool, words: list[LibWord]]
+SIG rust_lib_rs(f: RustLibFacts) -> text
+ENVELOPE f is the words crate rdv assembles for a Rust project. generatedBy: a sentence saying what wrote the file. named: the crate has a types module, for records declared by name. words: the graded words in order: the name of each as Rust writes it, what it is for (none when nothing is written), and its rules as written (any number, none too; a rule may span several lines). Every text is made only of characters at or below U+FFFF that are not surrogates.
+DEPENDS-ON none
+DESCRIPTION The lib.rs of the words crate rdv assembles for a Rust project: each graded word as a module of its own, documented by what it is for and by its rules, and offered by name. The word files themselves are the graded files, unchanged; this file is the only one written around them.
+PINNED charset WS = the code points 0009 000A 000B 000C 000D 0020 00A0 1680 2000 to 200A 2028 2029 202F 205F 3000 FEFF (hexadecimal, 25 members) CITED spec ECMA-262 (ECMAScript Language Specification), the WhiteSpace and LineTerminator productions, which are the characters its String trimEnd removes; written from knowledge of that specification, not fetched
+BEHAVIOR
+R1 The answer begins with two lines, each followed by one line feed (U+000A): "// ", generatedBy, " Do not edit: each word is the file that was graded, unchanged." and then "#![forbid(unsafe_code)]".
+R2 Then, only when named is true, two more lines, each followed by one line feed: "pub mod types;" and "pub use types::*;".
+R3 Then one line feed (an empty line), then one BLOCK for each word in order, the blocks joined by one line feed, so that an empty line stands between two blocks. With no words nothing follows that line feed.
+R4 A BLOCK is: "mod ", unit, ";" and a line feed; then the word's DOC and a line feed; then "pub use ", unit, "::", unit, ";" and a line feed.
+R5 The DOC of a word is made from its about followed by its rules, in order, leaving out about when it is none or the empty text and every rule that is the empty text. Each text that remains is cut into lines at every line feed in it; each of those lines is written as three slashes and one space ("/// ") followed by the line, and then the longest run of WS characters at the end of what was written is removed, so an empty line becomes "///" alone. The DOC is all those lines joined by one line feed. A word with nothing to say has the empty DOC, which leaves an empty line in its BLOCK.
+R6 unit and generatedBy are put in exactly as given.
+PROVENANCE recorded by rdv from cli/words/rust/rustLibRs.mjs
+ORACLE value -> oracles/rust_lib_rs.json CANONICAL-SHA256 31bdbeafb1756e0757d2bf2aeafa037b581308c053a4f6ef329098ed092701f4
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

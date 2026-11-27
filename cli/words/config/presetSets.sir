@@ -1,0 +1,23 @@
+UNIT preset_sets
+KIND FUNCTIONAL
+ANCHOR cli/words/config/presetSets.mjs export presetSets at git 16c4e870, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SettingPair = record[key: text, value: text]
+SIG preset_sets(name: text) -> list[SettingPair] | none
+ENVELOPE name is any text of at most 40 characters, the empty text included.
+DEPENDS-ON none
+DESCRIPTION What a named preset of rdv config sets, in the order it is written. none for a name that is no preset.
+BEHAVIOR
+R1 When name is, letter for letter and case for case, with nothing before or after it, the name of a row of TABLE PRESETS, the answer is a list with one pair for each key=value of that row, in the order written: key is the text before the equals sign and value the text after it. value is always a text, also when it is written in digits (6 gives "6").
+R2 For any other name the answer is none. The empty text, a name with a space, a name in other case, and names that were not written in the table (constructor, toString, __proto__) are no presets.
+R3 Each pair is a record with exactly key and value. The list and its pairs are new on every call: changing one answer changes no other.
+R4 No preset's list holds a pair whose key is declare.by: who may declare a word working as expected is never set by a preset.
+TABLE PRESETS — the named groups of settings rdv config preset writes: name | what it sets, in order, each as key=value, separated by a comma and a space
+  fast | harden.ask=off, harden.attack=off, harden.audit=off, harden.settle=on, harden.strength=off, effort.smallUpTo=1000000
+  balanced | harden.ask=off, harden.attack=on, harden.audit=on, harden.settle=on, harden.strength=on, effort.smallUpTo=6
+  full | harden.ask=on, harden.attack=on, harden.audit=on, harden.settle=on, harden.strength=on, effort.smallUpTo=2
+PROVENANCE recorded by rdv from cli/words/config/presetSets.mjs
+ORACLE value -> oracles/preset_sets.json CANONICAL-SHA256 1fe626e963cae8a9ea46d7f0034c370355c9f3372cc256cd51bbee017dab7535
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

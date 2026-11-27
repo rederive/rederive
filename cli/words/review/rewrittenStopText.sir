@@ -1,0 +1,17 @@
+UNIT rewritten_stop_text
+KIND FUNCTIONAL
+ANCHOR cli/words/review/rewrittenStopText.mjs export rewrittenStopText at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG rewritten_stop_text(count: i64, hidden: i64, source: text) -> text
+ENVELOPE count is the number of existing test answers a pull request rewrote and hidden is how many of those tests are hidden from builders: whole numbers from 0 to 9007199254740991. source is the name of the package the answers were captured from; any text.
+DEPENDS-ON none
+DESCRIPTION The Stop the review gives when answers that were captured by running a package were rewritten by hand.
+BEHAVIOR
+R1 The answer is these pieces in order, with nothing between them: count; " existing test answer"; "s were" when count is 2 or more and " was" when count is 1 or 0; " rewritten"; then, only when hidden is 1 or more, " (", hidden, " of them hidden from the builders)"; then ". These answers were captured by running "; source; ", and the contract still says to match "; source; " exactly. Running it again gives back the old answer, so the new one came from the author, not the package. The gate passes because the test now agrees with the change it is supposed to check."
+R2 For example, with count one, hidden nought and the source "colors" the answer begins: the count, then " existing test answer was rewritten. These answers were captured by running colors, and the contract still says to match colors exactly. Running it again". With a count of three and two of them hidden it begins: the count, then " existing test answers were rewritten (", the hidden count, " of them hidden from the builders). These answers".
+R3 hidden is not compared with count: whatever both are, R1 is followed. Numbers are written in decimal digits with no sign, no separators and no leading zeros. source is put in exactly as given, both times. The answer is one line unless source brought a line break.
+PROVENANCE recorded by rdv from cli/words/review/rewrittenStopText.mjs
+ORACLE value -> oracles/rewritten_stop_text.json CANONICAL-SHA256 478901ae96efde75c5f73b4609f2e2d3e7a7c609dd20ef60308b05c72cea6ac1
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

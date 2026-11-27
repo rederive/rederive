@@ -1,0 +1,22 @@
+UNIT receipt_evidence
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/receipt/receiptEvidence.mjs export receiptEvidence at git 4adee2f, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+TYPE FromWord = record[unit: text | none, word: text, calls: i64, added: i64]
+TYPE SourceCount = record[id: i64, n: i64, words: text, cite: text | none, afterBuild: bool, at: text]
+TYPE PortEntry = record[lang: text, verified: bool, agreed: i64, builders: i64, heldBack: i64, at: text]
+TYPE EvidenceFacts = record[tagged: bool, sources: list[SourceCount], ports: list[PortEntry], from: FromWord | none]
+SIG receipt_evidence(f: EvidenceFacts) -> list[text]
+ENVELOPE counts are 0 or more; texts are any text.
+DESCRIPTION The part of a receipt that says where a word's answers come from, which other languages it is ported to, and whether its inputs were real calls seen inside another word. Lines appear in the order of the rules.
+BEHAVIOR
+R1 When sources is not empty and tagged is true: the line "  Where its answers come from:", then one line for each source whose n is above 0, in order: five spaces, "[", its id, "]", a space, its n written in decimal and padded on the left with spaces to 4 characters (longer numbers are not cut), two spaces, its words, ": ", SHORT of its cite (the empty text when cite is none), then " (added after it was built)" when afterBuild is true, then three spaces and its at. A source whose n is 0 gives no line. When tagged is false or sources is empty, nothing of this is written, the heading included.
+R2 SHORT of a text is the text itself when it has 90 characters or fewer, counting each Unicode code point as one character; otherwise its first 89 characters followed by "…".
+R3 Then one line for each entry of ports, in order. When its verified is true: "  Ported:  ", lang, ". ", agreed, " of ", builders, " independent builds from the contract alone compile and match all ", heldBack, " held-back answers (", at, ")." Otherwise: "  Ported:  ", lang, ", not verified (", at, ")."
+R4 When from is not none: "  Inputs:  ", its calls, " real call(s) seen while running ", its word, " over its own recorded inputs", then when its added is not 0 ", plus ", added, " added by hand", then a full stop.
+R5 A text with a lone surrogate (text that is not well-formed Unicode) is outside what this contract covers: nothing is promised for it. EARNED pass-1 an adversary asked how malformed text is counted
+PROVENANCE recorded by rdv from cli/words/receipt/receiptEvidence.mjs
+ORACLE value -> oracles/receipt_evidence.json CANONICAL-SHA256 bb0599aab0c7f88faf5fcbb8d8ff7a147a2cd480d728c39763712dd516f245af
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

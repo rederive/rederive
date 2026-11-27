@@ -1,0 +1,29 @@
+UNIT node_decides
+KIND FUNCTIONAL
+ANCHOR cli/words/glue/nodeDecides.mjs export nodeDecides at git b134fdb1, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SyntaxNode = json
+SIG node_decides(n: SyntaxNode) -> bool
+ENVELOPE n is one node of a syntax tree in the ESTree form: a map with a type. Only its type, its test and its operator are read, and what its other keys hold does not matter. A test, where there is one, is a node or none; an operator, where there is one, is a text.
+DEPENDS-ON none
+DESCRIPTION Is this node of a syntax tree a decision: a place where the path can go two ways, or a comparison?
+BEHAVIOR
+R1 The answer is true when n.type is exactly IfStatement, ConditionalExpression or LogicalExpression.
+R2 The answer is true when n.type is exactly SwitchCase and n.test is a node. A SwitchCase whose test is none or missing (the default case) gives false.
+R3 The answer is true when n.type is exactly BinaryExpression and n.operator is one of TABLE COMPARISONS, character for character.
+R4 In every other case the answer is false: a BinaryExpression with any other operator, an operator of the table on a node of another type, any other type, and a node with no type.
+R5 For R2 a test that is a map counts as a node whether or not it has a type of its own: only none, or no test at all, makes a SwitchCase the default case. EARNED an adversary of 2026-11-20 asked about a test that is a map with no type; the code was run on it
+TABLE COMPARISONS — the operators that compare
+  <
+  >
+  <=
+  >=
+  ==
+  ===
+  !=
+  !==
+PROVENANCE recorded by rdv from cli/words/glue/nodeDecides.mjs
+ORACLE value -> oracles/node_decides.json CANONICAL-SHA256 3686a9f1f4b43004d5cbbd4b0e0194d9cb0fd09b75521686740ff781b563325c
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

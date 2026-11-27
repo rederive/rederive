@@ -1,0 +1,24 @@
+UNIT build_plan
+KIND FUNCTIONAL
+ANCHOR cli/words/builds/buildPlan.mjs export buildPlan at git 4b550d46, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE BuildStep = enum[gradeBuilds, writeContract, checkDebt, checkPlace, checkAnswers, stageBuilders]
+TYPE BuildFacts = record[name: text, named: text, grade: bool, rulesRefusal: text | none, acceptedBy: text | none, acceptedAt: text | none, rules: i64]
+TYPE BuildPlan = record[refusal: text | none, exit: i64, steps: list[BuildStep]]
+SIG build_plan(f: BuildFacts) -> BuildPlan
+ENVELOPE f is what rdv build knows before it does anything. name is the word's name and named is the name as it was typed on the command line; each any text. grade says it was run with --grade. rulesRefusal is why it cannot go on for want of rules or of a place, or none; any text or none. acceptedBy is who declared the word working as expected, or none when nobody has, and acceptedAt is the day they did, or none; each any text; the two are none together or texts together, and a mix where only one of them is none is not answered for. rules is how many rules it would build from, a whole number from 0 to 1000000.
+DEPENDS-ON none
+DESCRIPTION What rdv build does, in order: the refusal that stops it with its exit code, or the steps it takes.
+BEHAVIOR
+R1 The answer is a record with exactly refusal, exit and steps. The checks below are made in order and the first that applies gives the answer. An answer with a refusal has an empty list of steps; an answer with steps has refusal none and exit 0.
+R2 When grade is true the steps are gradeBuilds alone, whatever the rest is.
+R3 Otherwise, when rulesRefusal is not none, the refusal is rulesRefusal unchanged and exit is 2. The empty text is a refusal.
+R4 Otherwise, when acceptedBy is not none, exit is 1 and the refusal is "The rules for NAME are locked: BY declared it working as expected on AT. To change them, reopen it first: rdv accept NAMED --reopen --by <name> --reason "<why>"" where NAME is name, BY is acceptedBy, AT is acceptedAt and NAMED is named, each unchanged. The quotation marks around <why> are the plain double quote (U+0022). An acceptedBy that is the empty text counts as somebody.
+R5 Otherwise, when rules is 0, exit is 2 and the refusal is "rdv build: the rules file has no rules. Write one plain sentence per line, or R1 R2 … lines." The character between "R2 " and " lines" is the single ellipsis character U+2026.
+R6 Otherwise the steps are, in order: writeContract, checkDebt, checkPlace, checkAnswers, stageBuilders.
+R7 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/builds/buildPlan.mjs
+ORACLE value -> oracles/build_plan.json CANONICAL-SHA256 b27a8c13c625dcb029f3237bbc7c8b4a6e417d6a0671d255b18c6635419716da
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

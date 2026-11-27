@@ -1,0 +1,25 @@
+UNIT resynth_unit_report
+KIND FUNCTIONAL
+ANCHOR cli/words/check/resynthUnitReport.mjs export resynthUnitReport at git 198f80f8, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE Seg = record[tone: enum[plain, good, bad, dim, bold, warn, goodBold, badBold, warnBold], text: text]
+TYPE GradedEmit = record[file: text, full: bool, pass: i64, total: i64]
+TYPE ResynthUnit = record[name: text, dir: text, graded: list[GradedEmit], hasQuorum: bool, fullCount: i64]
+TYPE ResynthReport = record[lines: list[list[Seg]], apply: bool]
+SIG resynth_unit_report(f: ResynthUnit) -> ResynthReport
+ENVELOPE f is one unit of a bundle that rdv resynth --apply is rebuilding. name: the unit. dir: the folder its workers' emissions were looked for in, as it is shown. graded: each emission found, in order, with its file name, whether it gave every held-out answer, and how many it gave of how many (empty when no emission was found). hasQuorum: enough emissions gave every answer. fullCount: how many did. Whole numbers from 0 to 9007199254740991; they need not agree with each other. Any texts.
+DEPENDS-ON none
+DESCRIPTION What rdv resynth --apply reports for one unit once its emissions are graded, and whether a rebuild is applied. One is applied only on a quorum: trust your own build, not the publisher's.
+PINNED text DASH = U+2014 EM DASH, one character CITED assumption coding agent 2026-11-23: the dash cli/rdv.mts wrote in these lines when this was part of cmdResynthApply
+BEHAVIOR
+R1 lines is a list of lines; a line is a list of pieces in order, and a piece is written here as its tone, a colon, and its text.
+R2 When graded is empty: apply is false and lines holds one line of one piece, bad: two spaces, name, ": no emissions in ", dir, one space, DASH, " run prepare + spawn the workers first". hasQuorum and fullCount are not looked at.
+R3 Otherwise the first line is the SCORES line. It begins with three pieces: plain: two spaces. bold: name. plain: a colon and one space. Then two pieces for each emission, in order: plain: the file with the first ".ts" found in it taken out (a file without ".ts" as it is), followed by one space, and, for every emission but the first, two spaces before it; then a piece with tone good when full is true or bad when it is false, and text pass in decimal, a slash (U+002F), total in decimal.
+R4 When graded is not empty and hasQuorum is true: lines holds the SCORES line alone and apply is true.
+R5 When graded is not empty and hasQuorum is false: apply is false and a second line of one piece follows, bad: five spaces, "NO-QUORUM (", fullCount in decimal, a slash, the number of emissions in decimal, " full) ", DASH, " not applied. Add coverage or escalate the worker tier."
+R6 Texts are put in exactly as given. Only the first ".ts" in a file name is taken out, wherever it stands. The answer has exactly the two fields lines and apply.
+PROVENANCE recorded by rdv from cli/words/check/resynthUnitReport.mjs
+ORACLE value -> oracles/resynth_unit_report.json CANONICAL-SHA256 633fa33780ccd5d5ba9456091fddfc7b9b77a46ba9fab5ee4ac3be1116481439
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

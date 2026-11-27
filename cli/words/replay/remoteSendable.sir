@@ -1,0 +1,18 @@
+UNIT remote_sendable
+KIND FUNCTIONAL
+ANCHOR cli/words/replay/remoteSendable.mjs export remoteSendable at git ee301e7a, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG remote_sendable(head: text | none, was: text | none) -> enum[gone, notSent, send]
+ENVELOPE head is the text of the word's file as it is now, and was the text of that file at the commit it is compared against; each any text, or none when there is no such file there. Any pair is answered for.
+DEPENDS-ON importsOther
+DESCRIPTION Whether a word can be sent to the held-out verifier, which runs one file on its own.
+BEHAVIOR
+R1 importsOther is asked once about head and once about was; it answers false for none.
+R2 When head is none the answer is gone, whatever was is.
+R3 Otherwise the answer is notSent when importsOther answered true for head or for was (or both), and send when it answered false for both. So a file that brings in nothing now but did at the commit compared against is not sent, and a file that was not there at that commit (was is none) is judged on head alone.
+R4 Nothing handed in is changed.
+PROVENANCE recorded by rdv from cli/words/replay/remoteSendable.mjs
+ORACLE value -> oracles/remote_sendable.json CANONICAL-SHA256 dbb1c56d33d1ba1d6227d2a6b85a290b36d40f7fdd641855009fb8e31d84f04b
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,23 @@
+UNIT dart_receiver
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/dart/dartReceiver.mjs export dartReceiver at git 80871a20, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG dart_receiver(decl: json, world: text) -> json
+SCOPE any-json: the declaration holds types as dart_type answers them, and the answer is one of them, a tree as deep as the type is nested
+ENVELOPE decl is a map. The declaration of a Dart function as dart_declaration answers it has className (a text, or none for a top-level function), isStatic (true or false) and onType (a type, or none), among other things that are not looked at here; a map that leaves one of those three out is refused (R7). world is the Dart source in which the class is looked for: printable ASCII characters, spaces, tabs, line feeds, vertical tabs, form feeds and carriage returns, possibly empty.
+DEPENDS-ON dartNoComments, dartClassStanding, dartLineage, dartReceiverGate, dartEnumValues, dartAllFields
+DESCRIPTION What a Dart function is called on, as a Dart type, or none when there is nothing to hand over.
+BEHAVIOR
+R1 When decl's className is none, the answer is none and no word is called.
+R2 Otherwise dartNoComments is called with world, dartClassStanding is called with what it answers and the className, then dartLineage is called with world (as given, comments and all) and the className, and dartReceiverGate is called with the className, decl's isStatic, whether decl's onType is anything but none, the isAbstract that dartClassStanding answered, and, as its base, the outer that dartLineage answered: the first class of the chain that is not declared in world. The base that dartClassStanding answered is not looked at. What any word here throws is thrown on as it is.
+R3 When dartReceiverGate answers "on", the answer is decl's onType, as it is. When it answers "none", the answer is none. In neither case is dartEnumValues or dartAllFields called.
+R4 When dartReceiverGate answers "class", dartEnumValues is called first, with world (as given, comments and all) and the className. When it answers anything but none, the container is an enum: the answer is a named type, a map with name, the className, and args, an empty list, and nothing else, and dartAllFields is not called. Otherwise dartAllFields is called with world (as given) and the className, and when it answers a list with at least one field the answer is that same named type.
+R5 Otherwise (dartAllFields answered none, or a list with no fields): when the outer that dartLineage answered is not none, this throws with the message "the class " then the className then " is built on " then that outer then ", so what it holds is not written in it and cannot be handed over. Hold the part that decides as a function of plain data"; when the outer is none, the answer is none.
+R6 What this throws itself is an ordinary error that carries its message and nothing else. Each word is called only as often as the rules say, and no answer is kept for a later call.
+R7 Before anything else, and before R1: when decl does not have className, or does not have isStatic, or does not have onType, this throws and no word is called. The message is "the declaration leaves out " then the name of the first of the three, in that order, that is not there, then ", so it is not one dart_declaration answers: what is not there is not read as none". A part that is there and holds none is there.
+R8 How a class is looked for in world (which characters count as whitespace, and how its name is matched) is settled by each word that is called, by its own contract. This word hands world and the className on as they are, and adds nothing of its own to how they are read. EARNED challenge-1 adversaries asked whether the words called read whitespace and names alike; that is theirs to say, and the code hands both on unchanged
+PROVENANCE recorded by rdv from cli/words/dart/dartReceiver.mjs
+ORACLE value -> oracles/dart_receiver.json CANONICAL-SHA256 c68bda9caf94f8fbe178c003d7a7787887b44b62e347e93b4a4df04f6e219f77
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,20 @@
+UNIT harden_all_in
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/harden/hardenAllIn.mjs export hardenAllIn at git 1cdc64b0, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+TYPE HardenFacts = record[stage: enum[none, wave, close, done], built: bool, codeChanged: bool, contractChanged: bool, buildersOut: i64, buildersIn: i64, adversariesOut: i64, adversariesIn: i64, readersOut: i64, readersIn: i64, differIn: bool, settling: bool, answersIn: bool]
+SIG harden_all_in(facts: HardenFacts, attack: bool, audit: bool) -> bool
+ENVELOPE facts is what was found on disk about one word's hardening. Any values of its types; the numbers may be any whole numbers. attack says whether the project has the adversarial pass on, and audit whether it has the audit on (rdv config).
+DEPENDS-ON none
+DESCRIPTION Whether every agent staged for the stage a word's hardening is at has written its file, so that the next step can be taken.
+BEHAVIOR
+R1 When stage is wave, the answer is true exactly when all three hold: buildersIn is at least buildersOut; adversariesIn is at least adversariesOut, or attack is false; readersIn is at least readersOut, or audit is false.
+R2 When stage is close, the answer is true exactly when both of these hold: (a) differIn is true, or audit is false; (b) answersIn is true, or settling is false. So with audit false the answers of a settler are still waited for when settling is true.
+R3 When stage is none or done, the answer is true: nobody is being waited for.
+R4 No other part of facts changes the answer.
+R5 With attack false the adversaries are not waited for, and with audit false neither the readers nor the differ: those steps were not taken. EARNED Lane Thompson 2026-11-23: "The big gap in adoption is really the velocity, so letting people opt in and out of hardening features makes a lot of sense"
+PROVENANCE recorded by rdv from cli/words/harden/hardenAllIn.mjs
+ORACLE value -> oracles/harden_all_in.json CANONICAL-SHA256 ee02c50493cd1a7657766aa06a71108dec420c60aee3dd4dd13d32295c2a0ba5
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,20 @@
+UNIT retire_pass_points
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/lock/retirePassPoints.mjs export retirePassPoints at git 57c6e029, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+TYPE Point = record[id: i64, from: text, text: text, by: text | none, answer: text | none, decided: text | none]
+SIG retire_pass_points(points: list[Point]) -> list[Point]
+ENVELOPE points is the list of points raised about a word, in the order they were raised; it may be empty. Each has from, the text that says who raised it; any text.
+DEPENDS-ON none
+DESCRIPTION The points of a word whose adversarial passes have just been set aside (it was built again, or its rules changed): each point an adversarial pass raised is marked as coming from an earlier build, so that it is never counted against a later pass that carries the same number.
+BEHAVIOR
+R1 The answer has the same points in the same order, each with every part as it was except, for some, its from.
+R2 A point's from is changed when it is exactly "adversary, pass " followed by one or more digits and nothing else: ", of an earlier build" is put at its end. So "adversary, pass 1" becomes "adversary, pass 1, of an earlier build".
+R3 Every other from is left as it is: one that was already marked, one from a builder or an audit, one with anything before or after what R2 describes, and an empty one.
+R4 The list handed in and the points in it are not changed; the answer is a new list, and a point whose from changes is a new point.
+PROVENANCE recorded by rdv from cli/words/lock/retirePassPoints.mjs
+R5 A digit in R2 is one of the ten ASCII digits, 0 to 9: a digit of another script, or a full-width one, is not a digit here, and such a from is left as it is. A point whose from is not changed is the very point that was handed in, not a copy of it. EARNED challenge-1 adversaries asked which digits count and whether an unchanged point is copied; the code was read and run on a from ending in an Arabic-Indic digit, which it leaves alone
+ORACLE value -> oracles/retire_pass_points.json CANONICAL-SHA256 8c465fcd825324975f66b1e5091b22c5c6e52d121dd02dc61752e69813fb38ed
+NOTE declared working as expected by Lane Thompson on 2026-11-20. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

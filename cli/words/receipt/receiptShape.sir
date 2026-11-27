@@ -1,0 +1,30 @@
+UNIT receipt_shape
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/receipt/receiptShape.mjs export receiptShape at git 48b94d3, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+TYPE StateArg = record[index: i64, arg: text]
+TYPE OutsideCount = record[why: text, n: i64]
+TYPE TakenArg = record[name: text, rest: bool, words: text]
+TYPE DefUse = record[name: text, class: text, where: text]
+TYPE ShapeFacts = record[what: list[text], firstRule: text | none, takes: list[TakenArg], gives: text, types: list[DefUse], outside: list[OutsideCount], clock: text | none, state: StateArg | none, seams: list[text]]
+SIG receipt_shape(f: ShapeFacts) -> list[text]
+ENVELOPE any facts; texts are any text.
+DESCRIPTION The part of a receipt that says what a word is for, what it takes and gives, and what is special about how it is held. Lines appear in the order of the rules; numbers are written in decimal.
+BEHAVIOR
+R1 For each entry of what, in order, a line: "  What it is for (a note, not tested): " followed by the entry.
+R2 When what is empty and firstRule is not none, one such line with FIRST-SENTENCE of firstRule: the shortest prefix of firstRule that ends with ".", "!" or "?" and is followed by a whitespace character or by the end of the text, where no character of the prefix is a line feed, carriage return, line separator (8232) or paragraph separator (8233); when there is no such prefix, the whole of firstRule.
+R3 Then the line "  Takes:   " followed by "nothing" when takes is empty, otherwise each entry as: "..." when its rest is true, its name, " (", its words, ")", the entries joined by ", ".
+R4 Then the line "  Gives:   " followed by gives.
+R5 When types is not empty: the line "  Types:   ", the names of its entries joined by ", ", then ", declared under defs/. A change to one stops this word until it is recorded again."; then one line for each entry, in order: four spaces, its name, " comes from: ", its class, ", ", then its where when that has 120 characters or fewer (counting each Unicode code point as one character), otherwise the first 119 characters of its where followed by "…"; then, when one or more entries have the class exactly "assumption", one more line: four spaces, "Assumed, and confirmed by nobody outside the model: ", the names of those entries in order joined by ", ", and a full stop.
+R6 When outside is not empty: "  Outside its types: ", the sum of n over all its entries, then " or more" when it has exactly 4 entries, then " recorded call(s) do not fit the signature and are held for JavaScript only (", then for each of its first two entries its n, ": " and SHORT of its why, joined by "; ", then ")." SHORT of a text is the text itself when it has 70 characters or fewer, counting each Unicode code point as one character; otherwise its first 69 characters followed by "…".
+R7 When clock is not none: "  Reads the clock: held with the clock frozen at ", clock, ". Other times are not recorded."
+R8 When state is not none: "  Changes ", its arg, " in place: each recorded answer holds what it returns and what ", its arg, " looks like afterwards."
+R9 When seams is not empty: "  Dates:   ", its entries joined by " and ", " values go in and come out as instants (ISO text). Recorded in the UTC time zone; other zones are not recorded."
+R10 A whitespace character is a character whose code is listed in PINNED WHITESPACE; no other character is.
+R11 The sum of n is the plain arithmetic sum. A sum above 9007199254740991 is outside what this contract covers. EARNED pass-1 an adversary asked what a sum past the largest whole number gives
+PINNED WHITESPACE = 9, 10, 11, 12, 13, 32, 160, 5760, 8192 to 8202, 8232, 8233, 8239, 8287, 12288, 65279 CITED R10 — the character codes that count as whitespace
+PROVENANCE recorded by rdv from cli/words/receipt/receiptShape.mjs
+ORACLE value -> oracles/receipt_shape.json CANONICAL-SHA256 33566ed7df517f9b8961088ba0ab40b83c2140c461e31c9fd911b70faede7ecb
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

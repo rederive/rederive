@@ -1,0 +1,17 @@
+UNIT run_outcome
+KIND FUNCTIONAL
+ANCHOR cli/words/replay/runOutcome.mjs export runOutcome at git 7f0c08673, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG run_outcome(base1: text | none, base2: text | none, head: text | none, headCount: i64, cases: i64) -> enum[ran, unjudged, headBroke]
+ENVELOPE base1 and base2 are what went wrong in the two runs of a word's earlier version and head what went wrong in the run of its later version: each none when that run finished, otherwise any text. headCount is how many answers the later version's run gave and cases how many cases it was given: each a whole number from 0 to 100000.
+DEPENDS-ON none
+DESCRIPTION What came of running a word's two versions for the held-out verifier. A later version that itself broke is a change in behaviour. A run that failed for any other reason (the runner could not be reached, it was cut off) says nothing about the word, and must never read as a change.
+BEHAVIOR
+R1 When base1 is not none or base2 is not none, the answer is unjudged, whatever the other three are: without the earlier version there is nothing to compare with.
+R2 Otherwise, when head is not none: the answer is headBroke when head is exactly the text "it does not load, or does not export the function" or exactly the text "it did not finish in time"; for any other text, the empty text included, the answer is unjudged. The comparison is of the whole text, character for character, with no trimming and no folding of case.
+R3 Otherwise (all three are none): the answer is ran when headCount equals cases, and headBroke when it does not, whether it is less or more.
+PROVENANCE recorded by rdv from cli/words/replay/runOutcome.mjs
+ORACLE value -> oracles/run_outcome.json CANONICAL-SHA256 674774f63728eb2c606ac52b6a218ae222ab605f2acd18ee4b7ab46b4991b4c3
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

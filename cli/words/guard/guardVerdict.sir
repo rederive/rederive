@@ -1,0 +1,24 @@
+UNIT guard_verdict
+KIND FUNCTIONAL
+ANCHOR cli/words/guard/guardVerdict.mjs export guardVerdict at git 16eaf1ac, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE GLevel = enum[green, yellow, red]
+TYPE Garnish = record[known: bool, ageDays: f64 | none]
+TYPE DepFacts = record[name: text, hook: bool, direct: bool, added: bool, allowlisted: bool, contributors: i64 | none, min: i64]
+TYPE GEval = record[level: GLevel, flags: list[text]]
+SIG guard_verdict(d: DepFacts, g: Garnish | none) -> GEval
+ENVELOPE d is one package that a change of lockfile added or bumped: its name; hook, it runs code at install; direct, the project lists it itself; added, it is new (false: its version changed); allowlisted, it is on rdv guard's list of known native dependencies; contributors, how many people GitHub says contributed to it (none when unknown); min, the number from which that counts as established. g is what the public registry said about it (none when it was not asked), as registrySignal takes it. Numbers and texts as the three words called answer for.
+DEPENDS-ON hookEstablished, depSignal, registrySignal
+DESCRIPTION rdv guard's verdict on one added or bumped package: green, yellow or red, and the reasons in the order they are shown.
+BEHAVIOR
+R1 VERIFIED is true when the name of d begins with exactly "@rederive/" (ten characters, lower case) and false otherwise.
+R2 hookEstablished is called once with the allowlisted, the contributors and the min of d, in that order. It answers a yes and a why.
+R3 depSignal is called once with the hook of d, that yes, that why, the added of d, the direct of d, and VERIFIED, in that order. It answers flags and a level.
+R4 registrySignal is called once with g and the level depSignal answered. It answers flags and a level.
+R5 The level of the answer is the level registrySignal answered. The flags of the answer are a new list: first the one text "rederive-verified" when VERIFIED is true (nothing when it is false), then the flags depSignal answered in order, then the flags registrySignal answered in order.
+R6 The one thing this word decides itself is R1's flag. The answer is a new record with exactly the two fields level and flags; d and g are not changed.
+PROVENANCE recorded by rdv from cli/words/guard/guardVerdict.mjs
+ORACLE value -> oracles/guard_verdict.json CANONICAL-SHA256 f9d935f9335654243acf96dce3100390c914049c0bfabd134c2bd91f7fbb6aa1
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

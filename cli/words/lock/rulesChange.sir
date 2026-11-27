@@ -1,0 +1,21 @@
+UNIT rules_change
+KIND FUNCTIONAL
+ANCHOR cli/words/lock/rulesChange.mjs export rulesChange at git 6e9abb0f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE RulesChange = enum[unchanged, earned, changed]
+SIG rules_change(stands: bool, old: list[text], now: list[text]) -> RulesChange
+ENVELOPE stands says the word has a graded build and that everything in its contract other than its rules is as it was when that build was made. old is the rules the word has, in order, and now is the rules being recorded, in order. Any lists of any texts, empty lists and repeated texts included.
+DEPENDS-ON none
+DESCRIPTION What recording a word's rules again does to the build it has. Unchanged rules void nothing. Rules that keep every earlier rule word for word and only add rules marked EARNED, which are answers to points, leave the build standing. Anything else is a change: the build was graded against the old rules and no longer stands.
+BEHAVIOR
+R1 When stands is false the answer is changed, whatever old and now are.
+R2 Otherwise, when now and old have the same number of items and each item of now is the same text as the item of old in the same place, the answer is unchanged. Two empty lists are unchanged.
+R3 Otherwise the answer is earned when all three of these hold, and changed when any one does not: every item of old is somewhere in now (in any place; the order of the rules is not looked at); now has more items than old; and every item of now that is nowhere in old is marked EARNED as R4 says. When no item of now is missing from old, the third holds with nothing to check: so a now that only repeats rules of old, and has more items, is earned.
+R4 A rule is marked EARNED when it holds the six capital letters EARNED somewhere such that the character directly before them, if there is one, and the character directly after them, if there is one, is not a letter A to Z or a to z, not a digit, and not an underscore. So "x EARNED y", "EARNED" and "(EARNED)" are marked; "UNEARNED", "EARNEDLY", "EARNED_1" and "earned" are not. A character outside those letters, digits and the underscore, such as a space, a full stop or an accented letter, does not stop a rule being marked.
+R5 Two texts are the same only when they are identical, code unit for code unit. Nothing handed in is changed.
+R6 A digit in R4 is one of the ten characters 0 to 9 and no other: a digit of another script, a full-width digit and every other character outside the letters A to Z and a to z, those ten digits and the underscore does not stop a rule being marked. EARNED the asker asked which digits count; the code was run with an Arabic-Indic digit and with a full-width digit directly after EARNED and answered earned, and with 9 directly after it and answered changed
+PROVENANCE recorded by rdv from cli/words/lock/rulesChange.mjs
+ORACLE value -> oracles/rules_change.json CANONICAL-SHA256 e39e5d2c43d85e5fbe06e31766100858a8fcd937906fe1043516e9cfe0a19ddd
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

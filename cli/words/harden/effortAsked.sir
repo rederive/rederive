@@ -1,0 +1,22 @@
+UNIT effort_asked
+KIND FUNCTIONAL
+ANCHOR cli/words/harden/effortAsked.mjs export effortAsked at git eed6dbf0, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE Staffing = record[builders: i64, adversaries: i64, readers: i64, askers: i64]
+TYPE Effort = record[smallUpTo: i64, small: Staffing, full: Staffing]
+SIG effort_asked(asked: text | none, effort: Effort) -> Effort | none
+ENVELOPE asked is what followed --effort on the command line of rdv harden, or none when it was not given; any text. effort is the project's setting; its numbers are whole numbers from -1000000 to 1000000.
+DEPENDS-ON none
+DESCRIPTION The project's effort setting as one run of rdv harden asked for it with --effort: unchanged when nothing was asked, with every word staffed as small for "small", and with every word staffed in full for "full". The answer is none for anything else asked, which the command refuses.
+BEHAVIOR
+R1 When asked is none the answer is effort with every number as it was.
+R2 When asked is exactly small, in small letters, the answer is effort with its smallUpTo made 0 and its small and full as they were.
+R3 When asked is exactly full, in small letters, the answer is effort with its smallUpTo made -1 and its small and full as they were.
+R4 For any other text, the empty text included, the answer is none.
+R5 The answer of R1 to R3 is a record with exactly smallUpTo, small and full, where small and full each have exactly builders, adversaries, readers and askers. Nothing handed in is changed.
+PROVENANCE recorded by rdv from cli/words/harden/effortAsked.mjs
+R6 Only the values of the answer are promised. Whether the answer is the record that was handed in, or shares its small and full with it, or is a copy, is not promised; a caller that needs to change the answer copies it first. EARNED an adversary of pass 1 asked whether the answer may share parts with effort; the code was read: with asked none it answers effort itself, and otherwise a new record that shares the small and full of effort
+ORACLE value -> oracles/effort_asked.json CANONICAL-SHA256 f10d6474a48af11737ee6a20856f82c7672895844f7ad6125ce6652e0cf78449
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

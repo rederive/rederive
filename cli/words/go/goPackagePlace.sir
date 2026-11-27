@@ -1,0 +1,18 @@
+UNIT go_package_place
+KIND FUNCTIONAL
+ANCHOR cli/words/go/goPackagePlace.mjs export goPackagePlace at git 23ed3a7b, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE GoPackagePlace = record[importPath: text, folder: text]
+SIG go_package_place(modulePath: text, rel: text) -> GoPackagePlace
+ENVELOPE modulePath: the path a Go module names itself by in its go.mod (example.com/app); any text. rel: the folder of the package inside the module, with forward slashes, the empty text for the module's own folder; any text.
+DEPENDS-ON none
+DESCRIPTION Where a Go package sits: the path it is imported by, and the name of the folder rdv keeps the harness for it in.
+BEHAVIOR
+R1 importPath is modulePath alone when rel is the empty text. Otherwise it is modulePath, one forward slash U+002F, and rel, each as it is.
+R2 folder is made from rel, or from the four letters "root" when rel is the empty text: every unbroken run of characters that are not A to Z, a to z or the digits nought to nine is replaced by one underscore U+005F. So "pkg/sub" gives "pkg_sub", "a//b" and "a/-/b" give "a_b", "my_pkg" keeps its underscore (a run of one, replaced by one), "/x/" gives "_x_", and a letter with an accent is replaced.
+R3 Letter case is kept in both. The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed unless a rule says so, and texts are compared code unit for code unit, so letter case counts.
+PROVENANCE recorded by rdv from cli/words/go/goPackagePlace.mjs
+ORACLE value -> oracles/go_package_place.json CANONICAL-SHA256 431d4d05dfc7c29d3772cebd1cedf779ced2e1ff8c33c5a685e5881e24cf9a0f
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

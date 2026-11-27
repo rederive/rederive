@@ -1,0 +1,20 @@
+UNIT symbol_label
+KIND FUNCTIONAL
+ANCHOR cli/words/editor/symbolLabel.mjs export symbolLabel at git c91668a4, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SymbolLabel = record[name: text, detail: text]
+SIG symbol_label(name: text, args: text, firstCont: text | none) -> SymbolLabel
+ENVELOPE One directive of a SIR file: name is its name, args the text that follows the name on its line, and firstCont its first continuation line, none when it has none. Any texts.
+DEPENDS-ON none
+DESCRIPTION How one directive is named in the editor's outline, and the short text shown beside it.
+BEHAVIOR
+R1 When name is exactly "PINNED": the answer's name is "PINNED ", then the part of args before its first "=" (all of args when it has none) with the white space at both of its ends removed. FULL is the part of args after its first "=" (empty when it has none), with the white space at both of its ends removed; later "=" signs stay in it.
+R2 For every other name: the answer's name is name. FULL is args when args has one character or more; otherwise firstCont when that is a text of one character or more; otherwise the empty text.
+R3 detail is FULL when FULL is sixty characters long or shorter. When it is longer, detail is its first fifty-nine characters followed by the ellipsis U+2026. Here, and only here, a character is a Unicode code point: a surrogate pair counts as one character and is never cut in two; a surrogate without its pair counts as one.
+R4 White space is the characters of WS (PINNED below). The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PINNED charset WS = the code points 0009 000A 000B 000C 000D 0020 00A0 1680 2000 to 200A 2028 2029 202F 205F 3000 FEFF (hexadecimal) CITED spec ECMA-262 (ECMAScript Language Specification), the WhiteSpace and LineTerminator productions, which together are the characters its \s class matches and its trim removes; written from knowledge of that specification, not fetched
+PROVENANCE recorded by rdv from cli/words/editor/symbolLabel.mjs
+ORACLE value -> oracles/symbol_label.json CANONICAL-SHA256 750d960786c5a95947badf80c3e254d29dd7aba36c9b6281937becfc71460a04
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,18 @@
+UNIT install_refusal
+KIND FUNCTIONAL
+ANCHOR cli/words/builds/installRefusal.mjs export installRefusal at git 65e745b1, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE InstallFacts = record[exists: bool, same: bool, replace: bool, into: text, name: text]
+SIG install_refusal(f: InstallFacts) -> text | none
+ENVELOPE f is what rdv build --grade knows before it puts a verified build in place. exists says a file is already at the place the build goes to; same says that file has exactly the build's contents; replace says --replace was given. into is that place, from the root of the project, and name the word's name. Any texts and any mix of true and false.
+DEPENDS-ON none
+DESCRIPTION Why a verified build is not put in place: the file it would go to already exists with different contents and nobody said to replace it. The answer is the refusal to print, or none when it may be installed.
+BEHAVIOR
+R1 When exists is true, same is false and replace is false, the answer is INTO, " already exists and is different. To put the verified build in its place: rdv build ", NAME, and " --grade --replace", with into and name unchanged.
+R2 In every other case the answer is none: when there is no file there, when the file is the same, or when --replace was given.
+R3 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/builds/installRefusal.mjs
+ORACLE value -> oracles/install_refusal.json CANONICAL-SHA256 085a8027b7bd4a53e264f86fd9d10d63a2f42301f0d795d3e5d4b8324fda94b3
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

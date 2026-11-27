@@ -1,0 +1,20 @@
+UNIT langs_ending
+KIND FUNCTIONAL
+ANCHOR cli/words/main/langsEnding.mjs export langsEnding at git 405101b2, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE LangsArg = record[fault: bool, only: list[text] | none]
+TYPE OutLine = record[to: enum[out, err], kind: enum[text, initUsage, usage, front], text: text]
+TYPE Ending = record[lines: list[OutLine], code: i64]
+SIG langs_ending(langs: LangsArg) -> Ending | none
+ENVELOPE langs is what rdv check made of its --lang: a fault when the flag came without a value, else the languages named (none when the flag was not given). Any values of the type, a fault with languages too.
+DEPENDS-ON none
+DESCRIPTION How rdv check ends before it starts when --lang came without a value. None when it goes ahead.
+BEHAVIOR
+R1 When fault is false the answer is none, whatever only is.
+R2 When fault is true the answer is an Ending with code 2 and one line: to err, kind text, text "rdv check: --lang needs a value, e.g. --lang js or --lang js,ts". only is not looked at.
+R3 The answer, when it is not none, is a new record with exactly the two fields lines and code; the line has exactly the three fields to, kind and text.
+PROVENANCE recorded by rdv from cli/words/main/langsEnding.mjs
+ORACLE value -> oracles/langs_ending.json CANONICAL-SHA256 95070eafae2e632ace6c324165fecc875212a41c27be0d15255af21d2c29bebb
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

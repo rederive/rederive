@@ -1,0 +1,19 @@
+UNIT port_ready
+KIND FUNCTIONAL
+ANCHOR cli/words/port/portReady.mjs export portReady at git 66194998, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE PortStep = enum[refuseUnnamed, refuseNotHeld, open, refuseNoRules, readSig, refuse, refuseToolchain, grade, native, refuseNative, refuseFewHeldBack, writeLangFile, rebindLangFile, validate, stageRoom, writeCard, writePlan, sayStaged]
+SIG port_ready(refused: text | none, toolchainHint: text | none, grade: bool) -> list[PortStep]
+ENVELOPE refused is the text refusing to port this word, or none when the word may be ported. toolchainHint is what to do about a toolchain that cannot build or run the language here, or none when the toolchain is usable or was not looked at. Each text is printable ASCII (codes 32 to 126) and line feeds, the empty text included. grade says whether rdv port was given --grade.
+DEPENDS-ON none
+DESCRIPTION What rdv port does once it knows the word and the toolchain: refuse the word, refuse for want of a toolchain, grade what was built, or stage builders.
+BEHAVIOR
+R1 When refused is a text, the empty text included, the answer is the one step refuse, whatever the rest is.
+R2 Otherwise, when toolchainHint is a text, the empty text included, the answer is the one step refuseToolchain, whatever grade is.
+R3 Otherwise, when grade is true, the answer is the one step grade.
+R4 Otherwise the answer is the one step native.
+PROVENANCE recorded by rdv from cli/words/port/portReady.mjs
+ORACLE value -> oracles/port_ready.json CANONICAL-SHA256 66b5be63ec62a3232c24a9ba3579ebd4237dc262307c397ced1d7e3d3ba8adc6
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

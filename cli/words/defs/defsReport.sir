@@ -1,0 +1,20 @@
+UNIT defs_report
+KIND FUNCTIONAL
+ANCHOR cli/words/defs/defsReport.mjs export defsReport at git b7120a1d, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE DefsStep = enum[stamp, sync, read, sayNone, exitByErrors, sayEach, sayCounts, sayAssumed, sayMoved, exitByFindings]
+TYPE DefsFacts = record[defs: i64, errors: i64, assumed: i64, moved: i64, stale: i64]
+SIG defs_report(f: DefsFacts) -> list[DefsStep]
+ENVELOPE f counts what rdv defs found once the definitions are read: defs, how many are declared; errors, how many definition files could not be read; assumed, how many cite an assumption; moved, how many cite a source that has changed; stale, how many uses of a definition were recorded under an older form of it. Each is a whole number from 0 to 100000.
+DEPENDS-ON none
+DESCRIPTION What rdv defs prints once the definitions are read, as an ordered list of steps: nothing declared, or each definition, the counts, and what is assumed or has moved.
+BEHAVIOR
+R1 When defs is 0 the answer is exactly two steps, sayNone and then exitByErrors, and no others, whatever the other counts are.
+R2 Otherwise the answer is, in this order: sayEach, sayCounts, then sayAssumed only when assumed is 1 or more, then sayMoved only when moved is 1 or more, then exitByFindings.
+R3 errors and stale are not read: they decide the exit code, which is another word's to say.
+PROVENANCE recorded by rdv from cli/words/defs/defsReport.mjs
+R4 The steps stamp, sync and read never appear in an answer: they belong to what rdv defs does before the definitions are read. sayAssumed always comes before sayMoved when both appear, and exitByFindings is always last under R2, whatever errors and stale are.
+ORACLE value -> oracles/defs_report.json CANONICAL-SHA256 863bca85a88e470f66bb731908d5d7f73358127889ff4510aae94d121bfa215f
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

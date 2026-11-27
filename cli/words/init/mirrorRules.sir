@@ -1,0 +1,21 @@
+UNIT mirror_rules
+KIND FUNCTIONAL
+ANCHOR cli/words/init/mirrorRules.mjs export mirrorRules at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE Mirrored = record[text: text, mirrored: bool]
+SIG mirror_rules(next: text, kept: list[text], adopt: bool, forceAdopt: bool) -> Mirrored
+ENVELOPE next is the whole text a CLAUDE.md or AGENTS.md is about to get, its managed section already merged in. kept is the project's own lines that --adopt kept from an earlier file in the same run (any number, none too). adopt and forceAdopt say whether --adopt and --force-adopt were given. Every text is made only of characters at or below U+FFFF that are not surrogates.
+DEPENDS-ON none
+DESCRIPTION The project's own lines that rdv init --adopt kept from CLAUDE.md, mirrored under the managed section of the next file so that an agent reading only that file sees them too.
+PINNED charset WS = the code points 0009 000A 000B 000C 000D 0020 00A0 1680 2000 to 200A 2028 2029 202F 205F 3000 FEFF (hexadecimal, 25 members) CITED spec ECMA-262 (ECMAScript Language Specification), the WhiteSpace and LineTerminator productions, which are the characters its String trim removes; written from knowledge of that specification, not fetched
+PINNED text HEADER = "## Project rules (kept by `rdv init --adopt` — review and merge)" CITED assumption coding agent 2026-11-20: the heading cli/init.mts wrote when this was part of cmdInit; the two marks around rdv init --adopt are grave accents (U+0060) and the dash is the EM DASH U+2014, one character, between single spaces
+BEHAVIOR
+R1 The lines are mirrored only when all four of these hold: adopt is true; forceAdopt is false; kept holds one line or more; and next does not contain the exact text "## Project rules" anywhere (two number signs, one space, Project, one space, rules; upper and lower case matter).
+R2 When they are not mirrored the answer is text set to next, unchanged, and mirrored set to false.
+R3 When they are mirrored, mirrored is true and text is: next with the longest run of WS characters at its start removed and the longest run of WS characters at its end removed; then two line feeds (U+000A U+000A); then HEADER; then two line feeds; then the lines of kept in the order given, joined by two line feeds; then one line feed.
+R4 The lines of kept are put in exactly as given, nothing trimmed. The answer is a new record with exactly the two fields text and mirrored.
+PROVENANCE recorded by rdv from cli/words/init/mirrorRules.mjs
+ORACLE value -> oracles/mirror_rules.json CANONICAL-SHA256 1aa1a71bde3a9a8e4536ecd8f4dcd3180bc4fcde9a61d3310e04621f34189685
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

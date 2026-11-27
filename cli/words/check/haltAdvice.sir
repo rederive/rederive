@@ -1,0 +1,21 @@
+UNIT halt_advice
+KIND FUNCTIONAL
+ANCHOR cli/words/check/haltAdvice.mjs export haltAdvice at git d31394af, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE HaltAdvice = record[advice: text, orCheck: text | none]
+SIG halt_advice(toolchains: list[text], languages: list[text], missing: list[text], carried: list[text], dirShown: text) -> HaltAdvice
+ENVELOPE rdv check has halted on a bundle. toolchains: the languages the bundle carries whose toolchain is not on this machine. languages: the languages it carries that this rdv has no harness for. missing: the features it declares that this rdv does not implement. carried: every language the bundle carries a variant for, each once, in the order first met. dirShown: the bundle's folder as the person would type it. Any lists of any texts, empty ones too.
+DEPENDS-ON none
+DESCRIPTION What rdv check tells the person to do about a bundle it halted on: install a toolchain or upgrade rdv; and, when only toolchains are lacking, the command that checks just the languages this machine can run.
+BEHAVIOR
+R1 INSTALL-ONLY holds when toolchains holds one entry or more, languages is empty and missing is empty: nothing but a toolchain is lacking.
+R2 advice is "Install it to verify" when INSTALL-ONLY holds and "Upgrade rdv to verify" when it does not. Neither ends in a full stop.
+R3 READY is, when INSTALL-ONLY holds, the entries of carried that are not an entry of toolchains (the same text, character for character), in the order of carried. When INSTALL-ONLY does not hold READY is empty.
+R4 When READY is empty orCheck is none.
+R5 When READY holds one entry or more orCheck is: one line feed (U+000A), two spaces, "Or check only the languages you have: rdv check ", dirShown, " --lang ", then the entries of READY joined by a comma with no space (",").
+R6 dirShown and the entries are put in exactly as given. The answer is a new record with exactly the two fields advice and orCheck; no list is changed.
+PROVENANCE recorded by rdv from cli/words/check/haltAdvice.mjs
+ORACLE value -> oracles/halt_advice.json CANONICAL-SHA256 c17669a299807143a949eade1a0268944fbacf2a3cd3cd49e6a4d2ed94333015
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

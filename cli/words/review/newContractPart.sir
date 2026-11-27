@@ -1,0 +1,23 @@
+UNIT new_contract_part
+KIND FUNCTIONAL
+ANCHOR cli/words/review/newContractPart.mjs export newContractPart at git c91668a4, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE LineFinding = record[level: text, path: text, line: i64, title: text, message: text]
+TYPE UnitRow = record[unit: text, path: text, status: text, change: text, tests: text, bindings: text, citations: text]
+TYPE NewContractSeen = record[unit: text, path: text, anchor: text | none, checks: list[text], testsCell: text, bindingsCell: text, reading: text]
+TYPE ReviewPart = record[stops: i64, findings: list[LineFinding], unit: UnitRow, block: text]
+SIG new_contract_part(n: NewContractSeen) -> ReviewPart
+ENVELOPE n is what the review gathered about a contract that is new in a pull request. unit is its unit and path its file. anchor is what it is anchored to, already made safe for a comment, or none. checks is the lines the review wrote about its tests and its language files, in order; a line that begins with the stop sign U+1F6D1 is a Stop, whatever follows the sign (the review itself always writes a space there). testsCell and bindingsCell are the worded cells of the report. reading is the whole contract in plain English, as Markdown. Any texts; checks may have any length, empty included.
+DEPENDS-ON none
+DESCRIPTION The review's part for a contract that is new in a pull request: how many Stops it has, an annotation for each, its row of the report and its block of the comment.
+BEHAVIOR
+R1 BAD is the entries of checks that begin with the stop sign U+1F6D1, in their order; what follows the sign does not matter, so "🛑x" and the sign alone are in BAD. stops is how many there are.
+R2 findings has one entry for each entry of BAD, in order: level "error", path as given, line the whole number one, title unit, ": new contract", and message MSG. MSG is the entry without its first three UTF-16 code units (the stop sign is two, the space after it one) and then without its tags: reading from left to right, each "<" that is followed by one or more characters other than ">" and then a ">" is removed together with everything up to and including that ">". A "<" straight before a ">" and a "<" with no ">" after it are kept.
+R3 unit is the row: unit and path as given, status "fail" when stops is one or more and "pass" when it is nought, change "new contract", tests testsCell, bindings bindingsCell, citations "✓" (U+2713).
+R4 block is "### `", path, "` · new contract", then, only when anchor is a text of one character or more, " · anchored to " and anchor; then one line feed (U+000A); then the entries of checks, all of them, each with "> " before it, joined with a line feed, ">", a line feed between them; then two line feeds; then reading. " · " is a space, a middle dot U+00B7 and a space; grave accents are U+0060. With no checks the part between the heading line and the two line feeds is empty.
+R5 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PROVENANCE recorded by rdv from cli/words/review/newContractPart.mjs
+ORACLE value -> oracles/new_contract_part.json CANONICAL-SHA256 50ed262eece171a0cf2a1fe4ca9d9852cbd0134fe8a840a48fafed95c9564d11
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

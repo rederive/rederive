@@ -1,0 +1,32 @@
+UNIT settle_depends_on
+KIND FUNCTIONAL
+ANCHOR cli/words/settle/settleDependsOn.mjs export settleDependsOn at git 3eeb97e7, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SettleOutcome = record[bad: text | none, by: text | none, answer: text | none, decided: text | none]
+TYPE DepName = record[word: text, name: text]
+SIG settle_depends_on(id: i64, by: text, word: text | none, deps: list[DepName], sentence: text | none) -> SettleOutcome
+ENVELOPE id is the number of a point, a whole number from -9007199254740991 to 9007199254740991. by is the whole of the row's "by". word is the word it names after DEPENDS-ON, or none when it names nothing. deps is the words the contract is composed from, in the order its DEPENDS-ON line names them; each has the name written on that line (name) and the name the word is held under (word); the list may be empty. sentence is the row's answer as one sentence, or none. Every text may be any text, the empty text included.
+DEPENDS-ON none
+DESCRIPTION A point answered "by": "DEPENDS-ON <word>": in a composition, what a word it calls does inside is that word's contract to answer. The word must be one this contract is composed from. The answer says what the point becomes, or why the row cannot stand.
+BEHAVIOR
+R1 The dep that is meant is the first item of deps, in order, whose word is the same text as word or whose name is the same text as word. When word is none no item is meant. Texts are the same only when identical, case included.
+R2 When no dep is meant: bad is ID, then ": "by": "DEPENDS-ON <word>" names one of the words this contract is composed from (", then LIST, then "). Got ", then by written as a JSON string: a double quote, then each character of the text written as its row of TABLE JSON_STRING says, then a double quote. ID is id as a number. LIST is the word of every item of deps, in order, joined by a comma and a space; when that joined text is empty (deps is empty, or its only item has an empty word) LIST is "it names none". by, answer and decided of the answer are none.
+R3 Otherwise, when sentence is none: bad is ID, then ": say in one sentence why it is ", then the word of the dep that is meant, then "'s to answer ("answer")"; by, answer and decided are none.
+R4 Otherwise: bad is none, by is "DEPENDS-ON " (one space) followed by the word of the dep that is meant, answer is sentence unchanged, and decided is none.
+R5 The quotation marks in the fixed texts of R2 and R3 are plain double quote characters, and the apostrophe is the plain one (U+0027). The answer is a record with exactly bad, by, answer and decided.
+R6 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+TABLE JSON_STRING — how each character of a text is written between the double quotes of a JSON string: character | written as
+  U+0022, the double quote | a backslash and a double quote
+  U+005C, the backslash | two backslashes
+  U+0008 | a backslash and the letter b
+  U+0009 | a backslash and the letter t
+  U+000A | a backslash and the letter n
+  U+000C | a backslash and the letter f
+  U+000D | a backslash and the letter r
+  any other character below U+0020 | a backslash, the letter u, and the character's number in four lowercase hexadecimal digits
+  every other character, U+007F and U+2028 included | itself
+PROVENANCE recorded by rdv from cli/words/settle/settleDependsOn.mjs
+ORACLE value -> oracles/settle_depends_on.json CANONICAL-SHA256 07f534724b0fd405c8d9c88b3e63b582ee3481f73d217c005527c21b399d018e
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

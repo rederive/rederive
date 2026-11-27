@@ -1,0 +1,20 @@
+UNIT family_file
+KIND FUNCTIONAL
+ANCHOR cli/words/shared/familyFile.mjs export familyFile at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE FamilyFile = record[unit: text, lang: text]
+SIG family_file(name: text) -> FamilyFile | none
+ENVELOPE name is a file name without its folder. Any text, the empty text included. A text is a sequence of UTF-16 code units and is compared code unit by code unit; nothing is trimmed and letter case is never changed.
+DEPENDS-ON none
+DESCRIPTION Which unit and which language a contract's language file belongs to, from its file name alone: strip.js.sir is the js file of the unit strip. A contract's own file (strip.sir) is not a language file.
+BEHAVIOR
+R1 When name does not end with the four characters ".sir" (a full stop, then lowercase s, i, r), the answer is none. ".SIR" and ".Sir" do not count, and a name with anything after ".sir", a line break included, does not end with it.
+R2 Otherwise let REST be name without those last four characters. When REST has no full stop in it, the answer is none. Otherwise let UNIT be everything in REST before its last full stop and LANG everything in REST after its last full stop. LANG therefore never has a full stop in it; UNIT may have any number of them.
+R3 The answer is none when UNIT is empty, when LANG is empty, or when UNIT has one of these four line-break characters anywhere in it: line feed U+000A, carriage return U+000D, line separator U+2028, paragraph separator U+2029.
+R4 Otherwise the answer is the record with unit set to UNIT and lang set to LANG, both exactly as they stand in name. LANG may hold any characters except a full stop: spaces, and the four line-break characters of R3 too.
+R5 Examples: "strip.js.sir" gives unit "strip", lang "js". "a.b.rust.sir" gives unit "a.b", lang "rust". "strip.sir", ".js.sir", "strip..sir", "strip.js.sirx", "sir" and "" give none. "a.sir.sir" gives unit "a", lang "sir".
+PROVENANCE recorded by rdv from cli/words/shared/familyFile.mjs
+ORACLE value -> oracles/family_file.json CANONICAL-SHA256 7764b2448262bda9211627a0d614dde3b9ed13a53ae337f570734d083eba45a8
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

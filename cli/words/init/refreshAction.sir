@@ -1,0 +1,20 @@
+UNIT refresh_action
+KIND FUNCTIONAL
+ANCHOR cli/words/init/refreshAction.mjs export refreshAction at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE RefreshAction = enum[create, current, refuse, refresh, overwrite]
+SIG refresh_action(existingSha: text | none, profileSha: text, recordedSha: text | none, force: bool) -> RefreshAction
+ENVELOPE One file the profile ships, named by rdv init --refresh. existingSha is the digest of the project's copy (none when the project has no such file); profileSha is the digest of the profile's version; recordedSha is the digest rederive.lock recorded for the file at the last init (none when it recorded nothing). force says --force was given. Any texts, the empty text too.
+DEPENDS-ON none
+DESCRIPTION What rdv init --refresh does with one file the profile ships: create it, find it current, refresh it, refuse because it was edited locally since the last init, or overwrite those edits when forced.
+BEHAVIOR
+R1 Two digests are equal when they are the same text, character for character; upper and lower case differ. none equals no text.
+R2 When existingSha is none the answer is create, whatever the rest is.
+R3 Otherwise, when existingSha equals profileSha, the answer is current, whatever the rest is.
+R4 Otherwise, when recordedSha is a text and existingSha equals it, the answer is refresh: the copy is unchanged since the last init, so nothing is lost. force is not looked at.
+R5 Otherwise (recordedSha is none, or differs from existingSha) the answer is overwrite when force is true and refuse when force is false.
+PROVENANCE recorded by rdv from cli/words/init/refreshAction.mjs
+ORACLE value -> oracles/refresh_action.json CANONICAL-SHA256 dde5c45d3f00e94f2f92cbe11bee68d3e0825c2b4818108fdd5e3435a9dc43be
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

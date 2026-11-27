@@ -1,0 +1,22 @@
+UNIT same_but_specifiers
+KIND FUNCTIONAL
+ANCHOR cli/words/move/sameButSpecifiers.mjs export sameButSpecifiers at git 9137b208, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE TextSpan = record[start: i64, end: i64]
+TYPE SpecifierChange = record[was: text, now: text]
+SIG same_but_specifiers(before: text, after: text, spansBefore: list[TextSpan], spansAfter: list[TextSpan]) -> list[SpecifierChange] | none
+ENVELOPE before and after are two versions of one source file, any texts of at most 100000 characters. spansBefore says where the import specifiers of before are written, and spansAfter where those of after are: each list is in the order the stretches stand in its text, no stretch overlaps another or starts before the one in front of it ends, and for each stretch 0 <= start <= end <= the length of its text, all whole numbers. Positions and lengths count UTF-16 code units, as JavaScript counts a string. A list may be empty and the two lists may differ in length, up to 500 stretches each.
+DEPENDS-ON none
+DESCRIPTION Are two versions of a source file the same text everywhere but inside their import specifiers? none when they are not; otherwise the specifiers that are written differently, in order.
+BEHAVIOR
+R1 When spansBefore and spansAfter do not hold the same number of stretches, the answer is none.
+R2 The stretches cut each text into the text OUTSIDE them: what stands before the first stretch, what stands between each stretch and the next, and what stands after the last. With n stretches there are n + 1 such pieces, any of which may be empty; with no stretch the one piece is the whole text. When any piece outside the stretches of before is not exactly the piece at the same place outside the stretches of after, the answer is none. Pieces are compared as texts, code unit for code unit.
+R3 Otherwise the answer is a list. For each place, first to last, take the text of the stretch of before (its code units from start up to but not including end) as was, and the text of the stretch of after as now. When was and now are not the same text, the list gains the record with was and now. When they are the same text the list gains nothing.
+R4 So two versions that are the same everywhere, or that differ nowhere, answer the empty list, which is not none.
+R5 Every text is used exactly as given, and two texts are the same only when they are the same UTF-16 code units in the same order: nothing is trimmed, cut short or collapsed, no letter case is folded, no Unicode form is made the same as another, no path is tidied, a lone surrogate is a code unit like any other, and no character has a special meaning. Where the signature says none, the one absent value is meant that the recorded answers show; a value of another type than the signature names, a missing argument, and a text or number beyond what the envelope allows are not answered for. Nothing handed in is changed.
+R6 The answer is a list made new for every call, holding records made new for that call: nothing is kept from one call to the next, so changing an answer changes no later answer. EARNED challenge-1 adversaries asked whether an answer may be shared between calls; the code was run twice on the same input with the first answer changed in between, and the second answer was the empty list again
+PROVENANCE recorded by rdv from cli/words/move/sameButSpecifiers.mjs
+ORACLE value -> oracles/same_but_specifiers.json CANONICAL-SHA256 cd09c40ae6c858be694add30065197defb8fafe778bfb9a37562865e86a2935f
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

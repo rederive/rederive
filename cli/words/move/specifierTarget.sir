@@ -1,0 +1,23 @@
+UNIT specifier_target
+KIND FUNCTIONAL
+ANCHOR cli/words/move/specifierTarget.mjs export specifierTarget at git 9137b208, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG specifier_target(from: text, spec: text) -> text | none
+ENVELOPE from is the path of the file the specifier is written in; it is a path inside a project as rdv writes one: one or more segments joined by single forward slashes, with no slash at its start or its end; a segment is one or more characters, has no forward slash in it, and is neither "." nor "..". The last segment of from is the file's name and the segments before it are its folder, which may be no segments at all. spec is the text between the quotes of an import, any text at all, at most 4000 characters long.
+DEPENDS-ON none
+DESCRIPTION Which file of the project a relative import specifier names, read from the file it is written in. none for a specifier that is not relative (a package, a built-in module, an address) and for one that leads out of the project.
+BEHAVIOR
+R1 When spec does not begin with the two characters "./" and does not begin with the three characters "../", the answer is none. So "." alone, ".." alone, ".x/y", "/x", "x/y" and the empty text all answer none.
+R2 Otherwise start with the list of the segments of from without its last segment (the folder of from). Cut spec at every forward slash into its pieces, in order; two slashes in a row give an empty piece between them, and a slash at the end of spec gives an empty last piece. Take the pieces one at a time, first to last:
+   a piece that is exactly ".." takes the last segment off the list; when the list has no segment to take, the answer is none at once, whatever comes after;
+   a piece that is empty, or exactly ".", changes nothing;
+   any other piece is put at the end of the list as a new segment, exactly as written (a piece such as "..." or "a.b" or " " is such a piece).
+R3 When every piece has been taken and the list has no segment, the answer is none. Otherwise the answer is the segments of the list joined by single forward slashes.
+R4 Nothing is looked up: whether such a file exists is not asked, a query or fragment written in spec is part of its last piece, and a backslash is a character like any other.
+R5 Every text is used exactly as given, and two texts are the same only when they are the same UTF-16 code units in the same order: nothing is trimmed, cut short or collapsed, no letter case is folded, no Unicode form is made the same as another, no path is tidied, a lone surrogate is a code unit like any other, and no character has a special meaning. Where the signature says none, the one absent value is meant that the recorded answers show; a value of another type than the signature names, a missing argument, and a text or number beyond what the envelope allows are not answered for. Nothing handed in is changed.
+R6 Where the envelope gives a length in characters, a character is one UTF-16 code unit, so a character outside the Basic Multilingual Plane counts as two. EARNED challenge-1 adversaries asked how the 4000 characters of spec are counted; the code measures no length at all, so only the envelope is made exact here
+PROVENANCE recorded by rdv from cli/words/move/specifierTarget.mjs
+ORACLE value -> oracles/specifier_target.json CANONICAL-SHA256 637d1c2c16797627b8c4c16c8778f10acbfcc1e1ff2acca0b5e4fd92449e36b3
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

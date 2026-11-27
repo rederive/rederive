@@ -1,0 +1,20 @@
+UNIT marker_merge
+KIND FUNCTIONAL
+ANCHOR cli/words/init/markerMerge.mjs export markerMerge at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG marker_merge(existing: text, section: text, begin: text, end: text) -> text
+ENVELOPE existing is the whole text of a CLAUDE.md or AGENTS.md file as it stands (empty when there is no file). section is the managed section rdv init wants in it. begin and end are the two marker texts that open and close a managed block; each is at least one character long and they are different texts, neither found inside the other. Every text is made only of characters at or below U+FFFF that are not surrogates (U+D800 to U+DFFF); other texts are not answered for.
+PINNED charset WS = the code points 0009 000A 000B 000C 000D 0020 00A0 1680 2000 to 200A 2028 2029 202F 205F 3000 FEFF (hexadecimal, 25 members) CITED spec ECMA-262 (ECMAScript Language Specification), the WhiteSpace and LineTerminator productions, which are the characters its String trim removes; written from knowledge of that specification, not fetched
+DEPENDS-ON none
+DESCRIPTION How rdv init puts its managed section into a CLAUDE.md or AGENTS.md: in place of the marked block when the file has one, at the end of the file when it has none.
+BEHAVIOR
+R1 "White space" in these rules means exactly the characters of the charset WS. "Trailing white space" of a text is the longest run of WS characters at its end; "leading white space" is the longest run of WS characters at its start.
+R2 Let B be the position of the first place begin is found in existing, and E the position of the first place end is found in existing, each looked for from the start of existing and independently of the other. Matching is exact, character by character.
+R3 When begin is found, end is found, and E is greater than B (the first end marker starts after the first begin marker starts): the answer is the part of existing before B, then section with its trailing white space removed, then the part of existing that follows the end marker found at E (everything after its last character). Nothing else of existing is changed; white space around the block in existing is kept as it is.
+R4 In every other case (begin is not found, or end is not found, or the first end starts before the first begin): take existing with its trailing white space removed, add two line feeds (U+000A U+000A), add section unchanged, and then remove the leading white space of that whole text. The answer is the result. So when existing is empty or all white space, the answer is section with its leading white space removed; the trailing white space of section is kept in this case.
+R5 Only the first begin and the first end are looked at; later ones are ordinary text.
+PROVENANCE recorded by rdv from cli/words/init/markerMerge.mjs
+ORACLE value -> oracles/marker_merge.json CANONICAL-SHA256 2b5f0e990839d3eb1454e17ff39bce8890038f28c1f6c7ea6e20ec1f9605fda9
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

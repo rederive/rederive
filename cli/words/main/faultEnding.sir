@@ -1,0 +1,19 @@
+UNIT fault_ending
+KIND FUNCTIONAL
+ANCHOR cli/words/main/faultEnding.mjs export faultEnding at git 405101b2, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE OutLine = record[to: enum[out, err], kind: enum[text, initUsage, usage, front], text: text]
+TYPE Ending = record[lines: list[OutLine], code: i64]
+SIG fault_ending(fault: text | none) -> Ending | none
+ENVELOPE fault is what is wrong with a command's arguments, as the line to print (none when nothing is). Any text, the empty text too.
+DEPENDS-ON none
+DESCRIPTION How a command ends before it starts when its arguments are at fault: the fault on the error output, and exit code 2. None when nothing is wrong.
+BEHAVIOR
+R1 When fault is none the answer is none.
+R2 When fault is a text, the empty text too, the answer is an Ending with code 2 and one line: to err, kind text, text fault exactly as given.
+R3 The answer, when it is not none, is a new record with exactly the two fields lines and code; the line has exactly the three fields to, kind and text.
+PROVENANCE recorded by rdv from cli/words/main/faultEnding.mjs
+ORACLE value -> oracles/fault_ending.json CANONICAL-SHA256 85d72bd319ac0a5fb830263198c0031366e4d0533144631bafe27baa653fafbc
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

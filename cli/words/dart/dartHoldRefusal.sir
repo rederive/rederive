@@ -1,0 +1,22 @@
+UNIT dart_hold_refusal
+KIND FUNCTIONAL
+ANCHOR cli/words/dart/dartHoldRefusal.mjs export dartHoldRefusal at git 86859e91, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG dart_hold_refusal(source: text, src: text, symbol: text) -> text | none
+ENVELOPE source is the path of a Dart file as the project names it, src the text of that file, and symbol the name of a function in it that is to be held: a name, or a class name, a full stop and a method name. Any texts.
+DEPENDS-ON none
+DESCRIPTION Why a Dart function cannot be held where it stands, or none when it can: its file imports Flutter (a held word is run on the Dart VM, where Flutter does not exist), or its name is private to its library.
+BEHAVIOR
+R1 src imports Flutter when some line of it has this form from its start: zero or more white-space characters, the word "import", one or more white-space characters, a quotation mark (U+0022) or an apostrophe (U+0027), and straight after it either "package:flutter/" or "dart:ui". What follows on the line does not matter ("dart:ui_web" counts). A line starts at the start of src and after each line feed U+000A, carriage return U+000D, U+2028 and U+2029. White space is the characters of WS (PINNED below), so the white space before "import" and between "import" and the quotation mark may run over line breaks.
+R2 When src imports Flutter the answer is source, then the text FLUTTER-SAID, whatever symbol is.
+R3 Otherwise symbol is cut at each full stop, and when one of its parts begins with an underscore "_" the answer is symbol, then the text PRIVATE-SAID.
+R4 Otherwise the answer is none.
+R5 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PINNED text FLUTTER-SAID =  imports Flutter, and a held word is run on the Dart VM, where Flutter does not exist. Move the logic into a file that imports no Flutter, and hold it there CITED R2 — the message as cli/lang/dart-held.mjs has always given it; it begins with one space
+PINNED text PRIVATE-SAID =  is private to its library (its name starts with _), so nothing outside can call it. Give it a public name to hold it CITED R3 — the message as cli/lang/dart-held.mjs has always given it; it begins with one space
+PINNED charset WS = the code points 0009 000A 000B 000C 000D 0020 00A0 1680 2000 to 200A 2028 2029 202F 205F 3000 FEFF (hexadecimal) CITED spec ECMA-262 (ECMAScript Language Specification), the WhiteSpace and LineTerminator productions, which together are the characters its \s class matches; written from knowledge of that specification, not fetched
+PROVENANCE recorded by rdv from cli/words/dart/dartHoldRefusal.mjs
+ORACLE value -> oracles/dart_hold_refusal.json CANONICAL-SHA256 77515b494570336ba9ea78b6c5c320297359f9be4993a852769aeba2725721d3
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

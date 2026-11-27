@@ -1,0 +1,20 @@
+UNIT binding_hover_text
+KIND FUNCTIONAL
+ANCHOR cli/words/editor/bindingHoverText.mjs export bindingHoverText at git 4b415e55, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG binding_hover_text(status: text, unit: text, primarySha: text | none) -> text
+ENVELOPE The cursor rests on the hash of a language file's PRIMARY-SHA256 line. status is how the file is bound to its contract: "ok", "no-primary", "stale", "legacy", "unbound"; any text is answered for. unit is the contract's unit. primarySha is the hash of the contract as it is now, none when it could not be worked out. Every text may be any text.
+DEPENDS-ON none
+DESCRIPTION What the editor shows when the cursor rests on a language file's binding hash: what the hash is, and whether the contract still hashes to it. The answer is Markdown.
+BEHAVIOR
+R1 The answer always begins with the text HEAD, then two line feeds (U+000A U+000A), then one line NOW.
+R2 When status is exactly "ok", NOW is "✓ bound: `", unit, ".sir` hashes to this today". The tick is U+2713.
+R3 When status is exactly "no-primary", NOW is "✗ `", unit, ".sir` is not beside this file". The cross is U+2717.
+R4 For every other status, NOW is "✗ ", status, ": `", unit, ".sir` now hashes to `", primarySha, "`"; when primarySha is none the four letters "null" are written in its place.
+R5 Grave accents are U+0060. Nothing follows NOW. The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PINNED text HEAD = **PRIMARY-SHA256** — the canonical-text hash of the primary this file was written against (§23b) CITED R1 — the heading as cli/lsp/analyze.mjs has always given it; its long dash is U+2014 and its section sign U+00A7
+PROVENANCE recorded by rdv from cli/words/editor/bindingHoverText.mjs
+ORACLE value -> oracles/binding_hover_text.json CANONICAL-SHA256 eb6de7814a0f6dc502867d4f6d40879dae5a2a42f27e0a738b00c1ae206d6580
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

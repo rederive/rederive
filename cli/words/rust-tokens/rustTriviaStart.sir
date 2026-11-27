@@ -1,0 +1,20 @@
+UNIT rust_trivia_start
+KIND FUNCTIONAL
+ANCHOR cli/words/rust-tokens/rustTriviaStart.mjs export rustTriviaStart at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE RustTrivia = enum[space, lineComment, blockComment, none]
+SIG rust_trivia_start(head: text) -> RustTrivia
+ENVELOPE head is the next characters of a Rust source text, at most 32 of them: any text of Unicode characters, the empty text included.
+DEPENDS-ON none
+DESCRIPTION What there is to skip at the start of a piece of Rust source, before a token: white space, a line comment, a block comment, or nothing.
+BEHAVIOR
+R1 When the first character of head is a space (code 32), a tab (code 9), a carriage return (code 13) or a line feed (code 10), the answer is "space". No other character is white space here: a no-break space, a form feed and a vertical tab are not.
+R2 Otherwise, when head begins with two slashes "//", the answer is "lineComment". A doc comment ("///" or "//!") begins with two slashes and is a line comment too.
+R3 Otherwise, when head begins with a slash and an asterisk "/*", the answer is "blockComment".
+R4 Otherwise the answer is "none". The empty text, a single slash, and a slash followed by anything but a slash or an asterisk are "none".
+R5 Only the first two characters of head are ever read.
+PROVENANCE recorded by rdv from cli/words/rust-tokens/rustTriviaStart.mjs
+ORACLE value -> oracles/rust_trivia_start.json CANONICAL-SHA256 7bed10ea326d68d73d93d03889575ebfedfb0025d54f4edbe7486e17f8b58735
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,19 @@
+UNIT dart_encode_scalar
+KIND FUNCTIONAL
+ANCHOR cli/words/dart/dartEncodeScalar.mjs export dartEncodeScalar at git 86859e91, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG dart_encode_scalar(kind: text, dartName: text | none, x: text) -> text | none
+ENVELOPE A harness is written for a Dart function. kind is the kind of a SIR type one of its values has: "bool", "i64", "u64", "f64", "bytes", "none", "json", or another kind (text, list, map, tuple, record, union). dartName is the name of the Dart type the function declares for that value, none when it declares none. x is the Dart expression that holds the value in Dart. Any texts.
+DEPENDS-ON none
+DESCRIPTION The Dart expression a harness uses to write back one value of a simple SIR type as a tagged value, or none for a type that is not simple (those are built from their parts elsewhere).
+BEHAVIOR
+R1 kind exactly "i64" or exactly "u64", with KIND standing for the kind as given: when dartName is exactly "Duration" the answer is "{'t': '", KIND, "', 'v': ((", x, ") as Duration).inMicroseconds.toString()}"; for every other dartName, none included, it is "{'t': '", KIND, "', 'v': ((", x, ") as int).toString()}".
+R2 kind exactly "bool": "{'t': 'bool', 'v': (", x, ") as bool}".
+R3 kind exactly "f64": "_encF64(", x, ")". kind exactly "bytes": "_encBytes(", x, ")". kind exactly "json": "_encJson(", x, ")". kind exactly "none": "_none", with x not used. For these four and for bool dartName is not looked at.
+R4 Every other kind ("text", "list", "record", the empty text, "I64", and any other text) gives none.
+R5 Apostrophes are U+0027; after each colon and each comma inside the braces stands one space. The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PROVENANCE recorded by rdv from cli/words/dart/dartEncodeScalar.mjs
+ORACLE value -> oracles/dart_encode_scalar.json CANONICAL-SHA256 3e79ccf11a2e1f752b5f748d229b0bd3a928cfffc74d12e3366ed2627d9a6c97
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

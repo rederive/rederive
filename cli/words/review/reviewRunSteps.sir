@@ -1,0 +1,20 @@
+UNIT review_run_steps
+KIND FUNCTIONAL
+ANCHOR cli/words/review/reviewRunSteps.mjs export reviewRunSteps at git 969d0ea1, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE ReviewRunStep = enum[annotate, summary, comment, clearNotes, postNotes, say, exit]
+TYPE ReviewRun = record[findings: i64, summaryPath: text | none, comment: bool, notes: bool, inline: i64]
+SIG review_run_steps(f: ReviewRun) -> list[ReviewRunStep]
+ENVELOPE f is what the review knows once it has reviewed a pull request as a GitHub action and before it tells GitHub anything. findings: how many findings the review made, a whole number from nought to ten thousand. summaryPath: the path of the file GitHub gives for a step summary, none when it gives none; any text when given. comment: the review is to post its comment. notes: it is to post notes on lines. inline: how many notes on lines the review made, from nought to ten thousand. Each bool is exactly true or false; no field is ever missing; none is the one "no value".
+DEPENDS-ON none
+DESCRIPTION What the review of a pull request does when it runs as a GitHub action, in order. exit ends the run and gives its exit code.
+BEHAVIOR
+R1 The list starts with annotate when findings is one or more, and then summary when summaryPath is a text of one character or more. Either is left out when its condition does not hold: findings nought; summaryPath none or the empty text.
+R2 When comment is false, exit follows and the list ends there: notes and inline are not looked at.
+R3 When comment is true: comment follows, then clearNotes, then postNotes only when notes is true and inline is one or more, then say, then exit.
+R4 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed unless a rule says so, and texts are compared code unit for code unit, so letter case counts. The list is an ordinary one its receiver may change.
+PROVENANCE recorded by rdv from cli/words/review/reviewRunSteps.mjs
+ORACLE value -> oracles/review_run_steps.json CANONICAL-SHA256 4ad981daad3fd6f5e2c8069251af05c364e46260b93100dd5171bd576113e803
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

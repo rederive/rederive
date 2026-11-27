@@ -1,0 +1,22 @@
+UNIT blocks_of
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/contract/blocksOf.mjs export blocksOf at git 7444803, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+TYPE Block = record[name: text, lines: list[text]]
+SIG blocks_of(text: text, directives: list[text]) -> list[Block]
+ENVELOPE text is any text; directives is a list of directive names, each an uppercase letter followed by uppercase letters, digits or hyphens.
+DESCRIPTION A contract file as blocks: a directive or rule line and the indented lines under it.
+BEHAVIOR
+R1 Line ends: every carriage return followed by a line feed, and every remaining carriage return, is read as one line feed; the text is then split at line feeds. Text with no line feed is one line; the empty text is one empty line.
+R2 Each line first loses its trailing whitespace. A line that is then empty, or holds only whitespace, becomes a block whose name is the empty text and whose lines are a single empty text.
+R3 A line that begins with a space or a tab is a continuation when there is a block before it and that block's name is not the empty text: the line, with its leading whitespace kept and trailing whitespace removed, is added to that block's lines.
+R4 Every other line begins a new block whose lines are that line with its leading and trailing whitespace removed. This includes an indented line that is first in the text or comes after an empty-name block.
+R5 The new block's name: let HEAD be the longest prefix of the trimmed line that is either "R" followed by one or more digits, or an uppercase letter followed by any number of uppercase letters, digits and hyphens, provided HEAD is followed by a space, a tab, a colon or the end of the line. The name is HEAD when HEAD is "R" followed by one or more digits, or when HEAD is one of directives; otherwise, and when there is no HEAD, the name is "LOOSE".
+R6 Blocks are answered in the order their first lines appear.
+PROVENANCE recorded by rdv from cli/words/contract/blocksOf.mjs
+R7 A whitespace character, everywhere in these rules, is one of: tab (9), line feed (10), vertical tab (11), form feed (12), carriage return (13), space (32), no-break space (160), and the characters with codes 5760, 8192 to 8202, 8232, 8233, 8239, 8287, 12288 and 65279. No other character is whitespace: 133 (next line) is not. EARNED round-1 the builders asked which characters "whitespace" names
+R8 In the rule that names a block, the letters and digits are the ASCII ones only: A to Z and 0 to 9. No other alphabet's letters or digits count, so a line that begins with one has no HEAD. EARNED pass-1 an adversary asked whether other alphabets count
+ORACLE value -> oracles/blocks_of.json CANONICAL-SHA256 8c26f98a041c28bd7e8fcca89cf7bbc8fe5b301965a1ffb5451b3f8f39122dad
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

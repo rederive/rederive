@@ -1,0 +1,4 @@
+// What a person is told when a word cannot be declared working as expected yet: where it stands, and what it still needs.
+export function notYetText(name, label) {
+  return `${name} cannot be declared working as expected yet: it stands as ${label}.\n${label === 'PENDING' ? `A word is a candidate when it has survived an adversarial pass (rdv challenge ${name}), readers of its code as it is now have found nothing its contract does not say (rdv audit ${name}), and no point is open (rdv questions ${name}). Or give it real answers from outside (rdv lock ${name} --anchors <file> --cite "<where from>").` : label.startsWith('LOCKED, edited') ? 'It was edited after it was built. Build it again.' : `It has not been built from written rules (rdv build ${name} --rules <rules.txt> --into <file>).`}`;
+}

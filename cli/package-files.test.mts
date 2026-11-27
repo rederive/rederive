@@ -20,7 +20,7 @@ test('npm pack ships NOTICE + the profiles rdv init reads, and no test file or f
   assert.ok(!files.some((f) => f.startsWith('plugins/rederive/tests/')), 'the plugin tests stay home too');
 });
 
-test('engines.node admits only Nodes with import attributes (cli/features.mjs `with { type: \'json\' }`)', () => {
+test('engines.node says what locks need (Node 22.15): on an older Node npm warns at install, where a person can see it, before the first rdv lock refuses', () => {
   const pj = JSON.parse(readFileSync(ROOT + 'package.json', 'utf8'));
-  assert.equal(pj.engines.node, '>=18.20');
+  assert.equal(pj.engines.node, '>=22.15.0');
 });

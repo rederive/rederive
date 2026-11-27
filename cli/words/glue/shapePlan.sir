@@ -1,0 +1,19 @@
+UNIT shape_plan
+KIND FUNCTIONAL
+ANCHOR cli/words/glue/shapePlan.mjs export shapePlan at git 769eac86, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE ShapeStep = enum[printJson, saySummary, sayMisfits, sayUnread, sayLegend, exitMisfits, exitOk]
+TYPE ShapeJudged = record[json: bool, misfits: i64, unread: i64]
+SIG shape_plan(f: ShapeJudged) -> list[ShapeStep]
+ENVELOPE f is what rdv glue --shape knows once every function outside the held words is judged: json, whether --json was given; misfits, how many functions fit none of the three shapes; unread, how many source files could not be read. Each number is whole, from 0 to 100000.
+DEPENDS-ON none
+DESCRIPTION The steps rdv glue --shape takes once every function is judged: the JSON, or the summary, the functions that do not fit, what could not be read and the legend; it ends in failure while any function does not fit.
+BEHAVIOR
+R1 The last step of every answer is exitMisfits when misfits is 1 or more and exitOk when misfits is 0, json or not.
+R2 When json is true the answer is printJson and then that last step, whatever unread is.
+R3 Otherwise the answer is, in this order: saySummary, sayMisfits, then sayUnread only when unread is 1 or more, then sayLegend, then that last step. sayMisfits is there even when misfits is 0.
+PROVENANCE recorded by rdv from cli/words/glue/shapePlan.mjs
+ORACLE value -> oracles/shape_plan.json CANONICAL-SHA256 6e0eb6cc5b1b5b6c5c191ff91a16e8deb45aab8dd0211fa065f7725f39836ca4
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

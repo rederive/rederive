@@ -1,0 +1,24 @@
+UNIT binding_report
+KIND FUNCTIONAL
+ANCHOR cli/words/check/bindingReport.mjs export bindingReport at git d31394af, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE Binding = record[ok: bool, report: text]
+SIG binding_report(declared: text | none, lang: text, bound: text | none, primary: text, pinned: text | none, pinnedShown: text) -> Binding
+ENVELOPE One language variant of a unit. declared is the language its language file declares on its LANG line (none when it has no such line). lang is the language the manifest lists the variant under. bound is the digest on the file's PRIMARY-SHA256 line (none when it has no such line). primary is the canonical digest of the unit's primary contract as it is now. pinned is the manifest's primarySha256 for the variant (none when the manifest has none, or holds something that is not text); pinnedShown is that manifest value written out as text, whatever it is. Every text is made only of characters at or below U+FFFF that are not surrogates; any such texts, the empty text too.
+DEPENDS-ON none
+DESCRIPTION Whether a language file is bound to its unit's primary contract, and what rdv check reports about it. A file bound to an older primary is stale: it was written for a different contract.
+PINNED text ELLIPSIS = U+2026 HORIZONTAL ELLIPSIS, one character CITED assumption coding agent 2026-11-20: the character cli/rdv.mts put after a shortened digest when this was part of checkLangVariant
+PINNED text NEQ = U+2260 NOT EQUAL TO, one character CITED assumption coding agent 2026-11-20: the sign cli/rdv.mts wrote in these reports when this was part of checkLangVariant
+PINNED text ABSENT = four lower-case letters: n, u, l, l, with nothing between them CITED assumption coding agent 2026-11-20: what cli/rdv.mts wrote in a report for a LANG or PRIMARY-SHA256 line that is not there, when this was part of checkLangVariant
+BEHAVIOR
+R1 Two values are equal when both are texts and are the same, character for character. none equals no text. SHORT(t) is the first 12 characters of the text t, or all of t when it has fewer.
+R2 When declared does not equal lang: ok is false and report is "LANG ", then declared (ABSENT when declared is none), one space, NEQ, one space, then lang. The rest is not looked at.
+R3 Otherwise, when bound does not equal primary: ok is false and report is "STALE: bound to ", SHORT(bound) (ABSENT when bound is none), ELLIPSIS, ", primary is ", SHORT(primary), ELLIPSIS. pinned is not looked at.
+R4 Otherwise, when pinned does not equal primary: ok is false and report is "manifest primarySha256 ", SHORT(pinnedShown), ELLIPSIS, one space, NEQ, " primary ", SHORT(primary), ELLIPSIS.
+R5 Otherwise (all three equal): ok is true and report is "bound to primary ", SHORT(primary), ELLIPSIS.
+R6 pinnedShown is looked at only in R4. The answer is a new record with exactly the two fields ok and report.
+PROVENANCE recorded by rdv from cli/words/check/bindingReport.mjs
+ORACLE value -> oracles/binding_report.json CANONICAL-SHA256 c18505de101e943c90e428889a7fd043496083e66adff93a6dbafa5c87a09806
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

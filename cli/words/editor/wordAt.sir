@@ -1,0 +1,19 @@
+UNIT word_at
+KIND FUNCTIONAL
+ANCHOR cli/words/editor/wordAt.mjs export wordAt at git 4b415e55, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE WordSpan = record[word: text, start: i64, end: i64]
+SIG word_at(line: text, ch: i64) -> WordSpan | none
+ENVELOPE line is one line of a file; any text. ch is where the cursor stands in it, counted from nought in UTF-16 code units: a whole number from 0 to 9007199254740991. It may be larger than the length of the line.
+DEPENDS-ON none
+DESCRIPTION The word under the cursor in a line, for the editor: a run of letters, digits, underscores and hyphens that the cursor touches.
+BEHAVIOR
+R1 The line is cut into WORDS from left to right. A WORD begins at the first character not yet taken that is a letter A to Z or a to z, a digit 0 to 9, or an underscore, and takes every character after it that is one of those or a hyphen-minus (U+002D), up to the first that is not. A hyphen never begins a WORD but may stand inside one or end one: in "-a-b- c" the WORDS are "a-b-" and "c". Only these ASCII characters make WORDS.
+R2 For a WORD, start is where it begins and end is the place just after its last character. The cursor touches a WORD when ch is start or more and end or less: the place just after a WORD still touches it.
+R3 The answer is the first WORD the cursor touches: its text as word, with its start and its end. When the cursor touches no WORD the answer is none: that is so on a line with no WORD in it, and wherever ch is neither inside a WORD nor at one of its two ends.
+R4 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PROVENANCE recorded by rdv from cli/words/editor/wordAt.mjs
+ORACLE value -> oracles/word_at.json CANONICAL-SHA256 dfb9f77afbbfb5a698b9b7eca9b5f6d7b7c7291b59924835af88a3d607ac76d8
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

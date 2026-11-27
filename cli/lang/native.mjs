@@ -38,4 +38,10 @@ export async function resolveExport(fileOrUrl, sigLine) {
 // is the VERIFIER's step, outside the artifact's try: a value it cannot carry is narrowed, never the artifact's throw (#100).
 export const nativeCaller = (fn) => async (argsList, { state } = {}) => argsList.map((a) => { const c = decodeLegacy(encodeLegacy(a));
   let result; try { result = fn(...c); } catch (e) { return { __threw: String(e?.message ?? e) }; }
-  try { return state ? { result: escapeMarkers(result), post: escapeMarkers(c[state.index]) } : escapeMarkers(result); } catch (e) { return { __narrowed: `result: ${e?.message ?? e}` }; } });
+  // THE SET-ASIDE MARKER IS THE DRIVER'S TO WRITE, like the throw marker. A function may itself answer with a map that has the key
+  // __narrowed (rederive's own wireLine does: it is that function's result type), and the grader read such an answer as "the
+  // driver could not carry this call" and set the vector aside ungraded: three builds of wireLine showed 75 of 97 and still
+  // "matched", and any build could have dodged any vector by answering {__narrowed: "x"}. A returned map with that key is
+  // wrapped in the codec's escape, which the encoder reads back as the map it is.
+  const own = (v) => (v !== null && typeof v === 'object' && !Array.isArray(v) && Object.hasOwn(v, '__narrowed') ? { __t: 'obj', v } : v);
+  try { return state ? { result: escapeMarkers(result), post: escapeMarkers(c[state.index]) } : own(escapeMarkers(result)); } catch (e) { return { __narrowed: `result: ${e?.message ?? e}` }; } });

@@ -1,0 +1,18 @@
+UNIT hover_target
+KIND FUNCTIONAL
+ANCHOR cli/words/editor/hoverTarget.mjs export hoverTarget at git 4b415e55, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG hover_target(refName: text | none, ownName: text | none, word: text, start: i64, attributeName: bool) -> text
+ENVELOPE The cursor rests on a word of a line. refName is the name of the rule the cursor is on, none when it is on no rule name. ownName is the name of the directive that begins on this line, none when no directive begins here. word is the word under the cursor and start where that word begins in the line, counted from nought, a whole number from 0 to 9007199254740991. attributeName is true when word is the name of an attribute (CITED, EARNED, ANCHOR). Every text may be any text.
+DEPENDS-ON none
+DESCRIPTION What kind of thing the cursor rests on, for the editor's hover: the name of a rule, the directive that starts the line, an attribute, or a value. The answer is one of "rule", "directive", "attribute", "value".
+BEHAVIOR
+R1 The answer is "rule" when refName is not none, except in one case: start is nought and ownName is a text the same as refName. That case (a rule's own line, with the cursor on its name at the start) is not "rule" and goes on to R2.
+R2 Otherwise, when start is nought: the answer is "directive" when ownName is a text the same as word, and "value" when it is none or another text. attributeName is not looked at.
+R3 Otherwise (start is one or more): the answer is "attribute" when attributeName is true and "value" when it is false.
+R4 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PROVENANCE recorded by rdv from cli/words/editor/hoverTarget.mjs
+ORACLE value -> oracles/hover_target.json CANONICAL-SHA256 3284edd3091681352a5698a1579b33f4f0982ab1b81657ceee2c13f7011d2759
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

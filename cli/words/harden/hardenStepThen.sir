@@ -1,0 +1,20 @@
+UNIT harden_step_then
+KIND FUNCTIONAL
+ANCHOR cli/words/harden/hardenStepThen.mjs export hardenStepThen at git e1f2d5fb, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE HardenThen = enum[say, stop, restage, remember]
+TYPE HardenStep = enum[stageBuild, stageAttack, stageReaders, wait, gradeBuild, gradeAttack, stageDiffer, stageSettler, gradeAudit, recordAnswers, show]
+SIG harden_step_then(step: HardenStep, status: i64 | none) -> list[HardenThen]
+ENVELOPE step is the step of a hardening that has just been run as an rdv command, and status is the exit status of that command: a whole number from 0 to 255, or none when it ended without one (it was killed). Any step with any status is answered for.
+DEPENDS-ON hardenStepOutcome, attackRestage
+DESCRIPTION What rdv harden does once one of its steps has run, in order.
+BEHAVIOR
+R1 hardenStepOutcome is called once with step and status, and attackRestage once with step and status. The answer is made from what they answer and nothing else.
+R2 The answer begins with say when shown of the outcome is true, and has no say when it is false.
+R3 Then comes exactly one more: stop when failed of the outcome is true; otherwise restage when attackRestage answered true; otherwise remember. failed is looked at before the restaging.
+R4 So the answer has one or two items, and say, when it is there, is first. The answer is a new value made for each call and nothing handed in is changed.
+PROVENANCE recorded by rdv from cli/words/harden/hardenStepThen.mjs
+ORACLE value -> oracles/harden_step_then.json CANONICAL-SHA256 7737d88086edfc5aa4a2fc37192459cc286eaca40b6ad5e3efbe7b089d7a3663
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

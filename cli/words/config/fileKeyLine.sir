@@ -1,0 +1,21 @@
+UNIT file_key_line
+KIND FUNCTIONAL
+ANCHOR cli/words/config/fileKeyLine.mjs export fileKeyLine at git 16c4e870, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SettingKind = record[key: text, holds: enum[choice, whole, onoff], choices: list[text], min: i64, max: i64, may: text, fallback: text, about: text, shorthand: bool, followed: bool]
+SIG file_key_line(where: text, key: text, raw: text, kind: SettingKind | none, usable: bool) -> text | none
+ENVELOPE where names a settings file (project file, global file). key is a dotted key found in that file, with a value under it; it may be the empty text. raw is that value written as JSON text. kind is what the word settingKind answers for key: a SettingKind, or none when the key is no setting. usable says whether the value is one the setting may hold. where, key and raw are texts of at most 200 characters made only of the characters U+0020 to U+007E.
+DEPENDS-ON none
+DESCRIPTION What rdv config says about one key it found in a settings file and cannot use. none when there is nothing to say: the key is a setting with a value it may hold, or it belongs to another command.
+BEHAVIOR
+R1 The first part of key is everything before its first full stop, or all of key when it has none. When the first part is exactly one of source, notSource, standsFor, rdv, setupAt, verifier, the answer is none, whatever kind and usable are: other commands keep those.
+R2 Otherwise, when kind is none, the answer is: two spaces, where, a colon, one space, key, then: " is not a setting rdv knows. It is ignored."
+R3 Otherwise, when shorthand of kind is true, the answer is: two spaces, where, a colon, one space, key, then " is not read from a file. It is shorthand: rdv config set ", then key, then " <value> writes what it stands for." (the text <value> as written: a less-than sign, the five letters value, a greater-than sign). This holds whatever usable is.
+R4 Otherwise, when usable is true, the answer is none.
+R5 Otherwise the answer is: two spaces, where, a colon, one space, key, " is ", raw, ", which cannot be used: it may be ", the may of kind, then: ". It is ignored."
+R6 The key written in a line is the key handed in. The first part is matched letter for letter and case for case: Source and sources are not source.
+PROVENANCE recorded by rdv from cli/words/config/fileKeyLine.mjs
+ORACLE value -> oracles/file_key_line.json CANONICAL-SHA256 c45b67bc35db66803e830b0fee2daf71784e7c1558295be3e0f1fc836adbea33
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

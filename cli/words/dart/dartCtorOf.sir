@@ -1,0 +1,18 @@
+UNIT dart_ctor_of
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/dart/dartCtorOf.mjs export dartCtorOf at git 58d10169, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG dart_ctor_of(cls: text, st: text) -> text | none
+ENVELOPE st is one statement of a Dart class, with comments and annotations already taken out and whitespace removed from both its ends: printable ASCII characters, spaces, tabs, line feeds, vertical tabs, form feeds and carriage returns, possibly empty. cls is the name of the class, a Dart identifier of ASCII letters, digits and underscores, not beginning with a digit. Whitespace means space, tab, line feed (code 10), vertical tab (code 11), form feed (code 12) and carriage return (code 13). A word character is an ASCII letter, a digit or an underscore.
+DEPENDS-ON none
+DESCRIPTION What stands between the round brackets of a Dart class's own constructor, the one with no name of its own. None when the statement is not that constructor.
+BEHAVIOR
+R1 The statement must begin, at its very first character, with: optionally the word const and one or more whitespace characters; then cls, exactly as written; then any whitespace; then an opening round bracket. If it does not, the answer is none. The word const is matched in small letters only. A factory, a constructor with a name of its own (where a full stop follows cls), and a statement with anything else before cls do not begin so.
+R2 The parameters are everything after that opening round bracket up to, and not including, the bracket that closes it, counting round, square and curly brackets alike (each opening one adds 1 and each closing one takes 1, of whatever kind). If the statement ends before it is closed, the answer is none.
+R3 Otherwise the answer is the parameters, exactly as written, whitespace included. What follows the closing bracket (nothing, a colon and what the constructor sets, a body) is not looked at.
+PROVENANCE recorded by rdv from cli/words/dart/dartCtorOf.mjs
+R4 The optional word const in R1 is taken only when the rest of R1 then fits; when it does not, the statement is read again with no const taken. So when cls is itself const, the statement "const (x)" begins with cls and the answer is x, and "const const(x)" also answers x. EARNED challenge-2 one attack input, cls const with the statement "const (x)", split the builds two to one; the code was run on it and on "const const(x)" and "const(x)" and answered x for all three
+ORACLE value -> oracles/dart_ctor_of.json CANONICAL-SHA256 49263a8f22151ce85a57f204e25c2c899703001baada256cb548d64c40c405df
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

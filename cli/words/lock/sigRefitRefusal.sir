@@ -1,0 +1,20 @@
+UNIT sig_refit_refusal
+KIND FUNCTIONAL
+ANCHOR cli/words/lock/sigRefitRefusal.mjs export sigRefitRefusal at git 6e9abb0f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE RefitFacts = record[shared: i64, ext: i64, aside: i64, total: i64, outsideWhy: text | none, asideWhy: text | none]
+SIG sig_refit_refusal(f: RefitFacts) -> text | none
+ENVELOPE f is what came of running a word's recorded inputs again under a new signature. shared is how many fit the signature's types in every language, ext how many are held for the word's own language only, aside how many could not be recorded at all, and total how many inputs there are; each a whole number from 0 to 1000000, in any relation to each other. outsideWhy is the reason given for the first input outside the types, or none when there is no such reason; asideWhy is the reason the first input was set aside, or none. Any texts, the empty text included.
+DEPENDS-ON none
+DESCRIPTION Why a word's recorded inputs cannot be recorded again under a new signature: a signature most of the recorded calls do not fit is the wrong signature, or the wrong calls. The answer is the refusal to print, or none when they fit well enough.
+BEHAVIOR
+R1 Both refusals end with the same closing: one space and then "Either the signature is not what this word takes, or its recorded inputs are not what it is given: put right whichever is wrong. Nothing was recorded."
+R2 When ext is more than shared, the answer is "Under that SIG only SHARED of TOTAL recorded inputs fit its types (WHY)." followed by the closing, where SHARED and TOTAL are shared and total as numbers and WHY is outsideWhy, or "they are outside the declared types" when outsideWhy is none. An empty outsideWhy is not none and gives "()".
+R3 Otherwise FIT is shared plus ext. When FIT is less than 5, or aside is more than FIT, the answer is "Under that SIG only FIT of TOTAL recorded inputs fit its types (WHY)." followed by the closing, where WHY is asideWhy, or "too few inputs" when asideWhy is none. An empty asideWhy is not none and gives "()".
+R4 Otherwise the answer is none. So with ext equal to shared, FIT of 5 or more, and aside equal to FIT, the answer is none.
+R5 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/lock/sigRefitRefusal.mjs
+ORACLE value -> oracles/sig_refit_refusal.json CANONICAL-SHA256 b6bf87c22a42231233c26871a2aaab2fa87362de63d3bdf08586f627eb8539b4
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

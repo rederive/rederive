@@ -1,0 +1,19 @@
+UNIT kept_is_current
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/shared/keptIsCurrent.mjs export keptIsCurrent at git bc0eaeac, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+TYPE FileSeen = record[modified: text, size: i64]
+SIG kept_is_current(kept: FileSeen | none, seen: FileSeen) -> bool
+ENVELOPE kept is what the file system said of a file when it was read and kept in memory, or none when nothing is kept. seen is what the file system says of the same file now. In each, modified is the moment the file was last written, as text, and size is its size in bytes, a whole number that is not negative.
+DEPENDS-ON none
+DESCRIPTION Whether a file read earlier in this run and kept in memory is still the file on disk, so that it need not be read again.
+BEHAVIOR
+R1 When kept is none, the answer is false: nothing is kept, so the file is read.
+R2 Otherwise the answer is true exactly when the size of kept equals the size of seen and the modified of kept is the same text as the modified of seen, character for character. If either differs, the answer is false.
+R3 The modified texts are compared as texts and never as numbers: "10" and "010" differ, and so do "1" and "1.0".
+R4 Nothing else is looked at, and the answer never depends on which of the two is the later.
+PROVENANCE recorded by rdv from cli/words/shared/keptIsCurrent.mjs
+ORACLE value -> oracles/kept_is_current.json CANONICAL-SHA256 9ffe2828bb44cc6f46c9a3bd4c6ab09d0ecd25e26d354d0254b287b5879e7baa
+NOTE declared working as expected by Lane Thompson on 2026-11-20. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

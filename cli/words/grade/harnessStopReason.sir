@@ -1,0 +1,20 @@
+UNIT harness_stop_reason
+KIND FUNCTIONAL
+ANCHOR cli/words/grade/harnessStopReason.mjs export harnessStopReason at git c91668a4, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE HarnessStop = record[failed: bool, timedOut: bool, message: text, seconds: i64, signal: text | none, status: i64 | none, lastLine: text]
+SIG harness_stop_reason(s: HarnessStop) -> text
+ENVELOPE s is what is known about a harness process that stopped before it had answered every call. failed: the process could not be run to its end (it could not be started, or it ran out of time). timedOut: it ran out of time. message: what the system said when failed. seconds: the time it was given, a whole number from 0 to 9007199254740991. signal: the signal that killed it, none when it was not killed. status: its exit code, a whole number from 0 to 255, none when it has none. lastLine: the last line it wrote to its error stream. Any texts.
+DEPENDS-ON none
+DESCRIPTION Why a harness process stopped in the middle of its calls, in words: it ran out of time, could not run, was killed, or exited.
+BEHAVIOR
+R1 When failed is true and timedOut is true, the answer is "it did not answer within ", seconds, " seconds" (the word is "seconds" for one second too).
+R2 When failed is true and timedOut is false, the answer is message, exactly as given.
+R3 When failed is false and signal is a text of one character or more, the answer is "the process was killed (", signal, ")".
+R4 Otherwise (failed is false, and signal is none or the empty text) the answer is "the process stopped (exit ", status, "): ", lastLine. When status is none the four letters "null" are written in its place. timedOut is not looked at when failed is false.
+R5 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PROVENANCE recorded by rdv from cli/words/grade/harnessStopReason.mjs
+ORACLE value -> oracles/harness_stop_reason.json CANONICAL-SHA256 aa3e4e4f5a712b248ce9b242f0cbc986f2aca1189b57714d43587cec1a4f709d
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

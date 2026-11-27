@@ -1,0 +1,21 @@
+UNIT state_findings
+KIND FUNCTIONAL
+ANCHOR cli/words/validate/stateFindings.mjs export stateFindings at git b26ee662, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE StateFinding = record[tier: enum[error, warn], code: text, msg: text]
+SIG state_findings(state: text | none, kind: text | none, args: list[text] | none) -> list[StateFinding]
+ENVELOPE state is the text of a contract's STATE line, never empty, or none when it has no such line. kind is the text of its KIND line, or none. args is the names of the arguments its SIG gives, or none when the SIG could not be read. Texts are made of tab (code 9) and printable ASCII (codes 32 to 126).
+DEPENDS-ON none
+DESCRIPTION What is wrong with how a contract declares the state it changes: its STATE line against its SIG arguments and its KIND.
+BEHAVIOR
+R1 A word character is an ASCII letter, a digit or an underscore. The NAMED argument of state is found when state begins with "mutates", then one or more spaces or tabs, then at least one word character: it is the whole run of word characters there. Otherwise there is none.
+R2 When state is a text and there is no NAMED argument, or args is none, or the NAMED argument is not exactly one of args, the answer holds a finding with tier "error", code "E_STATE_ARG" and msg "STATE must read 'mutates <arg>' naming a SIG argument: " followed by state.
+R3 When state is a text and kind is a text that is neither empty nor exactly "STATE", the answer holds a finding with tier "error", code "E_STATE_KIND" and msg "STATE declared but KIND is " followed by kind.
+R4 R2 and R3 are judged apart, and R2's finding comes first when both hold.
+R5 When state is none and kind is exactly "STATE", the answer is one finding with tier "warn", code "W_STATE_UNDECLARED" and msg "KIND STATE without `STATE mutates <arg>` — the oracle observes result only" (the two marks around STATE mutates <arg> are grave accents, code 96, and the dash is the em dash, code 8212).
+R6 In every other case the answer is the empty list.
+PROVENANCE recorded by rdv from cli/words/validate/stateFindings.mjs
+ORACLE value -> oracles/state_findings.json CANONICAL-SHA256 2b1416fb8e7fa66328c5fd100250fa1546f30ac700f606ba020b246d2faf4ff4
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

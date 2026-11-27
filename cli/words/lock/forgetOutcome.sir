@@ -1,0 +1,24 @@
+UNIT forget_outcome
+KIND FUNCTIONAL
+ANCHOR cli/words/lock/forgetOutcome.mjs export forgetOutcome at git ae7cb304, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE ForgetFacts = record[name: text, reasonOk: bool, why: text, file: text, parseError: text | none, lists: bool, forgotten: i64, left: i64]
+TYPE ForgetOutcome = record[refusal: text | none, exit: i64, says: text | none]
+SIG forget_outcome(f: ForgetFacts) -> ForgetOutcome
+ENVELOPE f is what rdv lock --forget found. name is the word's name and file is the file named after --forget; each any text. reasonOk says a reason long enough to count was given, and why is that reason with the white space at its ends already taken off; any text, the empty text when none was given. parseError is the message of what went wrong when the file could not be read as JSON, or none when it could; any text or none. lists says what was read is a list of argument lists. forgotten is how many recorded inputs matched and were taken out, and left is how many groups of recorded inputs still hold something afterwards; each a whole number from 0 to 1000000. Any mix of values is answered for.
+DEPENDS-ON none
+DESCRIPTION What comes of rdv lock --forget: the refusal that stops it and the exit status to leave with, or what is said when the inputs are forgotten.
+BEHAVIOR
+R1 The answer is a record with exactly refusal, exit and says. The checks R2 to R6 are made in that order and the first that fails gives the answer, with says none; R7 applies when none fails.
+R2 When reasonOk is false: exit 2, refusal "rdv lock --forget: say why these inputs are not kept (--reason "<one sentence>")." The marks around <one sentence> are the plain double quote (U+0022).
+R3 When parseError is not none (the empty text is an error): exit 2, refusal "rdv lock --forget: FILE is not JSON (ERROR)" with file for FILE and parseError for ERROR, unchanged, and no full stop after the bracket.
+R4 When lists is false: exit 2, refusal "rdv lock --forget: the file is a JSON list of argument lists, the same form as --inputs."
+R5 When forgotten is 0: exit 1, refusal "rdv lock --forget: none of those inputs is recorded for this word."
+R6 When left is 0: exit 1, refusal "rdv lock --forget: that would leave no recorded answer at all."
+R7 Otherwise refusal is none, exit is 0, and says is "NAME: N recorded input(s) forgotten. Reason: WHY" with name for NAME, forgotten for N written in decimal digits, and why for WHY unchanged, with nothing after it. "input(s)" is written just so whatever N is.
+R8 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit.
+PROVENANCE recorded by rdv from cli/words/lock/forgetOutcome.mjs
+ORACLE value -> oracles/forget_outcome.json CANONICAL-SHA256 d785715bd7857dd699eb7757464e4f82560f7af3af2599c81a5cdf0fae83f58d
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,19 @@
+UNIT harden_restarts
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/harden/hardenRestarts.mjs export hardenRestarts at git 1cdc64b0, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+TYPE HardenFacts = record[stage: enum[none, wave, close, done], built: bool, codeChanged: bool, contractChanged: bool, buildersOut: i64, buildersIn: i64, adversariesOut: i64, adversariesIn: i64, readersOut: i64, readersIn: i64, differIn: bool, settling: bool, answersIn: bool]
+SIG harden_restarts(facts: HardenFacts) -> bool
+ENVELOPE facts is what was found on disk about one word's hardening. Any values of its types.
+DEPENDS-ON none
+DESCRIPTION Whether hardening a word starts again from the beginning, with builders, adversaries and readers staged afresh.
+BEHAVIOR
+R1 When stage is none, the answer is true: nothing is staged.
+R2 When stage is done, the answer is true when codeChanged is true or built is false, and false otherwise. A contract that changed does not matter here by itself: a change that withdraws the build shows as built being false.
+R3 When stage is wave or close, the answer is true when codeChanged is true or contractChanged is true, and false otherwise: what was staged is about code or a contract that is no longer here.
+R4 No other part of facts changes the answer.
+PROVENANCE recorded by rdv from cli/words/harden/hardenRestarts.mjs
+ORACLE value -> oracles/harden_restarts.json CANONICAL-SHA256 b4264d0902cf0eeb03cca650723b7fc83bcf767c784883486ffeebe2f9bfc2d0
+NOTE declared working as expected by Lane Thompson on 2026-11-20. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

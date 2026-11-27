@@ -1,0 +1,34 @@
+UNIT rules_doc
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/contract/rulesDoc.mjs export rulesDoc at git d98ecde, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+TYPE Block = record[name: text, lines: list[text]]
+TYPE RulesDoc = record[rules: list[text], sig: text | none, description: text | none, envelope: text | none, fidelity: text | none, anchor: text | none, dirs: list[Block]]
+SIG rules_doc(text: text, directives: list[text]) -> RulesDoc
+ENVELOPE text is any text; directives is a list of directive names, each an uppercase letter followed by uppercase letters, digits or hyphens, none of them "R" followed by a digit.
+DESCRIPTION What an author's rules file says, read out of its blocks: the rules in order, the SIG as written, the description, the envelope, the fidelity and anchor, and every other directive it carries. Lines the tool itself stamps are left out.
+BEHAVIOR
+R1 Line ends: every carriage return followed by a line feed, and every remaining carriage return, is read as one line feed; the text is then split at line feeds. Text with no line feed is one line; the empty text is one empty line.
+R2 Each line first loses its trailing whitespace. A line that is then empty, or holds only whitespace, becomes a block whose name is the empty text and whose lines are a single empty text.
+R3 A line that begins with a space or a tab is a continuation when there is a block before it and that block's name is not the empty text: the line, with its leading whitespace kept and trailing whitespace removed, is added to that block's lines.
+R4 Every other line begins a new block whose lines are that line with its leading and trailing whitespace removed. This includes an indented line that is first in the text or comes after an empty-name block.
+R5 The new block's name: let HEAD be the longest prefix of the trimmed line that is either "R" followed by one or more digits, or an uppercase letter followed by any number of uppercase letters, digits and hyphens, provided HEAD is followed by a space, a tab, a colon or the end of the line. The name is HEAD when HEAD is "R" followed by one or more digits, or when HEAD is one of directives; otherwise, and when there is no HEAD, the name is "LOOSE".
+R6 Blocks are taken in the order their first lines appear. A block named "R" followed by digits is called a numbered block below.
+R7 The answer starts as: rules empty, sig, description, envelope, fidelity and anchor all none, dirs empty. Each block is then handled in order by R8 to R15.
+R8 A block is skipped when its name is the empty text; when its name is one of UNIT, KIND, STATE, ORACLE, ORACLE-CLASS, BEHAVIOR, PROVENANCE, TYPE; and when its name is NOTE and its first line begins with exactly "NOTE built:", "NOTE rules written;", "NOTE declared working as expected" or "NOTE a lock:".
+R9 BODY of a block is a list of texts. Its first entry is the block's first line with HEAD removed from its start together with every space, tab and colon that directly follows HEAD. Its other entries are the block's later lines, each with leading and trailing whitespace removed, leaving out every later line that begins with one or more whitespace characters directly followed by "Recorded with " (with that trailing space).
+R10 FLAT of a block is BODY without its empty entries, joined with single spaces, then with every run of whitespace replaced by one space and the ends trimmed. It may be the empty text.
+R11 A LOOSE block gives a rule: its first line, with one list marker removed from its start when it has one (one or more digits followed by "." or ")", or a single "-" or "*", in each case followed by one or more whitespace characters, all of which are removed), then its later lines each trimmed, all joined with single spaces, every run of whitespace replaced by one space, the ends trimmed. No later line is left out here. The rule is added to rules unless it is the empty text.
+R12 A numbered block gives a rule: its FLAT, added to rules unless it is the empty text. Rules keep the order of their blocks; the numbers are not used.
+R13 A SIG, DESCRIPTION, ENVELOPE or FIDELITY block sets sig, description, envelope or fidelity to its FLAT, the empty text included. A later block of the same name replaces what an earlier one set.
+R14 An ANCHOR block: when its FLAT ends with "its own code is the only authority named" it changes nothing; otherwise anchor becomes its FLAT.
+R15 Every other block is added to dirs as a block of the same name: for a TABLE its lines are BODY without its empty entries; for any other name its lines are a single entry, its FLAT.
+R16 At the end, when anchor is none or the empty text and fidelity is exactly "package", fidelity becomes none.
+PROVENANCE recorded by rdv from cli/words/contract/rulesDoc.mjs
+R17 A whitespace character, everywhere in these rules, is one of: tab (9), line feed (10), vertical tab (11), form feed (12), carriage return (13), space (32), no-break space (160), and the characters with codes 5760, 8192 to 8202, 8232, 8233, 8239, 8287, 12288 and 65279. No other character is whitespace: 133 (next line) is not. EARNED round-1 the builders asked which characters "whitespace" names
+R18 In the rule that names a block, the letters and digits are the ASCII ones only: A to Z and 0 to 9. No other alphabet's letters or digits count, so a line that begins with one has no HEAD. EARNED pass-1 an adversary asked whether other alphabets count
+R19 Everywhere in these rules a digit is one of 0 to 9, so a list marker made of another alphabet's digits is not a list marker and is kept. EARNED pass-1 an adversary asked whether other digits begin a list item
+ORACLE value -> oracles/rules_doc.json CANONICAL-SHA256 bd14e0c006516919f4e21118c39fdd7916d52bd8261552d52d110ad15db63501
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

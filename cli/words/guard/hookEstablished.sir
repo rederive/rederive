@@ -1,0 +1,20 @@
+UNIT hook_established
+KIND FUNCTIONAL
+ANCHOR cli/words/guard/hookEstablished.mjs export hookEstablished at git 16eaf1ac, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE Established = record[yes: bool, why: text]
+SIG hook_established(allowlisted: bool, contributors: i64 | none, min: i64) -> Established
+ENVELOPE One package that runs code when it is installed. allowlisted says it is on rdv guard's list of known native dependencies. contributors is how many people GitHub says contributed to it (none when that could not be found out: a private registry, no network). min is the number of contributors from which a package counts as having real eyes on it. contributors and min are whole numbers from -9007199254740991 to 9007199254740991.
+DEPENDS-ON none
+DESCRIPTION Whether a package that runs code at install is established enough for that to be taken as a build step, and why. One that is not is the vector a worm or a typosquat uses.
+BEHAVIOR
+R1 When allowlisted is true: yes is true and why is "allowlisted native dep", whatever the rest is.
+R2 Otherwise, when contributors is a number and is equal to or more than min: yes is true and why is contributors in decimal followed directly by "+ contributors" (5 gives "5+ contributors").
+R3 Otherwise, when contributors is a number (less than min): yes is false and why is "only ", contributors in decimal, " contributor(s)".
+R4 Otherwise (contributors is none): yes is false and why is "contributors unknown (private/offline)".
+R5 A number in decimal is its digits with no separators and no leading zeros, with a minus sign (U+002D) before a negative one. The answer is a new record with exactly the two fields yes and why.
+PROVENANCE recorded by rdv from cli/words/guard/hookEstablished.mjs
+ORACLE value -> oracles/hook_established.json CANONICAL-SHA256 f4797369dfc2c6c567c25a24c53ba5005daeda29faf33c6258f283e07273b3ba
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

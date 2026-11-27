@@ -35,7 +35,7 @@ function fixtureProfile(lang: string, type: string): string {
   mkdirSync(pdir, { recursive: true });
   writeFileSync(join(pdir, 'profile.json'), JSON.stringify({ lang, type, version: '0.9.0' }));
   writeFileSync(join(pdir, 'CLAUDE.section.md'), '## fixture profile\n');
-  writeFileSync(join(pdir, 'typikon.yaml'), 'aspects: []\n');
+  writeFileSync(join(pdir, 'notes.yaml'), 'notes: []\n');
   return profilesDir;
 }
 

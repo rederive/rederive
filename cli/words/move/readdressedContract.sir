@@ -1,0 +1,20 @@
+UNIT readdressed_contract
+KIND FUNCTIONAL
+ANCHOR cli/words/move/readdressedContract.mjs export readdressedContract at git 9137b208, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG readdressed_contract(text: text, from: text, to: text) -> text
+ENVELOPE text is a contract as rdv keeps one, any text of at most 200000 characters. from is the path the word's code had and to the path it has now: each is a text of 1 to 1000 characters with no line feed in it.
+DEPENDS-ON none
+DESCRIPTION A contract with the address of its word's code changed: the two lines rdv stamps that address into are rewritten, and nothing else is.
+BEHAVIOR
+R1 The lines of text are the pieces between its line feeds (U+000A). A carriage return is a character of its line like any other. The answer is the lines, each kept or rewritten as R2 and R3 say, joined again by single line feeds, so it has as many line feeds as text and every other line is exactly as it was.
+R2 A line that begins with the word ANCHOR, one space, from, one space, the word export and one space (in a row, from the first character of the line) is rewritten: the answer's line is ANCHOR, one space, to, one space, export, one space, and then whatever followed in the line, unchanged. Only that leading from is replaced; a second from later in the line stays.
+R3 A line that is exactly PROVENANCE recorded by rdv from followed by one space and from, with nothing after it, becomes PROVENANCE recorded by rdv from followed by one space and to. A PROVENANCE line with anything after from, even a space or a carriage return, is not such a line and is kept.
+R4 Every other line is kept as it is: a line that begins with ANCHOR, but names another path or has no export after the path; an indented line; a line where the word ANCHOR, or the word PROVENANCE, is not at the very start; and any line that only mentions from.
+R5 Matching is character for character and case matters. from is taken as plain text: no character in it has a special meaning.
+R6 Every text is used exactly as given, and two texts are the same only when they are the same UTF-16 code units in the same order: nothing is trimmed, cut short or collapsed, no letter case is folded, no Unicode form is made the same as another, no path is tidied, a lone surrogate is a code unit like any other, and no character has a special meaning. Where the signature says none, the one absent value is meant that the recorded answers show; a value of another type than the signature names, a missing argument, and a text or number beyond what the envelope allows are not answered for. Nothing handed in is changed.
+PROVENANCE recorded by rdv from cli/words/move/readdressedContract.mjs
+ORACLE value -> oracles/readdressed_contract.json CANONICAL-SHA256 573587629afa841f4c398d478eef9ea90c67e06bb89ede5e454fe55885942341
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

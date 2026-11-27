@@ -1,0 +1,24 @@
+UNIT rulings_summary
+KIND FUNCTIONAL
+ANCHOR cli/words/accept/rulingsSummary.mjs export rulingsSummary at git daefd133, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE NotAcceptedWord = record[name: text, why: text]
+SIG rulings_summary(by: text, keptAs: text, accepted: list[text], already: list[text], notAccepted: list[NotAcceptedWord], notRuled: list[text]) -> text
+ENVELOPE What became of a person's rulings: who ruled, the path the text was kept at, the names of the words now declared, of those declared before, the words not accepted with what the person wrote, and the names not ruled on. Any values of those types.
+DEPENDS-ON none
+DESCRIPTION What is said back when a person's rulings have been recorded.
+BEHAVIOR
+R1 The answer is lines joined by one line feed. The first line is "Rulings by " then by, then ", kept as given in ", then keptAs, then a full stop.
+R2 Then, for each of the four lists that is not empty, in the order accepted, already, notAccepted, notRuled: one empty line, then the line of TABLE LINES for that list, where <n> is how many entries it has, in decimal digits, and <names> is its entries joined by a comma and a space.
+R3 After the line for notAccepted comes one line for each of its entries, in order: two spaces, the name, a colon, a space, then why as it was given.
+R4 An empty list adds nothing, not even the empty line. With all four empty the answer is the first line alone.
+TABLE LINES — list | line
+  accepted | Declared working as expected, and their rules locked (<n>): <names>
+  already | Already declared (<n>): <names>
+  notAccepted | NOT accepted (<n>). These are the person's words, and they are the brief for what to change; do not paraphrase them:
+  notRuled | Not ruled on (<n>): <names>
+PROVENANCE recorded by rdv from cli/words/accept/rulingsSummary.mjs
+ORACLE value -> oracles/rulings_summary.json CANONICAL-SHA256 02b81bab6d41abbcd980e07954ecf9805054eba67cf07457c5ff921c27ea3782
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

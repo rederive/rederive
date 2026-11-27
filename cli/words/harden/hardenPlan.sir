@@ -1,0 +1,21 @@
+UNIT harden_plan
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/harden/hardenPlan.mjs export hardenPlan at git 1cdc64b0, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+TYPE HardenFacts = record[stage: enum[none, wave, close, done], built: bool, codeChanged: bool, contractChanged: bool, buildersOut: i64, buildersIn: i64, adversariesOut: i64, adversariesIn: i64, readersOut: i64, readersIn: i64, differIn: bool, settling: bool, answersIn: bool]
+TYPE HardenStep = enum[stageBuild, stageAttack, stageReaders, wait, gradeBuild, gradeAttack, stageDiffer, stageSettler, gradeAudit, recordAnswers, show]
+SIG harden_plan(facts: HardenFacts, attack: bool, audit: bool) -> list[HardenStep]
+ENVELOPE facts is what was found on disk about one word's hardening. Any values of its types. attack says whether the project has the adversarial pass on, and audit whether it has the audit on (rdv config).
+DEPENDS-ON hardenRestarts, hardenAllIn, hardenNext
+DESCRIPTION What rdv harden does next for one word, from what it found on disk and which hardening steps the project has on.
+BEHAVIOR
+R1 hardenRestarts is called once with facts, and hardenAllIn is called once with facts, attack and audit.
+R2 hardenNext is then called once with the stage of facts, what hardenRestarts answered, what hardenAllIn answered, the settling of facts, attack and audit, in that order, and what it answers is the answer.
+R3 This word decides nothing itself.
+R4 hardenRestarts is called first and hardenAllIn second.
+R5 attack and audit are handed on unchanged; this word looks at neither. EARNED Lane Thompson 2026-11-23: "The big gap in adoption is really the velocity, so letting people opt in and out of hardening features makes a lot of sense"
+PROVENANCE recorded by rdv from cli/words/harden/hardenPlan.mjs
+ORACLE value -> oracles/harden_plan.json CANONICAL-SHA256 26b967cdf2ae24f1c83f6756460121e14fe1359bc2fd97566cc4fc124b6307ef
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

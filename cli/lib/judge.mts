@@ -1,6 +1,6 @@
 /**
  * rederive judge probes — how `rdv init` and `rdv doctor` see the versions of the
- * non-rdv tools a rederive project depends on (the "judge": sir-factory + typikon + plugin +
+ * non-rdv tools a rederive project depends on (the "judge": sir-factory + plugin +
  * toolchain). Both commands must agree on what "live" means, so this is the ONE place
  * that knows how to ask each tool its version — `doctor` compares live-vs-locked using
  * exactly these functions, never a second implementation.
@@ -12,6 +12,13 @@ import { readFileSync, existsSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { whichLine } from '../words/judge/whichLine.mjs';
+import { versionIn } from '../words/judge/versionIn.mjs';
+import { factoryVersion } from '../words/judge/factoryVersion.mjs';
+import { pluginListRead } from '../words/judge/pluginListRead.mjs';
+import { pyprojectVersion } from '../words/judge/pyprojectVersion.mjs';
+import { cargoVersion } from '../words/judge/cargoVersion.mjs';
+import { pluginEntryFits } from '../words/judge/pluginEntryFits.mjs';
 
 // Two different runtimes read this module: real ESM (`tsx cli/rdv.mts`, and every direct
 // import in the test files) has `import.meta.url` but no `__dirname`; the esbuild CJS
@@ -44,12 +51,11 @@ export function defaultProfilesDir(): string {
 }
 
 /** Is `cmd` resolvable on PATH? Uses `which`/`where` rather than executing the target,
- * so it works even for tools with no `--version` (typikon) or side effects. */
+ * so it works even for tools with no `--version` or side effects. */
 export function which(cmd: string): string | null {
   const finder = process.platform === 'win32' ? 'where' : 'which';
   const r = spawnSync(finder, [cmd], { encoding: 'utf8' });
-  if (r.status === 0 && r.stdout) { const line = r.stdout.split('\n')[0].trim(); return line || null; }
-  return null;
+  return whichLine(r.status === 0, r.stdout ?? '');
 }
 
 function gitShortHead(dir: string): string {
@@ -66,10 +72,11 @@ export type LabInfo = FactoryInfo;
 function factoryAt(dir: string): FactoryInfo | null {
   const pj = join(dir, 'package.json');
   if (!existsSync(pj)) return null;
-  let pkg: any;
-  try { pkg = JSON.parse(readFileSync(pj, 'utf8')); } catch { return null; }
-  if (pkg?.name !== 'sir-factory') return null;
-  return { version: pkg.version || 'unknown', commit: existsSync(join(dir, '.git')) ? gitShortHead(dir) : 'unknown' };
+  let text: string;
+  try { text = readFileSync(pj, 'utf8'); } catch { return null; }
+  const version = factoryVersion(text);
+  if (version === null) return null;
+  return { version, commit: existsSync(join(dir, '.git')) ? gitShortHead(dir) : 'unknown' };
 }
 
 /** sir-factory, the v0.5 verifier (npm `sir-factory`; its judge is rederive's own), resolved in the SAME order the
@@ -89,32 +96,15 @@ export function probeFactory(env: NodeJS.ProcessEnv = process.env, root: string 
   let d = dirname(realOrResolved(bin));
   for (let i = 0; i < 4; i++) { const f = factoryAt(d); if (f) return f; const up = dirname(d); if (up === d) break; d = up; }
   const r = spawnSync(bin, ['--version'], { encoding: 'utf8' });
-  const m = r.status === 0 ? r.stdout.match(/(\d+\.\d+\.\d+)/) : null;
-  return m ? { version: m[1], commit: 'unknown' } : unknown;
-}
-
-export interface TypikonInfo { commit: string; version: string }
-/** typikon has no --version flag, so identity comes from its CHECKOUT: TYPIKON env var,
- * else ~/typikon. Commit = short HEAD; version = pyproject.toml's [project].version. */
-export function probeTypikon(env: NodeJS.ProcessEnv = process.env): TypikonInfo {
-  const candidates = [env.TYPIKON, env.HOME ? join(env.HOME, 'typikon') : undefined].filter((d): d is string => !!d && existsSync(d));
-  const checkout = candidates[0];
-  if (!checkout) return { commit: 'unknown', version: 'unknown' };
-  const commit = existsSync(join(checkout, '.git')) ? gitShortHead(checkout) : 'unknown';
-  let version = 'unknown';
-  const pyproj = join(checkout, 'pyproject.toml');
-  if (existsSync(pyproj)) {
-    const m = readFileSync(pyproj, 'utf8').match(/^version\s*=\s*"([^"]+)"/m);
-    if (m) version = m[1];
-  }
-  return { commit, version };
+  const version = versionIn(r.status === 0, r.stdout ?? '');
+  return version !== null ? { version, commit: 'unknown' } : unknown;
 }
 
 export interface ToolchainInfo { node: string; cargo: string }
 export function probeToolchain(): ToolchainInfo {
   const node = process.version.replace(/^v/, '');
   const r = spawnSync('cargo', ['--version'], { encoding: 'utf8' });
-  const cargo = r.status === 0 ? (r.stdout.trim().split(/\s+/)[1] || r.stdout.trim()) : 'unknown';
+  const cargo = cargoVersion(r.status === 0, r.stdout ?? '');
   return { node, cargo };
 }
 
@@ -130,7 +120,7 @@ export interface RdvInfo { version: string; commit: string | null; path: string 
  * share that version. `path` is packageRoot() itself (from the RUNNING module's own file
  * location, dist/cli.cjs's __dirname or this file's import.meta.url — see computeModuleDir
  * above — never cwd), so it's the checkout that ran, not a guess. `commit` is `null` — not
- * the string 'unknown' sir-factory/typikon use — when this ISN'T a git checkout at all (a real npm
+ * the string 'unknown' sir-factory uses — when this ISN'T a git checkout at all (a real npm
  * install, which ships no .git); it falls back to gitShortHead's own 'unknown' only if `.git`
  * exists but the git command itself fails, an unrelated failure mode. */
 export function rdvInfo(): RdvInfo {
@@ -158,13 +148,11 @@ export interface PluginInfo { version: string }
 export function probeInstalledPlugin(root: string, pluginId = 'rederive@rederive'): PluginInfo {
   if (!which('claude')) return { version: 'unknown' };
   const r = spawnSync('claude', ['plugin', 'list', '--json'], { cwd: root, encoding: 'utf8' });
-  if (r.status !== 0 || !r.stdout) return { version: 'unknown' };
-  let list: any[];
-  try { list = JSON.parse(r.stdout); } catch { return { version: 'unknown' }; }
-  if (!Array.isArray(list)) return { version: 'unknown' };
+  const list: any[] | null = pluginListRead(r.status, r.stdout);
+  if (list === null) return { version: 'unknown' };
   const rootReal = realOrResolved(root);
-  const match = list.find((p: any) => p && p.id === pluginId && p.enabled === true &&
-    (p.scope === 'user' || (p.scope === 'project' && p.projectPath && realOrResolved(p.projectPath) === rootReal)));
+  const match = list.find((p: any) => { const fit = pluginEntryFits(Boolean(p) && p.id === pluginId, Boolean(p) && p.enabled === true, typeof p?.scope === 'string' ? p.scope : null, Boolean(p?.projectPath));
+    return fit === 'yes' || (fit === 'if-here' && realOrResolved(p.projectPath) === rootReal); });
   return { version: match?.version ? String(match.version) : 'unknown' };
 }
 

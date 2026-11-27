@@ -1,0 +1,22 @@
+UNIT build_verdict
+KIND FUNCTIONAL
+ANCHOR cli/words/builds/buildVerdict.mjs export buildVerdict at git 65e745b1, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE BuildGraded = record[exact: i64, rooms: i64, name: text, round: i64 | none, wasBuilt: bool]
+TYPE BuildVerdict = record[verified: bool, opening: text | none, closing: list[text]]
+SIG build_verdict(f: BuildGraded) -> BuildVerdict
+ENVELOPE f is what came of grading the independent builds of a word. exact is how many builds matched every answer and rooms how many builders were staged; each a whole number from 0 to 1000000, in any relation. name is the word's name; any text. round is the number of this round of building, a whole number from 0 to 1000000, or none when it was not kept. wasBuilt says the word had a graded build before this grading.
+DEPENDS-ON none
+DESCRIPTION What a graded build comes to: it is verified when at least two independent builds matched every answer. When it is not, what is said first, what is said after the builds that differ are listed, and, for a word that had a build before, that the earlier build is withdrawn.
+BEHAVIOR
+R1 When exact is 2 or more: verified is true, opening is none and closing is the empty list, whatever the rest is.
+R2 Otherwise verified is false and opening is a line feed and "NOT VERIFIED. EXACT of ROOMS builds matched every answer; at least two must. Nothing was installed." with exact and rooms as numbers.
+R3 Then the first item of closing is "Builders that follow the same rules and still disagree mean the rules leave room for two readings. Tighten the rule that covers those inputs and build again. A rule added because of this carries where it came from: EARNED round-N <the input it settles>. Do not fix a builder's file by hand." where N is round as a number, or 1 when round is none. A round of 0 is written as 0.
+R4 When wasBuilt is true closing has a second item: "The earlier build of NAME no longer matches what is recorded, so it and the passes and audits that rested on it are withdrawn. It is a draft until it is built again." with name unchanged. When wasBuilt is false closing has the one item of R3.
+R5 The apostrophe is the plain one (U+0027). The answer is a record with exactly verified, opening and closing.
+R6 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+PROVENANCE recorded by rdv from cli/words/builds/buildVerdict.mjs
+ORACLE value -> oracles/build_verdict.json CANONICAL-SHA256 8989446a37e1b5a4ac7b07bf06f2e6601bcc938cca6e1eb105cd0f7f907bec9a
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

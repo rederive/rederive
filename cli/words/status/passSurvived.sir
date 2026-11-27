@@ -1,0 +1,20 @@
+UNIT pass_survived
+KIND FUNCTIONAL
+ANCHOR cli/words/status/passSurvived.mjs export passSurvived at git daefd133, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE Point = record[id: i64, from: text, text: text, by: text | none, answer: text | none, decided: text | none]
+TYPE Challenge = record[at: text, adversaries: i64, inputs: i64, disagreements: i64, questions: i64, clean: bool]
+SIG pass_survived(challenges: list[Challenge], points: list[Point]) -> bool
+ENVELOPE challenges is the adversarial passes a word has been through, oldest first, and points every point raised about it. Any values of those types.
+DEPENDS-ON none
+DESCRIPTION Has a word survived an adversarial pass? It has when a pass was clean, or when every input that split the builds in the last pass has been settled as one the contract does not cover: two builds may differ where nothing was promised.
+BEHAVIOR
+R1 When any pass in challenges has clean true, the answer is true.
+R2 Otherwise LAST is the last pass. When there is no pass, or LAST has fewer than 20 inputs, the answer is false.
+R3 Otherwise SPLITS is the points whose from is exactly "adversary, pass " followed by the number of passes in decimal digits, and whose text begins with exactly "Builds that followed the same rules give different answers for " (with the space after for).
+R4 The answer is true when all three hold: SPLITS is not empty; it has exactly as many points as LAST has disagreements; and every one of them has by exactly ENVELOPE, SIG or OUT-OF-DOMAIN. Otherwise it is false. A split point whose by is none, a rule, or person makes it false.
+PROVENANCE recorded by rdv from cli/words/status/passSurvived.mjs
+ORACLE value -> oracles/pass_survived.json CANONICAL-SHA256 9c1a9c297624cd6b55a5d3fcc67feac70e7394fe3a0bf8a1bd454039388406d3
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

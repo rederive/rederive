@@ -1,0 +1,24 @@
+UNIT receipt_rules
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/receipt/receiptRules.mjs export receiptRules at git 4adee2f, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+TYPE Labelled = record[label: text, text: text]
+TYPE PersonPoint = record[id: i64, answer: text]
+TYPE RulesFacts = record[tested: bool, rules: list[Labelled], selfAnchored: bool, debt: list[text], pointsLine: text, forPerson: list[PersonPoint], pins: list[text], tables: list[text], holds: list[text], scope: list[text]]
+SIG receipt_rules(f: RulesFacts) -> list[text]
+ENVELOPE any facts; texts are any text.
+DESCRIPTION The part of a receipt that shows the contract: its rules, what it is anchored to, its debt, the points raised about it, and its exact definitions, tables, invariants and scope. Lines appear in the order of the rules.
+BEHAVIOR
+R1 When rules is not empty: the line "  Rules (tested):" when tested is true, otherwise "  Rules (written; no build has been tested against them yet):"; then one line for each rule: four spaces, its label, ": ", its text.
+R2 When selfAnchored is true: "  Anchor:  its own contract only. No spec, package or real answers from outside are named, so nothing outside the model says these rules are right."
+R3 When debt is not empty: "  Contract debt (", the number of entries, "), to clear before it is hardened:"; then one line for each entry: four spaces, "- ", the entry.
+R4 When pointsLine is not the empty text: "  Points:  " followed by pointsLine.
+R5 For each of the first 8 entries of forPerson: four spaces, "for the person, ", its id, ": ", SHORT of its answer. Later entries are not shown.
+R6 Then four sections, in this order: "Exact definitions" from pins, "Tables" from tables, "Should always hold" from holds, "In and out of scope" from scope. A section whose list is empty is left out. Otherwise it is the line of two spaces, the title and a colon, then one line for each entry: four spaces and SHORT of the entry.
+R7 SHORT of a text is the text itself when it has 200 characters or fewer, counting each Unicode code point as one character; otherwise its first 199 characters followed by "…".
+R8 A text with a lone surrogate (text that is not well-formed Unicode) is outside what this contract covers: nothing is promised for it. EARNED pass-1 an adversary asked how malformed text is counted
+PROVENANCE recorded by rdv from cli/words/receipt/receiptRules.mjs
+ORACLE value -> oracles/receipt_rules.json CANONICAL-SHA256 866783e0ad3446222db2a23a6884f5a4affe6fefcd82d63324d84671688dc386
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

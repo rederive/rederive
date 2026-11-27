@@ -1,0 +1,19 @@
+UNIT setting_read
+KIND FUNCTIONAL
+ANCHOR cli/words/config/settingRead.mjs export settingRead at git 16c4e870, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SettingKind = record[key: text, holds: enum[choice, whole, onoff], choices: list[text], min: i64, max: i64, may: text, fallback: text, about: text, shorthand: bool, followed: bool]
+SIG setting_read(kind: SettingKind, raw: json) -> text | none
+ENVELOPE kind is any SettingKind; only its holds is looked at. raw is the value a settings file holds for the setting, exactly as a JSON reader gives it: none, a truth value, a number, a text, a list or a map, nested to any depth. A number is a whole number from -9007199254740991 to 9007199254740991, or a number with a fraction; negative zero is not answered for.
+DEPENDS-ON none
+DESCRIPTION A setting's value as a settings file holds it, written the way it is typed on the command line (on, off, 3, vibe). none when the file's value is not the kind of value the setting holds. Whether the value is one the setting allows (a named choice, a number in range) is not judged here.
+BEHAVIOR
+R1 When holds of kind is onoff: the answer is the text on when raw is the truth value true, the text off when raw is the truth value false, and none for anything else (the texts "on", "true" and "off", the numbers 0 and 1, none, a list and a map all give none).
+R2 When holds of kind is whole: when raw is a number with no fraction, the answer is that number written in decimal digits, with a leading minus sign when it is below zero, and with no plus sign, no leading zeros, no decimal point and no exponent. For a number with a fraction, a text (also one made only of digits), a truth value, none, a list or a map, the answer is none.
+R3 When holds of kind is choice: the answer is raw itself, unchanged, when raw is a text (any text, the empty text included; it need not be one of the choices of kind), and none for anything else.
+R4 Nothing handed in is changed.
+PROVENANCE recorded by rdv from cli/words/config/settingRead.mjs
+ORACLE value -> oracles/setting_read.json CANONICAL-SHA256 36bdba5562f6b6f519b4971518687d310fb115b82e4a8f0519f95a7b623eb5d5
+NOTE declared working as expected by Lane Thompson on 2026-11-24. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

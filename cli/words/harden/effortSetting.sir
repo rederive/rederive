@@ -1,0 +1,25 @@
+UNIT effort_setting
+KIND FUNCTIONAL
+ANCHOR cli/words/harden/effortSetting.mjs export effortSetting at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE Staffing = record[builders: i64, adversaries: i64, readers: i64, askers: i64]
+TYPE Effort = record[smallUpTo: i64, small: Staffing, full: Staffing]
+SIG effort_setting(e: json) -> Effort | none
+ENVELOPE e is the value under "effort" in a project's .rederive/config.json exactly as a JSON reader gives it, or none when the file has no such value. It may be none, a truth value, a number, a text, a list or a map, nested to any depth. A number anywhere in e is either a whole number from -9007199254740991 to 9007199254740991 or a number with a fraction; a number outside that range, and negative zero, are not answered for. A map never has the same key twice.
+DEPENDS-ON none
+DESCRIPTION The project's setting for how many agents harden a word, read over the defaults: whatever the project does not say is the default, and a setting that is not whole numbers is refused.
+BEHAVIOR
+R1 Nine values are worked out: smallUpTo; the builders, adversaries, readers and askers of small; and the builders, adversaries, readers and askers of full. The defaults are: smallUpTo 2; small builders 2, adversaries 1, readers 1, askers 0; full builders 3, adversaries 2, readers 2, askers 1.
+R2 smallUpTo is the value e holds under the key smallUpTo when e is a map that has that key, whatever that value is (none included). When e is not a map (it is none, a truth value, a number, a text or a list), or is a map without that key, smallUpTo is its default.
+R3 The four values of small: when e is a map that has the key small and the value there is itself a map, then for each of the four names builders, adversaries, readers and askers the value is what that inner map holds under that name when it has that key (whatever that value is, none included) and the default of small for that name when it does not. When e is not a map, or has no key small, or the value under small is not a map (it is none, a truth value, a number, a text or a list), all four are the defaults of small.
+R4 The four values of full are worked out the same way as R3, from the key full of e and the defaults of full.
+R5 When every one of the nine values is a whole number (a number with no fraction; 2.0 is the whole number 2; a text such as "3", a truth value, none, a list and a map are not whole numbers), the answer is a record with smallUpTo, small and full, where small and full are each a record with exactly builders, adversaries, readers and askers, holding the nine values. When any one of the nine is not a whole number, the answer is none.
+R6 Any other key of e, of the map under small or of the map under full is ignored. Keys are matched exactly, letter for letter and case for case. Nothing handed in is changed, and the answer shares nothing with e.
+R7 Whether a number is a whole number is judged from the value the JSON reader gives, never from how it was written: 1e2 is the whole number 100, and 2.00 and 20e-1 are the whole number 2. A whole number is carried into the answer as that whole number. EARNED the asker asked about exponent and zero-fraction spellings; the code was run on 1e2 and 20e-1 and answered 100 and 2
+R8 A map has a key only when that key was written in the map itself. Names every map could be said to carry without their being written (such as constructor, toString, hasOwnProperty) are not keys of it, and a key written as __proto__ is an ordinary other key and is ignored, with whatever is under it. EARNED the asker asked about such keys; the code was run on {"__proto__":{"smallUpTo":5}} and on {"small":{"__proto__":{"builders":9}}} and answered the defaults
+PROVENANCE recorded by rdv from cli/words/harden/effortSetting.mjs
+R9 The JSON reader meant holds every number as a double-precision floating-point number, as the JSON reading built into JavaScript does, and a number is whole exactly when the double it is read as is whole. So a number written with a fraction too fine for a double to keep is read as the whole number it rounds to and is whole; a number written so small that a double reads it as zero is the whole number zero; and the smallest number above zero that a double can hold is not zero, has a fraction, and is not whole. EARNED adversaries of pass 1 asked which reader is meant; the code was run on what that reader gives for one plus a part in ten thousand million million, for ten to the power minus four hundred, and for the smallest double above zero, and answered a record, a record and none
+ORACLE value -> oracles/effort_setting.json CANONICAL-SHA256 c4acbf88ace9024a3988a45390cc61551cc8633267d96beac23d3048822f8670
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

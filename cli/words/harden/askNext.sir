@@ -1,0 +1,21 @@
+UNIT ask_next
+KIND FUNCTIONAL
+ANCHOR cli/words/harden/askNext.mjs export askNext at git 74443142, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE AskFacts = record[askers: i64, restarting: bool, stage: enum[none, out, answered], hardenedSince: bool, askersOut: i64, askersIn: i64, asked: i64]
+TYPE AskStep = enum[pass, stageAsk, wait, collect, collectAndPass]
+SIG ask_next(a: AskFacts) -> AskStep
+ENVELOPE a is what was found on disk about the questions asked of one word's contract before it is built. Any values of its types; the numbers are counts of agents and of questions and may be any whole numbers from -9007199254740991 to 9007199254740991, negative ones too; a number outside that range is not answered for.
+DEPENDS-ON none
+DESCRIPTION What rdv harden does about asking first, where askers read a word's contract for gaps before anything is built from it.
+BEHAVIOR
+R1 When askers is 0 or less, the answer is pass, whatever the rest is: this word is not asked about first.
+R2 Otherwise, when stage is out: the answer is wait when askersIn is less than askersOut. When askersIn is equal to or more than askersOut, the answer is collect when asked is 1 or more, and collectAndPass when asked is 0 or less.
+R3 Otherwise, when stage is answered and hardenedSince is false, the answer is pass: the contract has been asked about already for this hardening.
+R4 Otherwise (stage is none, or stage is answered and hardenedSince is true) the answer is stageAsk when restarting is true and pass when it is false: askers are staged only when the hardening is about to start from the beginning.
+R5 No part of a is changed. The answer is one plain text, exactly one of pass, stageAsk, wait, collect, collectAndPass.
+PROVENANCE recorded by rdv from cli/words/harden/askNext.mjs
+ORACLE value -> oracles/ask_next.json CANONICAL-SHA256 ac90070f4ac1b4d006f7a4c0a51fba6b986fdb61950974c39504dcadc303bc27
+NOTE declared working as expected by Lane Thompson on 2026-11-20. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

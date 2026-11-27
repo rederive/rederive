@@ -1,0 +1,22 @@
+UNIT strength_said
+KIND FUNCTIONAL
+ANCHOR cli/words/strength/strengthSaid.mjs export strengthSaid at git da49876e, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE StrengthSay = enum[sayInStop, sayNotMeasured, sayScore, sayNothingToBreak, sayMissed]
+TYPE StrengthFacts = record[ok: bool, measured: bool, named: bool, total: i64, missed: i64]
+SIG strength_said(f: StrengthFacts) -> list[StrengthSay]
+ENVELOPE f is what rdv strength knows of one word after trying to measure it: ok, whether the word still gives its recorded answers (a word in STOP is not measured); measured, whether a measurement came back; named, whether this word was asked for by name, as against every word being measured; total, how many deliberate breaks were tried; missed, how many of them no recorded answer caught. total and missed are whole numbers from 0 to 100000, both 0 when measured is false, and missed is never above total.
+DEPENDS-ON none
+DESCRIPTION What rdv strength says of one word once it has tried to measure it: it is in STOP, it could not be measured, or its score, and for a word asked for by name what the score leaves uncaught.
+BEHAVIOR
+R1 When ok is false the answer is the one step sayInStop, whatever the rest is.
+R2 Otherwise, when measured is false, the answer is the one step sayNotMeasured.
+R3 Otherwise, when named is false, the answer is the one step sayScore: when every word is measured only the score line is printed for each.
+R4 Otherwise, when total is 0, the answer is sayScore and then sayNothingToBreak.
+R5 Otherwise, when missed is 1 or more, the answer is sayScore and then sayMissed.
+R6 Otherwise the answer is the one step sayScore.
+PROVENANCE recorded by rdv from cli/words/strength/strengthSaid.mjs
+ORACLE value -> oracles/strength_said.json CANONICAL-SHA256 ad06a665eaf2ea1edfcaecb960db674fcb264a3da9bf313abd99864083298e21
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -2,8 +2,9 @@
 
 SIR v0.5 verified-recompose kit: the `sir-decomposer` (npm-sighted + GREENFIELD design-doc modes),
 `sir-reemitter` / `sir-reemitter-cr` (blind clean-room), and `sir-unit-runner` (flat process driver over `sir-factory`) roles;
+the `lock` and `split` skills (hold a working function to what it does now; split a large one into named parts),
 the `greenfield-quorum`, `sir-verify`, `preflight`, and `tools` skills; `/rederive:init`, `/rederive:doctor`,
-`/rederive:status` commands; a SessionStart hook that surfaces the live judge (sir-factory/typikon/rdv/toolchain)
+`/rederive:status` commands; a SessionStart hook that surfaces the live judge (sir-factory/rdv/toolchain)
 versus this repo's `rederive.lock`; and data profiles (`rust-game`) that scaffold a language+type target end
 to end. See `.claude-plugin/plugin.json` for the full component inventory and the repo root's `README.md`
 for how to add this marketplace.
@@ -37,8 +38,8 @@ threshold below which a bump is optional.
 Plain `node`, no test-runner flags required (works with `node <file>` or `node --test <file>`):
 - `tests/plugin-version.test.mjs` — the two version numbers above agree.
 - `tests/session-start.test.mjs` — the SessionStart hook's `rdv`-probing behavior.
-- `tests/profile-tools.test.mjs` — the rust-game profile's `tools/{lab,emit,typikon}` on a machine without sir-factory or
-  typikon, and `tools/lab` forwarding to sir-factory.
+- `tests/locks-hook.test.mjs` — the lock hooks' wrapper: silent without locks or without a new enough `rdv`.
+- `tests/profile-tools.test.mjs` — the rust-game profile's `tools/{lab,emit}` on a machine without sir-factory, and `tools/lab` forwarding to sir-factory.
 - `tests/profile-hooks.test.mjs` — the rust-game profile's guard + verify hooks. (This test file itself
   lives here, not under `profiles/rust-game/`, because `rdv init` copies everything under a profile
   directory into the consumer verbatim — a test fixture is not a consumer file; see CHANGELOG.md 0.5.2.)

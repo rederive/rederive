@@ -52,7 +52,7 @@ const CLOSED_HOME = mkdtempSync(join(tmpdir(), 'guard-home-'));   // a home with
 
 function runGuard(repo, toolName, filePath) {
   const input = JSON.stringify({ tool_name: toolName, tool_input: { file_path: filePath } });
-  return spawnSync('node', [GUARD], {
+  return spawnSync(process.execPath, [GUARD], {
     input,
     encoding: 'utf8',
     // HOME too, not just the env var: the guard also opens on ~/.sir-allow-toolkit-edits, so a maintainer running
@@ -157,7 +157,7 @@ test('guard: Edit to sir/x.sir (the contract itself) is allowed — advisory doo
 test('guard: the maintainer window bypasses every denial', () => {
   const repo = scaffold();
   const input = JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: join(repo, 'units/x/oracles/x.json') } });
-  const r = spawnSync('node', [GUARD], {
+  const r = spawnSync(process.execPath, [GUARD], {
     input, encoding: 'utf8',
     env: { ...process.env, CLAUDE_PROJECT_DIR: repo, SIR_ALLOW_TOOLKIT_EDITS: '1' },
   });
@@ -190,7 +190,7 @@ test('verify-changed: an accepted-but-STALE unit prints a FAIL line and (Stop mo
   write(join(repo, 'tools/lab'), labStub);
   chmodSync(join(repo, 'tools/lab'), 0o755);
 
-  const r = spawnSync('node', [VERIFY], {
+  const r = spawnSync(process.execPath, [VERIFY], {
     cwd: repo, encoding: 'utf8',
     env: { ...process.env, CLAUDE_PROJECT_DIR: repo },
   });
@@ -210,7 +210,7 @@ test('verify-changed --precommit: the same STALE unit exits 1', () => {
   chmodSync(join(repo, 'tools/lab'), 0o755);
   execFileSync('git', ['add', '-A'], { cwd: repo }); // --precommit reads the STAGED diff
 
-  const r = spawnSync('node', [VERIFY, '--precommit'], {
+  const r = spawnSync(process.execPath, [VERIFY, '--precommit'], {
     cwd: repo, encoding: 'utf8',
     env: { ...process.env, CLAUDE_PROJECT_DIR: repo },
   });
@@ -225,7 +225,7 @@ test('verify-changed: tools/lab cannot find sir-factory (exit 3) -> a FAIL that 
   write(join(repo, 'units/x/runs/decision.json'), JSON.stringify({ unit: 'x', round: 2, next: 'accept' }));
   write(join(repo, 'tools/lab'), '#!/bin/sh\necho "tools/lab: sir-factory was not found — npm i -D sir-factory@^0.4.0" >&2\nexit 3\n');
   chmodSync(join(repo, 'tools/lab'), 0o755);
-  const r = spawnSync('node', [VERIFY], { cwd: repo, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: repo } });
+  const r = spawnSync(process.execPath, [VERIFY], { cwd: repo, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: repo } });
   assert.equal(r.status, 0, 'Stop-hook mode is advisory');
   assert.match(r.stdout, /FAIL\s+x: accepted round 2 but the binding could NOT be checked — tools\/lab: sir-factory was not found/);
   assert.doesNotMatch(r.stdout, /STALE binding/);
@@ -238,7 +238,7 @@ test('verify-changed: nothing under units/ or crates/ changed -> no-op, exit 0, 
   write(join(repo, 'README.md'), '# not a unit\n');
   // Remove the units/ tree entirely so ONLY an unrelated file is untracked.
   rmSync(join(repo, 'units'), { recursive: true, force: true });
-  const r = spawnSync('node', [VERIFY], { cwd: repo, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: repo } });
+  const r = spawnSync(process.execPath, [VERIFY], { cwd: repo, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: repo } });
   assert.equal(r.status, 0);
   assert.equal(r.stdout, '');
   rmSync(repo, { recursive: true, force: true });
@@ -252,7 +252,7 @@ test('verify-changed: a changed PRODUCT crate (no units/sim, no INSTALLED.json) 
   // crate-classification behavior (a real init'ed repo also has units/x, but that is not what's under test).
   rmSync(join(repo, 'units'), { recursive: true, force: true });
 
-  const r = spawnSync('node', [VERIFY], { cwd: repo, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: repo } });
+  const r = spawnSync(process.execPath, [VERIFY], { cwd: repo, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: repo } });
   assert.equal(r.status, 0);
   assert.doesNotMatch(r.stdout, /FAIL/);
   assert.equal(r.stdout, '', 'crates/sim has no units/sim/ and no INSTALLED.json — this hook has nothing to say about it');
@@ -269,7 +269,7 @@ test('verify-changed: a unit crate with NO INSTALLED.json (never installed) is a
 
   write(join(repo, 'crates/x/src/lib.rs'), 'pub fn x() {}\n'); // no INSTALLED.json alongside it — the one new change
 
-  const r = spawnSync('node', [VERIFY], { cwd: repo, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: repo } });
+  const r = spawnSync(process.execPath, [VERIFY], { cwd: repo, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: repo } });
   assert.equal(r.status, 0, 'Stop-hook mode is advisory');
   assert.match(r.stdout, /FAIL\s+x:.*no INSTALLED\.json/s);
   assert.doesNotMatch(r.stdout, /no runs\/decision\.json/, 'only the crate finding is under test here, not an unrelated units/x finding');
@@ -293,7 +293,7 @@ test('verify-changed: an INSTALLED unit crate runs tools/install --check', () =>
   write(join(repo, 'tools/install'), installStub);
   chmodSync(join(repo, 'tools/install'), 0o755);
 
-  const r = spawnSync('node', [VERIFY], { cwd: repo, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: repo } });
+  const r = spawnSync(process.execPath, [VERIFY], { cwd: repo, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: repo } });
   assert.equal(r.status, 0);
   assert.doesNotMatch(r.stdout, /FAIL/);
   assert.match(r.stdout, /ok\s+y:.*byte-exact/is);

@@ -1,0 +1,20 @@
+UNIT setup_done
+KIND FUNCTIONAL
+ANCHOR cli/words/setup/setupDone.mjs export setupDone at git 16eaf1ac, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SetupDone = record[lines: list[text], code: i64]
+SIG setup_done(mode: text, claude: bool, pluginOk: bool) -> SetupDone
+ENVELOPE mode is the mode rdv setup recorded for this machine (full, vibe, locks, off; any text is answered for). claude says the claude command is on PATH. pluginOk says the plugin was installed or updated by this run.
+DEPENDS-ON none
+DESCRIPTION How rdv setup ends: its two closing lines, and an exit code that tells a script whether the plugin it tried to install is in place.
+BEHAVIOR
+R1 lines holds exactly two texts.
+R2 The first begins with one line feed (U+000A), then "Done. Open Claude Code in any project and build as usual", then, only when mode is exactly "off", " (rederive is installed but silent: mode off)", then a full stop.
+R3 The second is "See what a session will be told: rdv setup --status", five spaces, "Turn it off in one project: rdv setup --here off".
+R4 code is 1 when claude is true and pluginOk is false: the install was tried and did not take. In every other case code is 0, when claude is false too.
+R5 The answer is a new record with exactly the two fields lines and code.
+PROVENANCE recorded by rdv from cli/words/setup/setupDone.mjs
+ORACLE value -> oracles/setup_done.json CANONICAL-SHA256 da85ec4508868b7a32b3d006e40aa564191e233705558eaadd8edf25e21aac58
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

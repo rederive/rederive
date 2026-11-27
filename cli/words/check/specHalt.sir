@@ -1,0 +1,23 @@
+UNIT spec_halt
+KIND FUNCTIONAL
+ANCHOR cli/words/check/specHalt.mjs export specHalt at git 0b4468d1, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SpecHaltFacts = record[missing: list[text], languages: list[text], toolchains: list[text], hints: list[text], implemented: list[text], harnessed: list[text], reason: text | none, specVersion: text, supportedSpec: text, carried: list[text], dirShown: text]
+TYPE SpecHalt = record[halted: text, orCheck: text | none]
+SIG spec_halt(h: SpecHaltFacts) -> SpecHalt
+ENVELOPE h is what rdv check knows of a bundle it cannot verify: the features, languages and toolchains it lacks, a hint for each toolchain, what this rdv implements and harnesses, a reason found on its own (none when none), the bundle's spec version and the newest this rdv accepts, every language the bundle carries, and its folder as the person would type it. Texts and lists as gateWhy, haltWhy and haltAdvice answer for.
+DEPENDS-ON gateWhy, haltWhy, haltAdvice
+DESCRIPTION What rdv check prints when it halts on a bundle it cannot verify: why, what to do about it, and, when only a toolchain is lacking, the command that checks the languages this machine can run.
+PINNED text DASH = U+2014 EM DASH, one character CITED assumption coding agent 2026-11-23: the dash cli/rdv.mts wrote after HALTED when this was part of cmdCheck
+BEHAVIOR
+R1 gateWhy is called once with a record of the missing, languages, toolchains, hints, implemented and harnessed of h. What it answers is LACKS.
+R2 haltWhy is called once with LACKS, then the reason, the specVersion, the supportedSpec and the implemented of h, in that order. What it answers is WHY.
+R3 haltAdvice is called once with the toolchains, the languages, the missing, the carried and the dirShown of h, in that order. It answers an advice and an orCheck.
+R4 halted is: one line feed (U+000A), two spaces, "HALTED ", DASH, one space, WHY, a full stop, one space, the advice, a full stop.
+R5 orCheck is the orCheck haltAdvice answered, a text or none, unchanged.
+R6 This word decides nothing itself. The answer has exactly the two fields halted and orCheck; h is not changed.
+PROVENANCE recorded by rdv from cli/words/check/specHalt.mjs
+ORACLE value -> oracles/spec_halt.json CANONICAL-SHA256 a0d27264c18e746fced03f3b0f7e17c6e7399418eeb6891f1c97a6ebc90675bc
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

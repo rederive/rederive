@@ -1,0 +1,21 @@
+UNIT lang_rung
+KIND FUNCTIONAL
+ANCHOR cli/words/check/langRung.mjs export langRung at git 8d15d5e9, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE Binding = record[ok: bool, report: text]
+TYPE TypeCheckShown = record[ok: bool, report: text]
+SIG lang_rung(binding: Binding, typeCheck: TypeCheckShown | none, full: bool) -> text
+ENVELOPE What rdv check found for one language variant of a unit that has source and was graded. binding: whether its language file is bound to the unit's primary contract (ok), and what was said of that (report). typeCheck: whether its type check passed (ok) and what the checker said (report), or none when the language has no type check, as plain JavaScript. full: it gave every held-out answer. Each report is printable ASCII (codes 32 to 126) and line feeds, the empty text included.
+DEPENDS-ON none
+DESCRIPTION The rung a language variant earns in rdv check, from its binding, its type check and its held-out answers.
+BEHAVIOR
+R1 When binding's ok is false the answer is "none", whatever the rest is: the artifact was graded against a contract its language file was not written for.
+R2 Otherwise, when typeCheck is a record whose ok is false, the answer is "none", whatever full is.
+R3 Otherwise, when full is true, the answer is "harness-verified".
+R4 Otherwise the answer is "type-checked" when typeCheck is a record (its ok is then true) and "none" when typeCheck is none.
+R5 The two reports are never read. The answer is one text, exactly one of none, harness-verified, type-checked, in lower case with the hyphen U+002D.
+PROVENANCE recorded by rdv from cli/words/check/langRung.mjs
+ORACLE value -> oracles/lang_rung.json CANONICAL-SHA256 c1873133fb317fb8574041065a9bf2c9c411193e2277df8354051f55c825090c
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,20 @@
+UNIT pnpm_lock_deps
+KIND FUNCTIONAL
+ANCHOR cli/words/guard/pnpmLockDeps.mjs export pnpmLockDeps at git 16eaf1ac, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE GDep = record[name: text, version: text, direct: bool, hasInstallScript: bool]
+SIG pnpm_lock_deps(text: text, onlyBuilt: list[text]) -> list[GDep]
+ENVELOPE text is the whole text of a pnpm-lock.yaml file; onlyBuilt is the names the project's package.json grants the right to run build scripts. Any text and any list of texts, made of characters at or below U+FFFF that are not surrogates.
+DEPENDS-ON pnpmSections, pnpmEntryKey, pnpmDeps
+DESCRIPTION The packages a pnpm lockfile installs, read from its text, for rdv guard.
+BEHAVIOR
+R1 pnpmSections is called once with text. It answers the lines of the packages section and the lines of the importers section.
+R2 pnpmEntryKey is called once for each line of the packages section, in order, with that line and the depth 2. The answers that are not none, in order, are PACKAGE-KEYS.
+R3 pnpmEntryKey is called once for each line of the importers section, in order, with that line and the depth 6. The answers that are not none, in order, are IMPORTER-KEYS. An answer that is the empty text is not none and is kept, in R2 too.
+R4 pnpmDeps is called once with PACKAGE-KEYS, IMPORTER-KEYS and onlyBuilt, in that order, and what it answers is the answer.
+R5 This word decides nothing itself beyond leaving out the none answers.
+PROVENANCE recorded by rdv from cli/words/guard/pnpmLockDeps.mjs
+ORACLE value -> oracles/pnpm_lock_deps.json CANONICAL-SHA256 557cd096160bc6eaa3050e1693e8273ccc7cc98fc566a9c6359cbb5abe8c75a9
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

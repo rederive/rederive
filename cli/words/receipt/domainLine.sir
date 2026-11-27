@@ -1,0 +1,21 @@
+UNIT domain_line
+KIND FUNCTIONAL
+ANCHOR cli/words/receipt/domainLine.mjs export domainLine at git daefd133, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE InputDomain = record[all: i64, missing: list[list[json]]]
+SIG domain_line(dom: InputDomain | none) -> text | none
+ENVELOPE dom is what was found for a word whose every possible input can be listed, none for a word that can be given more inputs than can be listed. all is a whole number from 0 to 100000; the rows of missing hold plain JSON values.
+DEPENDS-ON none
+DESCRIPTION The line of a receipt that says whether every input a word can be given is recorded.
+BEHAVIOR
+R1 When dom is none the answer is none.
+R2 When missing is empty the answer is two spaces, then "Complete: ", then "this is the only input" when all is exactly 1 and otherwise "these are all <all> of the inputs" with all in decimal digits, then " it can be given. Nothing it does is unrecorded."
+R3 Otherwise the answer is two spaces, then "It can be given <all> different inputs in all, and <m> of them ", where <m> is how many rows missing has, then "is" when <m> is 1 and "are" otherwise, then " not recorded: ", then the first four rows of missing, each written as compact JSON (no spaces outside texts, keys in the order given), joined by two spaces.
+R4 When missing has more than four rows, R3 is followed by two spaces and one horizontal ellipsis (one character, code 8230).
+R5 Compact JSON in R3, said exactly, is the text ECMAScript writes for a value. A number is binary64 and is written in the shortest decimal form that reads back as it, as a whole number where it is one, with an exponent only where ECMAScript uses one, and negative zero as 0; a whole number too large to be held exactly is written as the nearest number that can be. A text stands in double quotes with only the double quote, the backslash and the control characters escaped; a slash and every character outside ASCII are written as they are. A map arrives already read, so it holds each key once. EARNED the asker of 2026-11-20 asked how numbers, texts and repeated keys are written; the code was run on rows holding them
+R6 More of R5, said exactly. A control character is one with a code below 32: backspace, tab, line feed, form feed and carriage return are written as a backslash and the letter b, t, n, f or r, and every other one as a backslash, the letter u and four hexadecimal digits in small letters. The delete character, code 127, is not one of them and is written as it is. Half of a surrogate pair standing alone is written as a backslash, the letter u and its four hexadecimal digits in small letters. A row nested up to 1000 levels deep is answered for; a deeper one is not. EARNED adversaries of 2026-11-20 asked about lone surrogates, the delete character and depth; the code was run on a row holding them
+PROVENANCE recorded by rdv from cli/words/receipt/domainLine.mjs
+ORACLE value -> oracles/domain_line.json CANONICAL-SHA256 7700c36d1df86a66dbea2a6f19d080ebc970da487015699bc094a568971ef593
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

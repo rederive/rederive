@@ -1,0 +1,21 @@
+UNIT precommit_seal
+KIND FUNCTIONAL
+ANCHOR cli/words/init/precommitSeal.mjs export precommitSeal at git f2441592, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE PrecommitSeal = record[write: bool, line: text | none]
+SIG precommit_seal(hasGit: bool, hook: text | none, mark: text) -> PrecommitSeal
+ENVELOPE hasGit: the project folder has a .git entry. hook: the text of the project's .git/hooks/pre-commit, none when there is no such file; any text when given. mark: the line rdv init puts in a hook it writes; any text. hasGit is exactly true or false; no value is ever missing; none is the one "no value".
+DEPENDS-ON none
+DESCRIPTION Whether rdv init writes the git pre-commit hook, and the line it reports when it does not. A hook that is there already is never overwritten: it is ours when it holds rdv's mark, and foreign when it does not.
+PINNED text DASH = U+2014 EM DASH, one character CITED assumption coding agent 2026-11-20: the dash cli/init.mts wrote in these lines when this was part of cmdInit
+BEHAVIOR
+R1 When hasGit is false: write is false and line is two spaces, "! no .git here ", DASH, " pre-commit seal skipped (CI workflow still written)". The rest is not looked at.
+R2 Otherwise, when hook is none: write is true and line is none. mark is not looked at.
+R3 Otherwise, when mark appears somewhere in hook as an unbroken run of the same code units (the empty mark appears in every text, the empty hook included): write is false and line is two spaces, "= .git/hooks/pre-commit (already wired)".
+R4 Otherwise: write is false and line is two lines joined by one line feed (U+000A). The first is: two spaces, "! .git/hooks/pre-commit exists and is not ours ", DASH, " add this line yourself:". The second is: six spaces, then "node ", a quotation mark (U+0022), "$(git rev-parse --show-toplevel)/.rederive/verify-changed.mjs", a quotation mark, " --precommit". There is no line feed at the end.
+R5 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed unless a rule says so, and texts are compared code unit for code unit, so letter case counts. The record has exactly the two fields write and line.
+PROVENANCE recorded by rdv from cli/words/init/precommitSeal.mjs
+ORACLE value -> oracles/precommit_seal.json CANONICAL-SHA256 03e42edf0a38a7c0d26c40d7773d5d8ef8c89d3e00f93802357049401d34b3e0
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

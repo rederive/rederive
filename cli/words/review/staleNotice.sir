@@ -1,0 +1,19 @@
+UNIT stale_notice
+KIND FUNCTIONAL
+ANCHOR cli/words/review/staleNotice.mjs export staleNotice at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+SIG stale_notice(stale: list[text]) -> text
+ENVELOPE stale is the languages (js, ts, rust, …) whose files a pull request left bound to the old version of a contract, in the order they are to be named. A list of any length, empty included; each entry any text.
+DEPENDS-ON none
+DESCRIPTION The paragraph of the review that names the language files a pull request left bound to the old contract. It is put straight after the warnings of that contract, so it brings its own blank line before it.
+BEHAVIOR
+R1 When stale is empty the answer is the empty text.
+R2 When stale has exactly one entry the answer is: two line feeds (U+000A U+000A), then "> 🔗 In this PR, the ", the entry, " file is still bound to the old contract (STALE): `rdv check` refuses it until re-bound."
+R3 When stale has two or more entries the answer is: two line feeds, then "> 🔗 In this PR, the ", the entries joined with ", " (a comma and one space) in their given order, " files are still bound to the old contract (STALE): `rdv check` refuses them until re-bound."
+R4 The link sign is U+1F517, with one space before it and one after. rdv check stands between two grave accents (U+0060). Entries are put in exactly as given and none is left out, a repeated or an empty one included. The answer does not end with a line break.
+PROVENANCE recorded by rdv from cli/words/review/staleNotice.mjs
+R5 The list given as stale is left exactly as it was: it is not sorted, nothing is added to it or taken out of it, and its given order is the only order used. EARNED two adversaries asked in pass 1 whether the list may be changed; the code was read on 2026-11-20: it only reads the length of the list and joins its entries
+ORACLE value -> oracles/stale_notice.json CANONICAL-SHA256 c1f0703e0b4c7edac73a8b4578f4b5faa3c4460d5d9e56e79da7aab02b60dfa8
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

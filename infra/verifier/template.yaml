@@ -1,0 +1,40 @@
+# The rdv remote verifier: two small Lambda functions.
+#   Judge   holds the seed and the caller's token, draws the hidden cases, compares, answers yes or no. Has the URL.
+#   Runner  runs the code under audit. No secrets, a role that can do nothing, in a network with no route to anywhere.
+# Deploy with deploy.sh in this folder. The seed and the token are generated there and are never printed.
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Parameters:
+  Seed: { Type: String, NoEcho: true }
+  Token: { Type: String, NoEcho: true }
+Globals:
+  Function: { Runtime: nodejs22.x, Architectures: [arm64], MemorySize: 512 }
+Resources:
+  Net: { Type: AWS::EC2::VPC, Properties: { CidrBlock: 10.77.0.0/24 } }
+  Subnet: { Type: AWS::EC2::Subnet, Properties: { VpcId: !Ref Net, CidrBlock: 10.77.0.0/25 } }   # no internet gateway, no NAT: nothing leaves
+  NoTraffic:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: rdv runner - no traffic in or out
+      VpcId: !Ref Net
+      SecurityGroupEgress: [{ IpProtocol: icmp, FromPort: 252, ToPort: 86, CidrIp: 127.0.0.1/32 }]   # replaces the default allow-all
+  Runner:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: build/runner
+      Handler: index.handler
+      Timeout: 60
+      VpcConfig: { SubnetIds: [!Ref Subnet], SecurityGroupIds: [!Ref NoTraffic] }
+      Policies: [AWSLambdaVPCAccessExecutionRole]
+  Judge:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: build/judge
+      Handler: index.handler
+      Timeout: 120
+      ReservedConcurrentExecutions: 2          # a crude meter: it cannot be hammered
+      Environment: { Variables: { RDV_REPLAY_SEED: !Ref Seed, RDV_VERIFIER_TOKEN: !Ref Token, RUNNER_FUNCTION: !Ref Runner } }
+      Policies: [{ LambdaInvokePolicy: { FunctionName: !Ref Runner } }]
+      FunctionUrlConfig: { AuthType: NONE }    # the bearer token is the gate
+Outputs:
+  Url: { Value: !GetAtt JudgeUrl.FunctionUrl }

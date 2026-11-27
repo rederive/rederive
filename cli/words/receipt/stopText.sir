@@ -1,0 +1,26 @@
+UNIT stop_text
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/receipt/stopText.mjs export stopText at git 7eef9c9, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+TYPE Miss = record[call: text, expected: text, got: text]
+TYPE StopFacts = record[name: text, source: text, unit: text, state: text, why: text | none, lockedAt: text, rulesPath: text | none, hasRules: bool, misses: list[Miss], missCount: i64, total: i64]
+SIG stop_text(f: StopFacts) -> text
+ENVELOPE state is "missing", "tampered", "types", "rules", "changed" or any other text; counts are 0 or more. why is given whenever state is "missing", "tampered", "types" or "rules": those states always come with their reason.
+DESCRIPTION What is said when a held word no longer matches: what changed, and what can be done about it. Lines are joined with line feeds; there is no line feed at the end.
+BEHAVIOR
+R1 HEAD is "STOP", two spaces, name, " in ", source. RULES-FILE is rulesPath, or "<its rules file>" when rulesPath is none.
+R2 When state is exactly "missing" the answer is three lines: HEAD; two spaces, why, a full stop; "  It was locked on ", lockedAt, ". Restore it, or tell the person the lock has to be dropped."
+R3 When state is exactly "tampered" the answer is three lines: HEAD; two spaces, why, a full stop; "  Recorded answers are never edited by hand. Restore .rederive/units/", unit, "/ from git."
+R4 When state is exactly "types" the answer is three lines: HEAD; two spaces, why, ". Its answers were recorded under the earlier definition."; "  Record it again under the new one: rdv lock ", name, " --rules ", then rulesPath, or "<its contract>" when rulesPath is none.
+R5 When state is exactly "rules" the answer is four lines: HEAD; two spaces, why, ". Its answers have not changed."; "  If the code already does what the rules now say: rdv lock ", name, " --rules ", RULES-FILE; "  If the rules now ask for something the code does not do: change the code to match (in vibe mode, have a builder rewrite it from the rules), then record both together: rdv relock ", name, " --accept --reason \"<the person's words>\" --rules ", RULES-FILE.
+R6 For every other state the answer begins with HEAD, then the line "  It no longer does what it was locked to do: ", missCount, " of ", total, " recorded answers changed."
+R7 Then, for each of the first three entries of misses, three lines: four spaces and its call; eight spaces, "was", two spaces, its expected; eight spaces, "now", two spaces, its got. Entries after the third are not shown.
+R8 Then, when missCount is greater than the number of entries shown, the line: four spaces, "…and ", missCount minus the number shown, " more".
+R9 Then two final lines. The first is "  Locked ", lockedAt, ". If the person asked for this change: ", then when hasRules is true "update its rules to say the new behaviour, then ", then "rdv relock ", name, " --accept --reason \"<their words>\"", then when hasRules is true " --rules " and RULES-FILE, then three spaces and "(rdv relock ", name, " lists every changed answer first)". The second is "  If they did not: it is a mistake. Undo or fix the edit."
+R10 When no miss is shown, the line of R6 is followed by an empty line before the lines of R8 and R9.
+R11 Every count is written in decimal digits, with no separators and no sign. EARNED pass-1 an adversary asked how numbers are written
+PROVENANCE recorded by rdv from cli/words/receipt/stopText.mjs
+ORACLE value -> oracles/stop_text.json CANONICAL-SHA256 711b10cda9d6cd868fd5cf9c0ae88e22870844805bdfbffa567351ba1afab814
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

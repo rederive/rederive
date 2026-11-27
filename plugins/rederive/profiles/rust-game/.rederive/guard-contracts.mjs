@@ -30,9 +30,9 @@
 // by oracle/gen.mjs goes through Bash/node, not this tool set, so it rarely matters in practice, but the rule
 // stays uniform: existing file -> deny, new file -> allow. Do not "fix" this to a directory-level check.)
 //
-// LEFT OPEN (advisory only, not this hook's job): sir/**, oracle/gen.mjs, contracts/**, typikon.yaml.
-// typikon.yaml's own `integrity.protected` lists these under the Tier-1 ruling (reported, not blocked) —
-// this hook does not duplicate that policy; it only blocks what nothing else can safely leave advisory.
+// LEFT OPEN (advisory only, not this hook's job): sir/**, oracle/gen.mjs, contracts/**.
+// This hook only blocks what nothing else can safely leave advisory. (A path the giver wants closed for good is
+// a denial: rdv deny "<what>" --reason "<their words>" --protect '<paths>'.)
 //
 // HONESTY: this guard sees FILE TOOLS only (Edit/Write/MultiEdit/NotebookEdit). A shell redirect or a script
 // run via Bash (including the real `node oracle/gen.mjs`) writes unseen by it, and a determined edit can
@@ -53,8 +53,8 @@ const HOME = process.env.HOME || '';
 const windowOpen = () => process.env.SIR_ALLOW_TOOLKIT_EDITS === '1' || existsSync(HOME + '/.sir-allow-toolkit-edits');
 const REPO = process.env.CLAUDE_PROJECT_DIR || process.cwd();
 
-const DOOR = 'The door for a hand edit is sir/**, oracle/gen.mjs, contracts/**, or typikon.yaml — ' +
-  'those are advisory-protected (typikon.yaml#integrity.protected), not blocked by this hook.';
+const DOOR = 'The door for a hand edit is sir/**, oracle/gen.mjs or contracts/** — ' +
+  'those are not blocked by this hook.';
 
 function unitOf(absPath) {
   const unitsRoot = join(REPO, 'units');

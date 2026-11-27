@@ -1,0 +1,21 @@
+UNIT init_write_step
+KIND FUNCTIONAL
+ANCHOR cli/words/init/initWriteStep.mjs export initWriteStep at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE InitWrite = record[rel: text, label: text | none, skipIfExists: bool, exists: bool, same: bool]
+TYPE InitWriteStep = record[write: bool, line: text]
+SIG init_write_step(w: InitWrite) -> InitWriteStep
+ENVELOPE w is what rdv init knows about one file it wants in place. rel is the file's path as it is shown; label is a short note on where the content came from (none or the empty text when there is none); skipIfExists says a file already there is never touched; exists says a file is there now; same says the file there already has exactly the wanted content. Any values of these types, the combination exists false with same true too.
+DEPENDS-ON none
+DESCRIPTION What rdv init does about one file it wants in place (write it or leave it), and the line it reports for it.
+BEHAVIOR
+R1 TAG is: when label is a text of one or more characters, one space, "[", label, "]" (so label x gives " [x]"); when label is none or the empty text, the empty text.
+R2 When skipIfExists is true and exists is true: write is false and line is two spaces, "=", one space, rel, then " (exists, left alone)". TAG is not added in this case, and same is not looked at.
+R3 Otherwise, when same is true: write is false and line is two spaces, "=", one space, rel, " (unchanged)", then TAG. This holds whatever exists is.
+R4 Otherwise: write is true and line is two spaces, then "~" when exists is true or "+" when exists is false, one space, rel, then TAG.
+R5 rel and label are put into the line exactly as given, nothing trimmed or escaped. The answer is a new record with exactly the two fields write and line; w is not changed.
+PROVENANCE recorded by rdv from cli/words/init/initWriteStep.mjs
+ORACLE value -> oracles/init_write_step.json CANONICAL-SHA256 a274dcda40c0be5135529eb0cd308086c7ead229c21689556ed518189c0ddba0
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

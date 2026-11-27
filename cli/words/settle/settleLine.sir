@@ -1,0 +1,34 @@
+UNIT settle_line
+KIND FUNCTIONAL
+ANCHOR cli/words/settle/settleLine.mjs export settleLine at git 3eeb97e7, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SettleOutcome = record[bad: text | none, by: text | none, answer: text | none, decided: text | none]
+TYPE LineFacts = record[label: bool, composed: bool, has: bool]
+SIG settle_line(id: i64, by: text, head: text, f: LineFacts, sentence: text | none) -> SettleOutcome
+ENVELOPE id is the number of a point, a whole number from -9007199254740991 to 9007199254740991. by is the whole of the row's "by" and head its first word. f says three things: label, whether head is a label a line of a contract can have; composed, whether the contract is composed from other words; has, whether the contract has a line with the label head. sentence is the row's answer as one sentence, or none. Every text may be any text, the empty text included, and f may hold any mix of true and false.
+DEPENDS-ON none
+DESCRIPTION A point answered by naming a line of the contract (R2, ENVELOPE and so on). The line must be of a kind that decides behaviour, the contract must have it, and one sentence must say how it settles the point. The answer says what the point becomes, or why the row cannot stand.
+BEHAVIOR
+R1 Four checks are made in this order, and the first that fails gives the answer: bad is its text, and by, answer and decided are none. ID is id as a number. The quotation marks in the fixed texts are plain double quote characters and the apostrophe is the plain one (U+0027).
+R2 First: when head is exactly DESCRIPTION and composed of f is true, bad is ID followed by ": a composition's DESCRIPTION is a note and settles nothing. If the point is about what one of its words does, the answer is that word's: "by": "DEPENDS-ON <word>". If it is about how they are combined, name the rule" (no full stop at the end).
+R3 Second: when label of f is false, bad is ID followed by ": "by" names the line of the contract that answers it (R2, ENVELOPE, SCOPE, …), or "person". Got " and then by written as a JSON string: a double quote, then each character of the text written as its row of TABLE JSON_STRING says, then a double quote. The character after "SCOPE, " is the single ellipsis character U+2026.
+R4 Third: when has of f is false, bad is ID followed by ": the contract has no ", then head unchanged, then " line. If nothing in it answers this point, add a rule that does (marked EARNED) and record the contract again" (no full stop at the end).
+R5 Fourth: when sentence is none, bad is ID followed by ": say in one sentence how ", then by unchanged, then " settles it ("answer")".
+R6 When no check fails: bad is none, by (of the answer) is by unchanged, answer is sentence unchanged, and decided is none.
+R7 The answer is a record with exactly bad, by, answer and decided.
+R8 The answer is a new value made for each call and nothing handed in is changed. Every text handed in is used exactly as given, code unit for code unit, with no trimming, no change of case and no normalisation, except where a rule here says otherwise. A whole number is written in decimal digits with no grouping, no leading zeros and no plus sign, with a minus sign before a negative number.
+TABLE JSON_STRING — how each character of a text is written between the double quotes of a JSON string: character | written as
+  U+0022, the double quote | a backslash and a double quote
+  U+005C, the backslash | two backslashes
+  U+0008 | a backslash and the letter b
+  U+0009 | a backslash and the letter t
+  U+000A | a backslash and the letter n
+  U+000C | a backslash and the letter f
+  U+000D | a backslash and the letter r
+  any other character below U+0020 | a backslash, the letter u, and the character's number in four lowercase hexadecimal digits
+  every other character, U+007F and U+2028 included | itself
+PROVENANCE recorded by rdv from cli/words/settle/settleLine.mjs
+ORACLE value -> oracles/settle_line.json CANONICAL-SHA256 e389b33dae679feefc1816d6a4399d72813377f792d725021b5c7b8fc5ab3b97
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

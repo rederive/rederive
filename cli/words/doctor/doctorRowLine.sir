@@ -1,0 +1,23 @@
+UNIT doctor_row_line
+KIND FUNCTIONAL
+ANCHOR cli/words/doctor/doctorRowLine.mjs export doctorRowLine at git 16eaf1ac, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE DoctorRow = record[label: text, status: text, lock: text, live: text]
+SIG doctor_row_line(r: DoctorRow) -> text
+ENVELOPE r is one row of rdv doctor's report: the label of a part of the judge, its standing (OK, DRIFT, MISSING, STALE-LOCK, LEGACY-LOCK; any text is answered for), what the lock recorded and what is live. Any texts.
+DEPENDS-ON none
+DESCRIPTION The line rdv doctor prints for one row of its full report.
+PINNED text DASH = U+2014 EM DASH, one character CITED assumption coding agent 2026-11-20: the dash cli/doctor.mts wrote in these lines when this was part of cmdDoctor
+BEHAVIOR
+R1 Every answer begins with two spaces, the label, a colon and one space.
+R2 When status is exactly "OK", "OK" follows and nothing more.
+R3 When status is exactly "STALE-LOCK" this follows: "STALE-LOCK (lock ", lock, ", live ", live, ") ", DASH, " re-run rdv init to record the commit".
+R4 When status is exactly "LEGACY-LOCK" this follows: "LEGACY-LOCK (the lock records the retired lab, ", lock, "; live sir-factory ", live, ") ", DASH, " re-run rdv init to lock sir-factory".
+R5 When status is exactly "DRIFT" this follows: "DRIFT (lock ", lock, ", live ", live, ")".
+R6 For every other status (MISSING, or any other text, the empty text too) the status itself follows, exactly as given, and nothing more.
+R7 label, lock and live are put in exactly as given.
+PROVENANCE recorded by rdv from cli/words/doctor/doctorRowLine.mjs
+ORACLE value -> oracles/doctor_row_line.json CANONICAL-SHA256 18956cae5eeaed803623dc4f3881286a97028297c4cb0fba95dcaa99eda4380c
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

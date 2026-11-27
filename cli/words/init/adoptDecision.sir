@@ -1,0 +1,21 @@
+UNIT adopt_decision
+KIND FUNCTIONAL
+ANCHOR cli/words/init/adoptDecision.mjs export adoptDecision at git f2441592, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE AdoptMode = enum[force, keep, offer]
+TYPE AdoptDecision = record[mode: AdoptMode, write: bool, kept: list[text], shared: list[text]]
+SIG adopt_decision(adopt: bool, forceAdopt: bool, dryRun: bool, keptLines: list[text], shared: list[text]) -> AdoptDecision
+ENVELOPE adopt: rdv init was given --adopt. forceAdopt: it was given --force-adopt. dryRun: the run is only a plan. keptLines: the lines of the unmanaged copy that the managed section does not hold, in order; any texts, possibly none. shared: the lines an earlier file's adopt kept, in order; any texts, possibly none. Each bool is exactly true or false; no value is ever missing.
+DEPENDS-ON none
+DESCRIPTION What rdv init does with an unmanaged copy of its section that it finds in a CLAUDE.md or AGENTS.md: the mode the two flags ask for (force: replace it and drop the project's own lines; keep: replace it and keep them; offer: leave it and say what --adopt would do), whether the file is rewritten, which lines are kept in it, and which lines the next file is to mirror.
+BEHAVIOR
+R1 mode is force when forceAdopt is true, whatever adopt is. Otherwise it is keep when adopt is true and offer when adopt is false.
+R2 write is true when mode is force or keep and dryRun is false; it is false when mode is offer, and false in every plan.
+R3 kept holds the entries of keptLines, in order, when mode is keep; it is the empty list when mode is force or offer.
+R4 shared (in the answer) holds the entries of keptLines, in order, when mode is keep, in a plan too; when mode is force or offer it holds the entries of shared as handed in, in order.
+R5 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed unless a rule says so, and texts are compared code unit for code unit, so letter case counts. The two lists in the answer are new, ordinary lists; changing one changes neither the other nor the lists handed in. Entries that repeat are all kept.
+PROVENANCE recorded by rdv from cli/words/init/adoptDecision.mjs
+ORACLE value -> oracles/adopt_decision.json CANONICAL-SHA256 643335fa6ea7425d5d9c7effed6dddde26cefdcbb735cb28beac51b81ad2b782
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

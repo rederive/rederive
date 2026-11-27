@@ -46,7 +46,7 @@ function run(repo, path) {
   return spawnSync(process.execPath, [SCRIPT], {
     encoding: 'utf8',
     cwd: repo,
-    env: { ...process.env, CLAUDE_PROJECT_DIR: repo, PATH: path },
+    env: { ...process.env, CLAUDE_PROJECT_DIR: repo, PATH: path, REDERIVE_HOME: join(repo, '.no-rederive-home') },   // never this machine's real ~/.rederive (rdv setup silences the init hint)
   });
 }
 
@@ -84,7 +84,7 @@ test('a stale rdv that exits 0 but prints usage anyway (no recognized doctor sub
 });
 
 test('a working rdv that prints a doctor brief -> that brief, verbatim', () => {
-  const brief = 'rederive: plugin 0.5.6 · sir-factory 0.4.0@unknown · typikon abc1234 · rdv 0.5.0@unknown — OK';
+  const brief = 'rederive: plugin 0.5.6 · sir-factory 0.4.0@unknown · rdv 0.5.0@unknown — OK';
   const fakeRdv = `#!/usr/bin/env node\nconsole.log(${JSON.stringify(brief)});\nprocess.exit(0);\n`;
   const { repo, path } = scaffold({ fakeRdv });
   const r = run(repo, path);
@@ -94,7 +94,7 @@ test('a working rdv that prints a doctor brief -> that brief, verbatim', () => {
   rmSync(repo, { recursive: true, force: true });
 });
 
-test('no rederive.lock -> the init hint, and nothing else (rdv is never even resolved)', () => {
+test('no rederive.lock, nothing set up -> one line pointing at rdv setup, never at the profile init (rdv is found, never run)', () => {
   // A poisoned fake `rdv` proves this branch never gets as far as invoking it: if it were spawned, this
   // test's own assertion on the line's exact text would fail immediately.
   const fakeRdv = '#!/usr/bin/env node\nconsole.log("Usage: rdv [options] [command]");\nprocess.exit(1);\n';
@@ -102,7 +102,8 @@ test('no rederive.lock -> the init hint, and nothing else (rdv is never even res
   const r = run(repo, path);
   assert.equal(r.status, 0);
   const line = assertOneLine(r.stdout);
-  assert.equal(line, 'rederive: no rederive.lock — run rdv init --lang <l> --type <t>');
+  assert.equal(line, 'rederive: not set up on this machine yet. Run `rdv setup` once; after that, sessions here keep what works working.');
+  assert.doesNotMatch(r.stdout, /rdv init|sir-factory|Usage:/);
   rmSync(repo, { recursive: true, force: true });
 });
 
@@ -114,7 +115,7 @@ test('no rdv resolvable anywhere (lock present, nothing on PATH, no node_modules
   mkdirSync(emptyBin, { recursive: true });
   const r = spawnSync(process.execPath, [SCRIPT], {
     encoding: 'utf8', cwd: repo,
-    env: { ...process.env, CLAUDE_PROJECT_DIR: repo, PATH: emptyBin },
+    env: { ...process.env, CLAUDE_PROJECT_DIR: repo, PATH: emptyBin, REDERIVE_HOME: join(repo, '.no-rederive-home') },
   });
   assert.equal(r.status, 0);
   const line = assertOneLine(r.stdout);

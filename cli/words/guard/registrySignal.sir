@@ -1,0 +1,24 @@
+UNIT registry_signal
+KIND FUNCTIONAL
+ANCHOR cli/words/guard/registrySignal.mjs export registrySignal at git 16eaf1ac, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE GLevel = enum[green, yellow, red]
+TYPE Signal = record[flags: list[text], level: GLevel]
+TYPE Garnish = record[known: bool, ageDays: f64 | none]
+SIG registry_signal(g: Garnish | none, level: GLevel) -> Signal
+ENVELOPE g is what the public npm registry said about one package (none when it was not asked): known says the registry knows the package, ageDays is how many days ago it was first published (none when the registry gave no date). ageDays is a finite number from -1000000 to 1000000, fractions too; a negative one is a date in the future. level is what rdv guard holds against the package so far.
+DEPENDS-ON none
+DESCRIPTION What the public registry adds to rdv guard's view of a package. A package under 30 days old is surfaced (the window in which a typosquat lives); one the registry does not know is noted and never blocks.
+PINNED text DASH = U+2014 EM DASH, one character CITED assumption coding agent 2026-11-20: the dash cli/rdv.mts wrote in these flags when this was part of guardEval
+BEHAVIOR
+R1 When g is none: flags is empty and the level answered is level, unchanged.
+R2 When g is a record and ageDays is a number less than 30 (29.999 is, 30 is not; every negative number is): the flag "brand-new package (", DAYS, "d old ", DASH, " typosquat window)" is added, and the level answered is yellow when level is green, and level unchanged when it is yellow or red.
+R3 DAYS is ageDays rounded to the nearest whole number, a half going up toward the greater number (0.5 gives 1, 1.5 gives 2, -0.5 gives 0, -1.5 gives -1), written in decimal with a minus sign (U+002D) before a negative one. A result of zero is written "0", with no sign, whichever side it was reached from.
+R4 When g is a record and ageDays is none, or 30 or more, no such flag is added and the level answered is level, unchanged.
+R5 Then, when g is a record and known is false, the flag "registry: unknown (private/offline ", DASH, " not blocking)" is added, after the flag of R2 when both are there. It never changes the level.
+R6 The answer is a new record with exactly the two fields flags (a new list of zero, one or two texts) and level.
+PROVENANCE recorded by rdv from cli/words/guard/registrySignal.mjs
+ORACLE value -> oracles/registry_signal.json CANONICAL-SHA256 f1f8d85a6ec7730f50e0eab7e16a3ed3833d65ef0b11f2e8978c92e51af44052
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

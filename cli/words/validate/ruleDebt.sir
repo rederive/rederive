@@ -1,0 +1,19 @@
+UNIT rule_debt
+KIND FUNCTIONAL
+ANCHOR cli/words/validate/ruleDebt.mjs export ruleDebt at git 38d7e43f, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE DebtNote = record[code: text, msg: text]
+SIG rule_debt(name: text, length: i64, numbers: i64, tableHeld: bool) -> list[DebtNote]
+ENVELOPE name is the name of one rule of a contract, any text of printable ASCII (codes 32 to 126). length is how many characters the rule's text has and numbers is how many numbers are written in it: each a whole number from 0 to 1000000. tableHeld says whether the contract has a TABLE or PINNED line.
+DEPENDS-ON none
+DESCRIPTION The contract debt one rule carries by its size: it is too long to say one thing, or it writes a table of values out in prose.
+BEHAVIOR
+R1 When length is more than 900 (901 or more), the answer holds a note whose code is "W_OVERSIZED_RULE" and whose msg is name, then " is ", then length in decimal digits, then " characters long. One rule says one thing: split it".
+R2 When numbers is 10 or more and tableHeld is false, the answer holds a note whose code is "W_PROSE_TABLE" and whose msg is name, then " carries a table of values in prose (", then numbers in decimal digits, then " numbers). Put the data in a TABLE or PINNED line and have the rule refer to it".
+R3 The two are judged apart. When both hold, the W_OVERSIZED_RULE note comes first. When neither holds the answer is the empty list.
+R4 name is put into the text as it is, the empty text too. Numbers are written with digits only, no separators: 1000000 is "1000000".
+PROVENANCE recorded by rdv from cli/words/validate/ruleDebt.mjs
+ORACLE value -> oracles/rule_debt.json CANONICAL-SHA256 ac52743a4501e249e8816f71d8b6ebb9019fcc53e38a2b6d267817a4894f6bb3
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

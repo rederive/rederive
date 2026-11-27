@@ -1,0 +1,29 @@
+UNIT vis_unit_card
+KIND FUNCTIONAL
+ANCHOR cli/words/check/visUnitCard.mjs export visUnitCard at git b8b32285, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE VisVerified = record[badge: text, frozen: text | none, heldout: text | none, quorum: text | none]
+TYPE VisUnit = record[name: text, sig: text, kind: text, verified: VisVerified | none, limitations: list[text], sirText: text, srcSha: text, oracleSha: text, specSha: text]
+SIG vis_unit_card(u: VisUnit) -> text
+ENVELOPE u is one unit of a bundle as rdv vis shows it on the page it writes. name, sig, kind: as the manifest gives them. verified: what the manifest records of its verification (none when it records none): badge, the quorum as it is shown on the badge; frozen and heldout, the two counts of its oracle written as text; quorum again for the line below; each of the last three none when the manifest lacks it. limitations: its known limitations, any number, none too. sirText: the text of its contract. srcSha, oracleSha, specSha: its three digests (empty when the manifest has none). Every text is made only of characters at or below U+FFFF that are not surrogates.
+DEPENDS-ON none
+DESCRIPTION One unit's card on the page rdv vis writes: whether it is verified, its name and signature, its oracle counts, its known limits, its contract and the start of its hashes.
+PINNED text MID = U+00B7 MIDDLE DOT, one character CITED assumption coding agent 2026-11-23: the mark cli/rdv.mts wrote between the parts of a card when this was part of renderVis
+PINNED text WARN = U+26A0 WARNING SIGN, one character, with no variation selector after it CITED assumption coding agent 2026-11-23: the sign cli/rdv.mts wrote before a known limitation when this was part of renderVis
+BEHAVIOR
+R1 ESC(t) is the text t with every ampersand (U+0026) written as "&amp;", every less-than sign as "&lt;" and every greater-than sign as "&gt;". The ampersands of t are replaced first, so the ampersand of an "&lt;" that this makes is not replaced again; a quotation mark is left as it is.
+R2 The answer is eight lines, each beginning with a line feed (U+000A) and its leading spaces; there is no line feed after the last. Below, each line is given as its number of leading spaces and its text.
+R3 Line 1, 4 spaces: <div class="unit">
+R4 Line 2, 6 spaces: <div class="uhead"><span class="badge K">B</span> where K is ok and B is "VERIFIED " followed by badge when verified is a record, and K is no and B is "unverified" when verified is none.
+R5 Line 3, 8 spaces: <code class="uname">, ESC(name), </code>, one space, <span class="sig">, ESC(sig), </span>, one space, <span class="kind">, kind exactly as given (not escaped), </span></div>
+R6 Line 4, 6 spaces: <div class="meta">oracle: <b>F</b> frozen / <b>H</b> held-out MID quorum <b>Q</b> MID zero-dep</div> with one space on each side of each MID. F, H and Q are the frozen, heldout and quorum of verified, each as given when it is a text (the empty text too) and a question mark (U+003F) when it is none or when verified is none.
+R7 Line 5, 6 spaces: for each limitation in order, with nothing between them: <div class="limit">, WARN, one space, ESC of the limitation, </div>. With no limitations the line is its 6 spaces alone.
+R8 Line 6, 6 spaces: <pre class="sir">, ESC(sirText), </pre>. A line feed inside sirText stays as it is.
+R9 Line 7, 6 spaces: <div class="hashes">src <code>S</code> MID oracle <code>O</code> MID spec <code>P</code></div> with one space on each side of each MID, where S, O and P are the first 16 characters of srcSha, oracleSha and specSha (all of one that is shorter), not escaped.
+R10 Line 8, 4 spaces: </div>
+R11 Every quotation mark in the fixed text is U+0022. badge, the three counts and kind are put in exactly as given, not escaped.
+PROVENANCE recorded by rdv from cli/words/check/visUnitCard.mjs
+ORACLE value -> oracles/vis_unit_card.json CANONICAL-SHA256 d35af202ea5e6e3bee8bf10bb1dcb074305e68b7424bbd6863b303806bb85dc1
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

@@ -1,0 +1,24 @@
+UNIT settle_answer
+KIND FUNCTIONAL
+ANCHOR cli/words/settle/settleAnswer.mjs export settleAnswer at git 65e745b1, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE SettleOutcome = record[bad: text | none, by: text | none, answer: text | none, decided: text | none]
+TYPE DepName = record[word: text, name: text]
+TYPE SettlePoint = record[id: i64, text: text, answer: text | none]
+SIG settle_answer(r: json, point: SettlePoint, deps: list[DepName], lines: list[text]) -> SettleOutcome
+ENVELOPE r is one row of an answers file given to rdv settle, as a JSON reader gives it, and is a map: a row that is not a map is not answered for. Under by it holds a text or nothing; under answer and decided it may hold any JSON value or nothing. point is the point the row names: its number, its text, and the answer it already has, or none. deps is the words the contract is composed from, in the order its DEPENDS-ON line names them; empty for a contract that is not a composition. lines is the label of every line the contract has (R1, R2, ENVELOPE, SIG and so on), each once, in any order.
+DEPENDS-ON settleBy, sentenceOf, settleRoute, settlePerson, settleDependsOn, settleLine
+DESCRIPTION What rdv settle makes of one row of an answers file for the point it names: what the row names is read, the kind of answer is found, and the word for that kind says what the point becomes or why the row cannot stand.
+BEHAVIOR
+R1 settleBy is called once with r; call what it answers HOW. sentenceOf is called once with what r holds under answer (nothing, when r has no such key); call what it answers SENTENCE.
+R2 settlePerson is called once with the id of point, the text of point, the answer of point, what r holds under decided (nothing, when r has no such key), and SENTENCE, in that order.
+R3 settleDependsOn is called once with the id of point, the by of HOW, the word of HOW, deps, and SENTENCE, in that order.
+R4 settleLine is called once with the id of point, the by of HOW, the head of HOW, a record of three facts, and SENTENCE, in that order. The three facts are: label, the label of HOW; composed, true when deps has at least one item and false when it is empty; has, true when the head of HOW is the same text as one of the items of lines and false otherwise.
+R5 settleRoute is called once with the by and the head of HOW. When it answers person the answer is what settlePerson answered; when it answers dependsOn, what settleDependsOn answered; when it answers line, what settleLine answered. All three are called whatever settleRoute answers, and what the other two answered is not used.
+R6 The one thing this word decides itself is whether deps is empty. What any of the words throws is thrown on as it is. Nothing handed in is changed.
+PROVENANCE recorded by rdv from cli/words/settle/settleAnswer.mjs
+R7 The words are called in this order: settleBy, sentenceOf, settlePerson, settleDependsOn, settleLine, and settleRoute last. When one throws, what it threw is thrown on and no word after it in that order is called. EARNED an adversary of pass 1 asked the order of the calls and which throw is passed on; the code was read: the calls are written in that order and nothing is caught
+ORACLE value -> oracles/settle_answer.json CANONICAL-SHA256 6472127fb0ae8497301aab4dbae8dbe85a136c86d3e6dbb75a619163bef62fe9
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 2 of 2 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

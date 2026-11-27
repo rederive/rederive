@@ -1,0 +1,24 @@
+UNIT rebind_fix
+KIND FUNCTIONAL
+ANCHOR cli/words/editor/rebindFix.mjs export rebindFix at git 4b415e55, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE RebindAsked = record[code: text, line: i64, text: text, primarySha: text | none, unit: text]
+TYPE Position = record[line: i64, character: i64]
+TYPE Span = record[start: Position, end: Position]
+TYPE QuickFix = record[title: text, range: Span, newText: text]
+SIG rebind_fix(d: RebindAsked) -> QuickFix | none
+ENVELOPE d is one finding the editor showed in a language file. code is the finding's code; line the line it is on, counted from nought, a whole number from 0 to 9007199254740990; text the text of that line; primarySha the hash of the contract as it is now, when the finding carried one, else none; unit the contract's unit. Every text may be any text.
+DEPENDS-ON none
+DESCRIPTION The editor's quick fix for a language file whose binding is stale, legacy or missing: write the contract's present hash. A fix is a title, the span of the file to replace, and the text to put there. A span runs from its start up to, not including, its end; characters are counted from nought in UTF-16 code units.
+BEHAVIOR
+R1 When primarySha is none or the empty text the answer is none, whatever the code is.
+R2 SHORT is the first twelve code units of primarySha (all of it when it is shorter), followed by the ellipsis U+2026.
+R3 When code is exactly "E_UNBOUND": title is "Bind to ", unit, ".sir (", SHORT, ")"; the span starts and ends at character nought of the line after the finding's line (line plus one); newText is "PRIMARY-SHA256 ", primarySha, and one line feed (U+000A).
+R4 When code is exactly "E_STALE_BINDING" or exactly "E_LEGACY_BINDING": the first place in text where sixty-four characters in a row are each a digit 0 to 9 or a lowercase letter a to f is looked for. When there is none the answer is none. Otherwise title is "Re-bind to ", unit, ".sir as it is now (", SHORT, ") — after reviewing this file against it" (the long dash is U+2014 with one space on each side); the span is on the finding's line, from the character where those sixty-four begin to sixty-four characters further; newText is primarySha.
+R5 Every other code gives none.
+R6 The answer is a new value and nothing handed in is changed. A text is its UTF-16 code units: every text handed in is used exactly as given, with nothing trimmed, and texts are compared code unit for code unit, so letter case counts. Numbers are written in decimal digits with no sign, no grouping and no leading zeros.
+PROVENANCE recorded by rdv from cli/words/editor/rebindFix.mjs
+ORACLE value -> oracles/rebind_fix.json CANONICAL-SHA256 eea455e9ccf511f16730ba4629bfca3f9f6a74fc1a2382b0988781333da5c64e
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

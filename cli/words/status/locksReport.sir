@@ -1,0 +1,22 @@
+UNIT locks_report
+KIND FUNCTIONAL
+ANCHOR cli/words/status/locksReport.mjs export locksReport at git 268d2557, as it behaved when locked; its own code is the only authority named
+FIDELITY package
+ORACLE-CLASS deterministic
+TYPE LocksStep = enum[refuseRequire, grade, refuseUnder, printJson, exitByStops, exitOk, sayNothingLocked, printStops, printRows, printTally]
+TYPE LocksFacts = record[units: i64, held: i64, stops: i64, under: text | none, file: text | none, json: bool, quiet: bool]
+SIG locks_report(f: LocksFacts) -> list[LocksStep]
+ENVELOPE f is what rdv locks knows once every held function is graded: units, how many functions it set out to grade; held, how many of them are left after --under; stops, how many of those no longer match (each from 0 to 100000); under, the path given to --under, never empty, or none; file, the file given to --file, never empty, or none; json and quiet, whether those flags were given. Each text is printable ASCII (codes 32 to 126).
+DEPENDS-ON none
+DESCRIPTION What rdv locks does when it reports in full, as a list of steps in order: nothing locked, or the stops, the rows unless quiet, and the tally.
+BEHAVIOR
+R1 When units is 0 and file is none, the answer is sayNothingLocked and then exitOk.
+R2 When units is 0 and file is a text, the answer is the one step exitOk: nothing is said of a file that holds no locked function.
+R3 When units is not 0 and quiet is false, the answer is printStops, printRows, printTally, exitByStops, in that order.
+R4 When units is not 0 and quiet is true, the answer is printStops, printTally, exitByStops: the rows are left out.
+R5 held, stops, under and json are not read.
+PROVENANCE recorded by rdv from cli/words/status/locksReport.mjs
+R6 Only units being exactly 0 is tested: any other number, whatever it is, is answered by R3 or R4. EARNED audit-1 the readers of the code said a units below 0 takes the printing path and no rule said so; the code was run on units -1 and gave printStops, printRows, printTally, exitByStops
+ORACLE value -> oracles/locks_report.json CANONICAL-SHA256 d1de2fc5820b2f5036df33d545c438afcdbe9922550fc07c57b43f0f7f114cb8
+NOTE declared working as expected by Lane Thompson on 2026-11-23. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.

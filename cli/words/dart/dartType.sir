@@ -1,0 +1,26 @@
+UNIT dart_type
+KIND FUNCTIONAL
+FIDELITY package
+ANCHOR cli/words/dart/dartType.mjs export dartType at git 2d003077, as it behaved when locked; its own code is the only authority named
+ORACLE-CLASS deterministic
+SIG dart_type(text: text) -> json
+SCOPE any-json: the answer is a tree as deep as the type is nested, a type inside a type, which a record of fixed shape cannot say
+ENVELOPE text is any text of printable ASCII characters, spaces, tabs, line feeds, vertical tabs, form feeds and carriage returns, including the empty text. Whitespace means space, tab, line feed (code 10), vertical tab (code 11), form feed (code 12) and carriage return (code 13).
+DEPENDS-ON none
+DESCRIPTION A Dart type as written, read into a tree; text that is not a type this reads is refused by throwing.
+BEHAVIOR
+R1 The whole text must be one type, with any whitespace before it and after it. If anything other than whitespace is left after the type, it throws. Whitespace is also skipped at every place named below, and nowhere else: it never stands inside a name.
+R2 A type is a named type or a record type. After either one, and any whitespace, a single question mark may follow: it belongs to that type and marks it as one that may be absent. A second question mark is not part of the type.
+R3 A named type begins with a name: an ASCII letter, an underscore or a dollar sign, followed by any number of ASCII letters, digits, underscores, dollar signs and full stops. Where a type is expected and the next character is neither such a first character nor an opening round bracket, it throws. The answer for a named type is a map with name (the name, as text) and args (a list).
+R4 After the name and any whitespace, an opening angle bracket (<) starts the type's arguments: a type, then any whitespace, then either a comma and another type, and so on, or a closing angle bracket (>), which ends them. There must be at least one argument, and anything other than a comma or a closing angle bracket after an argument makes it throw. args holds the answers for the arguments in order. A named type with no angle bracket has an empty args.
+R5 A record type begins with an opening round bracket and ends with the closing round bracket that ends its list of items; if the text ends first, it throws. Between them, after any whitespace, come any number of items, each followed by any whitespace, an optional single comma, and any whitespace. An item is a group of named fields when it begins with an opening curly bracket, and a positional field otherwise. A record may have no items.
+R6 A positional field is a type, then any whitespace, then optionally a field name (an ASCII letter, an underscore or a dollar sign, followed by any number of ASCII letters, digits, underscores and dollar signs; no full stops). The field name is read and dropped.
+R7 A group of named fields is an opening curly bracket, any whitespace, then any number of named fields, then a closing curly bracket; if the text ends before the closing curly bracket, it throws. A named field is a type, any whitespace, a field name as in R6, which is required (without it, it throws), then any whitespace, an optional single comma, and any whitespace. A record may hold more than one group; their fields are taken together in the order written.
+R8 The answer for a record type is a map with record (true), pos (the list of answers for its positional fields, in order) and named (the list of its named fields in order, each a list of two things: the field name as text, then the answer for its type).
+R9 A type marked by a question mark has, in its map, nullable set to true. A type not so marked has no nullable entry at all. Nothing else is ever in a map: a named type has name, args and perhaps nullable; a record type has record, pos, named and perhaps nullable.
+PROVENANCE recorded by rdv from cli/words/dart/dartType.mjs
+R10 Whitespace directly before a type is skipped wherever a type is read: at the start of the text, after an opening angle bracket, after a comma between arguments, and at the start of a field. EARNED challenge-1 adversaries asked whether whitespace after an opening angle bracket or after a comma is skipped; the code was run on "List< int >" and on "a<b, c>" and read both as types with those arguments
+R11 What it throws carries a message. When a named field has no name (R7), the message is the words "a record field has no name in " followed by the whole of text as it was given. Every other time it throws, the message is the words "not a Dart type: " followed by the whole of text as it was given. EARNED audit-1 two readers of the code both wrote down these messages and the contract did not state them; the code was run on "({int})" and on "List<" and gave them
+ORACLE value -> oracles/dart_type.json CANONICAL-SHA256 28232c4cf430ad5c39de16ebc344b03227bd7bd8d7fa07086df87dce4a7211f9
+NOTE declared working as expected by Lane Thompson on 2026-11-19. The rules are locked.
+NOTE built: 3 of 3 independent builds, made from the rules and the visible answers only, matched every held-back answer. Its standing (pending, candidate, verified or accepted) is in lock.json.
